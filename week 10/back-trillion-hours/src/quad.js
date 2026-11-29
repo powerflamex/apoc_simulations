@@ -78,6 +78,8 @@ export function makeQuad(scene, S, { seed = 0, tint = 1 } = {}) {
     let c = mixc(FLANK, BACK, smooth(0.05, 0.85, up));
     c = mixc(c, BELLY, smooth(-0.2, -0.8, up));
     if (bands) c = mixc(c, STRIPE, Math.pow(0.5 + 0.5 * Math.sin(u * bands * Math.PI * 2 + seed), 6) * smooth(-0.2, 0.4, up) * 0.6);
+    // faint spots (the cats): a broken pattern on the flanks and back
+    if (S.spots) c = mixc(c, STRIPE, Math.pow(Math.max(0, Math.sin(u * S.spots * 6.283 + seed) * Math.sin(a * 7 + u * 31)), 4) * 0.4 * smooth(-0.3, 0.2, up));
     return c;
   };
   const mat = S.fur ? furMaterial(S.fur) : skinMaterial({ rough: 0.75, bump: 1.4 });
@@ -86,9 +88,11 @@ export function makeQuad(scene, S, { seed = 0, tint = 1 } = {}) {
   const skull = makeLoft(1 + (S.SKULL.length - 1) * 4, 16, { mat, uvLen: 6, uvRound: 3, color: (u, a) => {
     let c = skin(u, a);
     if (S.kind === 'trike' && u > 0.78) c = mixc(c, hex(0x2a2620), smooth(0.78, 0.9, u));        // the beak
+    // a paler muzzle, only underneath and on the sides (seen head-on, a pale disc round a dark nose reads as an eye)
+    if (S.muzzle) c = mixc(c, hex(S.muzzle), smooth(S.muzzleU ?? 0.6, (S.muzzleU ?? 0.6) + 0.15, u) * smooth(0.5, -0.3, Math.sin(a)) * (S.muzzleK ?? 0.6));
     return c;
   } });
-  const legs = [0, 1, 2, 3].map(() => makeLoft(1 + 5 * 3, 12, { mat, uvLen: 6, uvRound: 2, color: (u) => mixc(FLANK, FOOT, smooth(0.35, 0.85, u)) }));
+  const legs = [0, 1, 2, 3].map(() => makeLoft(1 + (S.fur ? 6 : 5) * 3, 12, { mat, uvLen: 6, uvRound: 2, color: (u) => mixc(FLANK, FOOT, smooth(0.35, 0.85, u)) }));
   const pads = [0, 1, 2, 3].map(() => makeLoft(3, 12, { mat, uvLen: 1, uvRound: 1, color: () => FOOT }));
   for (const L of [body, skull, ...legs, ...pads]) scene.add(L.mesh);
   const claws = makeSpikes(scene, 24, S.clawColor ?? (S.kind === 'trike' ? 0x2a2620 : 0x3a362e), 0.5);
@@ -104,7 +108,7 @@ export function makeQuad(scene, S, { seed = 0, tint = 1 } = {}) {
   if (extra) all.push(...extra.meshes);
 
   const root = new Frame(), tmp = V3();
-  const st = (f, r) => ({ p: f.o.clone(), up: f.dir(0, 1, 0), w: r[0], t: r[1], b: r[2] });
+  const st = (f, r) => ({ p: f.o.clone(), up: f.dir(0, 1, 0), w: r[0], t: r[1], b: r[2], sq: S.fur ? 0.97 : undefined });
   return {
     meshes: all,
     visible(on) { for (const m of all) m.visible = on; },
@@ -149,9 +153,13 @@ export function makeQuad(scene, S, { seed = 0, tint = 1 } = {}) {
         const big = S.kind === 'brach' ? 1.7 : 1;
         const LR = S.legR ? (front ? S.legR[0] : S.legR[1]) : null;
         const r0 = LR ? LR[0] : (front ? 0.3 : 0.42) * big, r1 = LR ? LR[1] : (front ? 0.2 : 0.24) * big, r2 = LR ? LR[2] : (front ? 0.16 : 0.17) * big;
-        const kk = [
-          // (a paw held up: the arm starts inside the shoulder, so no tube end shows above it)
-          { p: lp(Hp, K, F.hang > 0.5 || (S.kind === 'bear' && front) ? 0.12 : -0.2), w: r0 * (F.hang > 0.5 || (S.kind === 'bear' && front) ? 0.8 : 1), t: r0 * 1.05, b: r0 * 1.15 }, { p: lp(Hp, K, 0.35), w: r0 * 0.95, t: r0, b: r0 * 1.1 }, { p: K.clone(), w: r1, t: r1, b: r1 },
+        const kk = S.fur ? [
+          // mammals: the top of the leg is a rounded cap buried in the body, the thigh / shoulder flat and deep (wide
+          // front-to-back, narrow sideways), tapering into the knee, so no tube or tube end shows
+          { p: lp(Hp, K, -0.3), w: r0 * 0.3, t: r0 * 0.4, b: r0 * 0.45 }, { p: lp(Hp, K, -0.1), w: r0 * 0.85, t: r0 * 1.08, b: r0 * 1.18 }, { p: lp(Hp, K, 0.32), w: r0 * 0.8, t: r0 * 0.98, b: r0 * 1.08 },
+          { p: K.clone(), w: r1, t: r1 * 1.1, b: r1 * 1.05 }, { p: lp(K, A, 0.5), w: r2, t: r2 * 1.05, b: r2 * 1.1 }, { p: A.clone(), w: r2 * 0.95, t: r2, b: r2 }, { p: B.clone(), w: r2 * 1.05, t: r2, b: r2 },
+        ] : [
+          { p: lp(Hp, K, -0.2), w: r0, t: r0 * 1.05, b: r0 * 1.15 }, { p: lp(Hp, K, 0.35), w: r0 * 0.95, t: r0, b: r0 * 1.1 }, { p: K.clone(), w: r1, t: r1, b: r1 },
           { p: lp(K, A, 0.5), w: r2, t: r2 * 1.05, b: r2 * 1.1 }, { p: A.clone(), w: r2 * 0.95, t: r2, b: r2 }, { p: B.clone(), w: r2 * 1.05, t: r2, b: r2 },
         ];
         for (const k of kk) k.up = fwd;
@@ -169,7 +177,8 @@ export function makeQuad(scene, S, { seed = 0, tint = 1 } = {}) {
           }
           continue;
         }
-        pads[i].update([{ p: V3().set(B.x, fy + 0.22, B.z), up: fd, w: r2 * 1.1, t: r2 * 1.1, b: r2 * 1.1 }, { p: V3().set(B.x, fy + 0.08, B.z), up: fd, w: r2 * 1.45, t: r2 * 1.5, b: r2 * 1.35 }, { p: V3().set(B.x, fy - 0.0, B.z), up: fd, w: r2 * 1.35, t: r2 * 1.4, b: r2 * 1.25 }]);
+        if (S.fur) pads[i].update([{ p: V3().set(B.x, fy + 0.2, B.z), up: fd, w: r2 * 0.98, t: r2 * 1.0, b: r2 * 1.0 }, { p: V3().set(B.x, fy + 0.08, B.z).addScaledVector(fd, r2 * 0.25), up: fd, w: r2 * 1.2, t: r2 * 1.3, b: r2 * 1.1 }, { p: V3().set(B.x, fy + 0.01, B.z).addScaledVector(fd, r2 * 0.4), up: fd, w: r2 * 1.1, t: r2 * 1.12, b: r2 * 0.95 }]);
+        else pads[i].update([{ p: V3().set(B.x, fy + 0.22, B.z), up: fd, w: r2 * 1.1, t: r2 * 1.1, b: r2 * 1.1 }, { p: V3().set(B.x, fy + 0.08, B.z), up: fd, w: r2 * 1.45, t: r2 * 1.5, b: r2 * 1.35 }, { p: V3().set(B.x, fy - 0.0, B.z), up: fd, w: r2 * 1.35, t: r2 * 1.4, b: r2 * 1.25 }]);
         if (S.claws !== false) for (let t = -1; t <= 1; t++) {
           const a = t * 0.45, d = V3().set(Math.sin(F.yaw + a), 0, Math.cos(F.yaw + a));
           claws.add(V3().set(B.x, fy + 0.06, B.z).addScaledVector(d, r2 * 1.3), d.clone().add(tmp.set(0, -0.3, 0)), (S.clawL ?? 0.16) * big, (S.clawR ?? 0.06) * big);

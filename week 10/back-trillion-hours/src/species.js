@@ -159,54 +159,55 @@ export const MASTO = {
 };
 
 export const BEAR = {
-  FWD: [[0.55, 0.1], [0.5, 0.12], [0.35, 0.06], [0.22, 0.0], [0.18, -0.04], [0.12, -0.04]],
-  FWD_R: [[0.38, 0.35, 0.4], [0.42, 0.38, 0.5], [0.42, 0.46, 0.52], [0.36, 0.45, 0.45], [0.27, 0.32, 0.33], [0.23, 0.26, 0.27], [0.2, 0.22, 0.22]],
-  TAIL: [[0.15, -0.05], [0.1, -0.1]],
-  TAIL_R: [[0.38, 0.35, 0.4], [0.1, 0.1, 0.1], [0.04, 0.04, 0.04]],
-  SKULL: [[-0.1, 0, 0.2, 0.2, 0.18], [0.1, 0.0, 0.22, 0.2, 0.2], [0.25, -0.03, 0.15, 0.14, 0.12], [0.38, -0.06, 0.1, 0.1, 0.08], [0.44, -0.08, 0.07, 0.06, 0.06]],
-  headTilt: -0.2, H: 1.35,
-  hind: { L1: 0.6, L2: 0.58, L3: 0.3, at: [0, -0.15, 0.28], ang: 0.5 },
-  fore: { L1: 0.62, L2: 0.62, L3: 0.25, at: [1.55, -0.3, 0.26], ang: 0.9 },
-  legR: [[0.19, 0.13, 0.11], [0.26, 0.15, 0.12]],
-  colors: { back: 0x4a2e18, flank: 0x8a5a30, belly: 0x5a3a20, stripe: 0x1a1008, foot: 0x2a1c10 },
-  fur: { shag: 0.55, bump: 2.2 }, claws: true, clawL: 0.13, clawR: 0.03, clawColor: 0x1a1612, footY: 0.06, liftH: 0.3, eyeR: 0.03, eyeAt: [0.22, 0.08, 0.12], bands: 0, kind: 'bear',
+  // Arctodus: long legs, a short deep body, high shoulders, a big head with a short broad muzzle
+  FWD: [[0.5, 0.12], [0.45, 0.12], [0.32, 0.05], [0.2, 0.02], [0.16, -0.03], [0.12, -0.04]],
+  FWD_R: [[0.44, 0.38, 0.42], [0.47, 0.42, 0.52], [0.5, 0.53, 0.56], [0.43, 0.5, 0.48], [0.31, 0.37, 0.37], [0.27, 0.31, 0.31], [0.24, 0.26, 0.26]],
+  TAIL: [[0.12, -0.05], [0.08, -0.08]],
+  TAIL_R: [[0.44, 0.38, 0.42], [0.1, 0.1, 0.1], [0.04, 0.04, 0.04]],
+  SKULL: [[-0.12, 0.03, 0.24, 0.25, 0.22], [0.08, 0.03, 0.26, 0.25, 0.24], [0.22, -0.01, 0.2, 0.18, 0.18], [0.33, -0.05, 0.14, 0.13, 0.13], [0.41, -0.08, 0.1, 0.09, 0.09], [0.46, -0.09, 0.06, 0.05, 0.05]],
+  headTilt: -0.2, H: 1.42,
+  hind: { L1: 0.64, L2: 0.6, L3: 0.3, at: [0, -0.18, 0.2], ang: 0.5 },
+  fore: { L1: 0.66, L2: 0.64, L3: 0.26, at: [1.45, -0.32, 0.21], ang: 0.9 },
+  legR: [[0.24, 0.15, 0.12], [0.29, 0.16, 0.13]],
+  colors: { back: 0x3e2614, flank: 0x7a4c28, belly: 0x4a2e18, stripe: 0x1a1008, foot: 0x22160c },
+  muzzle: 0x8a6440, muzzleU: 0.72, muzzleK: 0.0,
+  fur: { shag: 0.6, bump: 2.4 }, claws: true, clawL: 0.13, clawR: 0.03, clawColor: 0x1a1612, footY: 0.06, liftH: 0.3, eyeR: 0.03, eyeAt: [0.2, 0.1, 0.14], bands: 0, kind: 'bear',
   makeExtra(scene) {
     const jaw = makeJaw(scene, { len: 0.36, w: 0.13, hinge: [0.02, -0.1], teeth: 8, toothL: 0.045, color: 0x4a3020 });
     const ears = [0, 1].map(() => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8).scale(1, 1, 0.5), solid(0x2e1c10, 0.95)); scene.add(e); return e; });
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), solid(0x0c0a08, 0.4)); scene.add(nose);
-    // round shoulders (the tops of the arms, seen when it stands up)
-    const fur = new THREE.MeshStandardMaterial({ color: 0x6a4222, roughness: 0.95 });
-    const shoulders = [0, 1].map(() => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), fur); m.castShadow = true; scene.add(m); return m; });
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8).scale(1.3, 0.8, 1), solid(0x0c0a08, 0.5)); scene.add(nose);
     return {
-      meshes: [...jaw.meshes, ...ears, nose, ...shoulders],
+      meshes: [...jaw.meshes, ...ears, nose],
       pose({ H, P, root }) {
-        for (const [i, sd] of [[0, -1], [1, 1]]) shoulders[i].position.copy(root.at(BEAR.fore.at[0] - 0.05, BEAR.fore.at[1] + 0.02, sd * BEAR.fore.at[2] * 0.95));
         jaw.pose(H, P.jaw || 0);
-        for (const [i, sd] of [[0, -1], [1, 1]]) { ears[i].position.copy(H.at(-0.05, 0.18, sd * 0.16)); ears[i].quaternion.copy(H.q); }
-        nose.position.copy(H.at(0.45, -0.06, 0));
+        for (const [i, sd] of [[0, -1], [1, 1]]) { ears[i].position.copy(H.at(-0.06, 0.22, sd * 0.17)); ears[i].quaternion.copy(H.q); }
+        nose.position.copy(H.at(0.47, -0.07, 0));
       },
     };
   },
 };
 
 export const CAT = {
-  FWD: [[0.45, 0.04], [0.45, 0.05], [0.3, 0.04], [0.18, 0.04], [0.15, 0.03], [0.12, 0.0]],
-  FWD_R: [[0.2, 0.2, 0.22], [0.22, 0.2, 0.28], [0.24, 0.25, 0.32], [0.2, 0.24, 0.26], [0.14, 0.16, 0.17], [0.12, 0.13, 0.14], [0.11, 0.11, 0.11]],
-  TAIL: [[0.15, -0.05], [0.12, -0.08]],
-  TAIL_R: [[0.2, 0.2, 0.22], [0.07, 0.07, 0.07], [0.04, 0.04, 0.04]],
-  SKULL: [[-0.07, 0, 0.12, 0.12, 0.1], [0.08, 0.01, 0.13, 0.12, 0.1], [0.2, -0.02, 0.1, 0.09, 0.08], [0.28, -0.04, 0.07, 0.07, 0.06], [0.31, -0.05, 0.05, 0.04, 0.04]],
+  // Smilodon fatalis: robust, heavy forequarters, a bobbed tail, a high crown and a short face
+  FWD: [[0.42, 0.05], [0.42, 0.06], [0.28, 0.05], [0.16, 0.05], [0.14, 0.03], [0.11, 0.0]],
+  FWD_R: [[0.22, 0.2, 0.22], [0.23, 0.21, 0.27], [0.26, 0.27, 0.31], [0.22, 0.26, 0.25], [0.15, 0.17, 0.17], [0.12, 0.14, 0.14], [0.1, 0.12, 0.11]],
+  TAIL: [[0.14, -0.05], [0.12, -0.09]],
+  TAIL_R: [[0.22, 0.2, 0.22], [0.07, 0.07, 0.07], [0.04, 0.04, 0.04]],
+  SKULL: [[-0.08, 0.02, 0.11, 0.13, 0.09], [0.05, 0.03, 0.125, 0.14, 0.1], [0.15, 0.0, 0.11, 0.1, 0.09], [0.23, -0.03, 0.08, 0.075, 0.07], [0.29, -0.045, 0.06, 0.055, 0.05], [0.32, -0.05, 0.035, 0.03, 0.03]],
   headTilt: -0.2, H: 0.95,
-  hind: { L1: 0.4, L2: 0.4, L3: 0.25, at: [0, -0.1, 0.15], ang: 1.2 },
-  fore: { L1: 0.38, L2: 0.36, L3: 0.12, at: [1.15, -0.2, 0.16], ang: 1.3 },
-  legR: [[0.13, 0.09, 0.075], [0.15, 0.08, 0.065]],
-  colors: { back: 0x9a7040, flank: 0xc89a58, belly: 0xe8d8b0, stripe: 0x4a3418, foot: 0x7a5a38 },
-  fur: { shag: 0.12, bump: 1.0 }, claws: true, clawL: 0.05, clawR: 0.015, clawColor: 0x2a2620, footY: 0.05, liftH: 0.22, eyeR: 0.026, eyeAt: [0.13, 0.05, 0.075],
+  hind: { L1: 0.4, L2: 0.4, L3: 0.25, at: [0, -0.1, 0.12], ang: 1.2 },
+  fore: { L1: 0.38, L2: 0.36, L3: 0.12, at: [1.12, -0.17, 0.12], ang: 1.3 },
+  legR: [[0.115, 0.088, 0.078], [0.13, 0.075, 0.065]],
+  colors: { back: 0x7a5428, flank: 0xc0904e, belly: 0xf0e4c8, stripe: 0x5a3a18, foot: 0x6a4a2a },
+  muzzle: 0xf2ece0, muzzleU: 0.55, muzzleK: 0.85, spots: 9,
+  fur: { shag: 0.15, bump: 1.1 }, claws: true, clawL: 0.05, clawR: 0.015, clawColor: 0x2a2620, footY: 0.05, liftH: 0.22, eyeR: 0.026, eyeAt: [0.13, 0.06, 0.075],
   eyeGlow: 0xb8ff70, eyeGlowK: 6, bands: 0, kind: 'cat',
   makeExtra(scene) {
     const jaw = makeJaw(scene, { len: 0.24, w: 0.09, hinge: [0.0, -0.08], teeth: 6, toothL: 0.02, color: 0xc0a070 });
     const sabres = makeSpikes(scene, 2, 0xf2ead8, 0.3);
-    const ears = [0, 1].map(() => { const e = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.07, 6).translate(0, 0.035, 0), solid(0x5a4020, 0.9)); scene.add(e); return e; });
-    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8).scale(1.1, 0.8, 1.3), solid(0xe0d0b0, 0.9)); scene.add(muzzle);
+    const ears = [0, 1].map(() => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8).scale(1, 1.1, 0.45).translate(0, 0.035, 0), solid(0x3a2814, 0.9)); scene.add(e); return e; });
+    const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10).scale(1.1, 0.75, 1.3), solid(0xe2cfa8, 0.9)); scene.add(muzzle);
+
     return {
       meshes: [...jaw.meshes, sabres.mesh, ...ears, muzzle],
       pose({ H, P }) {
@@ -214,8 +215,8 @@ export const CAT = {
         sabres.begin();
         for (const sd of [-1, 1]) sabres.add(H.at(0.24, -0.06, sd * 0.045), H.dir(-0.18, -1, 0), 0.18, 0.016);
         sabres.end();
-        for (const [i, sd] of [[0, -1], [1, 1]]) { ears[i].position.copy(H.at(-0.02, 0.11, sd * 0.08)); ears[i].quaternion.copy(H.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * 0.4, 0, 0.3))); }
-        muzzle.position.copy(H.at(0.26, -0.03, 0)); muzzle.quaternion.copy(H.q);
+        for (const [i, sd] of [[0, -1], [1, 1]]) { ears[i].position.copy(H.at(-0.02, 0.13, sd * 0.085)); ears[i].quaternion.copy(H.q).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(sd * 0.4, 0, 0.3))); }
+        muzzle.position.copy(H.at(0.27, -0.04, 0)); muzzle.quaternion.copy(H.q);
       },
     };
   },

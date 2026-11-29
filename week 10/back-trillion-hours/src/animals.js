@@ -222,16 +222,16 @@ export function makeAnimals(scene, ctx) {
         if (up < 0.001) {
           // the strike: the right paw swipes up at you, the left one comes off the ground and reaches
           if (strike > 0.01) {
-            const sd = i === 2 ? -1 : 1, reach = i === 3 ? 2.2 : 1.9, hy = i === 3 ? 1.0 + 0.25 * Math.sin((v - E) * 14) : 0.45;
+            const sd = i === 2 ? -1 : 1, reach = i === 3 ? 1.85 : 1.75, hy = i === 3 ? 0.4 : 0.28;
             const yw = b.p.yaw + 0.35 * strike, fw = { x: Math.sin(yw), z: Math.cos(yw) }, rr = rightOf(yw);
             const tx = b.p.x + fw.x * reach + rr.x * sd * 0.42, tz = b.p.z + fw.z * reach + rr.z * sd * 0.42;
-            return { x: lerp(P0.x, tx, strike), y: lerp(P0.y, b.gy + hy, strike), z: lerp(P0.z, tz, strike), yaw: b.p.yaw, lift: 0, hang: strike };
+            return { x: lerp(P0.x, tx, strike), y: lerp(P0.y, b.gy + hy, strike), z: lerp(P0.z, tz, strike), yaw: yw, lift: 0 };
           }
           return { ...f, ...P0, lift: f.lift * (1 - stand) };
         }
         const sd = i === 2 ? -1 : 1;
-        const reach = 0.3 + 0.1 * Math.sin(v * 2.6 + sd), hy = 1.62 + 0.12 * Math.sin(v * 2.1 + sd * 1.3);
-        const tx = b.p.x + fwd.x * reach + rt.x * sd * 0.5 + rt.x * sway, tz = b.p.z + fwd.z * reach + rt.z * sd * 0.5 + rt.z * sway;
+        const reach = 0.2 + 0.08 * Math.sin(v * 2.6 + sd), hy = 1.5 + 0.12 * Math.sin(v * 2.1 + sd * 1.3);
+        const tx = b.p.x + fwd.x * reach + rt.x * sd * 0.56 + rt.x * sway, tz = b.p.z + fwd.z * reach + rt.z * sd * 0.56 + rt.z * sway;
         return { x: lerp(P0.x, tx, up), y: lerp(P0.y, b.gy + hy, up), z: lerp(P0.z, tz, up), yaw: b.p.yaw, lift: 0, hang: up };
       });
       const coil = win(v, DN1, DN1 + 0.15, E - 0.6, E - 0.5), strikeK = win(v, E - 0.6, E - 0.45, E + 0.2, E + 0.4);
@@ -255,18 +255,19 @@ export function makeAnimals(scene, ctx) {
     const cats = [
       [2, true, 'end', E, (v) => 2.7 * (1 - smooth(S + 2.2, S + 2.6, v)) + 0.05 + 0.4 * smooth(S + 4.7, S + 5.0, v) * (1 - smooth(L0 - 0.05, L0 + 0.05, v)) + 1.2 * smooth(L0, L0 + 0.1, v)],
       [0, false, -4.4, S + 2.5, (v) => 2.4 * (1 - smooth(S + 2.2, S + 2.7, v)) + 0.35 + 1.4 * smooth(S + 4.4, S + 5.0, v)],
-      [1, false, -5.4, S + 2.5, (v) => 2.4 * (1 - smooth(S + 2.2, S + 2.7, v)) + 0.35 + 1.4 * smooth(S + 4.6, S + 5.2, v)],
+      [1, false, -7.3, S + 2.5, (v) => 2.4 * (1 - smooth(S + 2.2, S + 2.7, v)) + 0.25 + 0.45 * smooth(S + 4.6, S + 5.2, v)],
       [3, false, -9.5, S + 2.5, (v) => 2.6 * (1 - smooth(S + 2.4, S + 2.9, v)) + 0.4 + 1.8 * smooth(S + 4.5, S + 5.1, v)],
     ];
     for (const [lane, lead, zKey, vKey, speed] of cats) {
       const path = makePath(LANES[5][lane]);
       // (the lead one is pinned at the flash: in the air, its head ~0.5 m from your face, aimed at you)
       const sAt = distance(speed, vKey, zKey === 'end' ? sAtDist(path, 2.45) : sAtZ(path, zKey));
-      const m = quadOn(scene, CAT, 5, { path, sAt, speedAt: speed, C: 1.6, vFull: 4.5, offs: GALLOP, beta: 0.5 });
+      // each cat on its own rhythm: its own stride, its own gait phase, its own head and tail movements
+      const m = quadOn(scene, CAT, 5, { path, sAt, speedAt: speed, C: [1.6, 1.48, 1.72, 1.62][lane], vFull: 4.5, offs: GALLOP.map((o) => (o + lane * 0.27 + (lead ? 0.11 : 0)) % 1), beta: 0.5 });
       add(5, m.q.meshes, (v) => {
         const b = m.base(v), ph = b.g * Math.PI * 2;
         const run = clamp(speed(v) / 4, 0, 1);
-        const stalk = smooth(S + 2.0, S + 2.6, v) * (1 - smooth(S + 4.4, S + 4.9, v));      // low, slow, mouth open
+        const stalk = smooth(S + 1.9 + 0.22 * lane, S + 2.5 + 0.22 * lane, v) * (1 - smooth(S + 4.3 + 0.15 * lane, S + 4.8 + 0.15 * lane, v));      // low, slow, mouth open
         const air = lead ? smooth(L0 - 0.05, L0 + 0.1, v) : 0;
         const arc = lead ? 0.38 * Math.sin(Math.PI * clamp((v - L0) / 0.9, 0, 1)) : 0;
         const crouch = lead ? win(v, L0 - 0.35, L0 - 0.15, L0 - 0.05, L0 + 0.05) : 0;
@@ -278,7 +279,7 @@ export function makeAnimals(scene, ctx) {
           return { x: lerp(f.x, b.p.x + fwd.x * reach, air), y: lerp(f.y, b.gy + 0.9 * arc + (front ? 0.85 : 0.35), air), z: lerp(f.z, b.p.z + fwd.z * reach, air), yaw: f.yaw, lift: 0 };
         });
         m.q.pose({ x: b.p.x, z: b.p.z, yaw: b.p.yaw, h: CAT.H + b.gy + 0.05 * Math.sin(ph * 2) * run * (1 - air) - 0.2 * stalk - 0.18 * crouch + (0.9 * arc + 0.1) * air,
-          lean: -b.pitch + (0.06 * Math.sin(ph) - 0.04) * run * (1 - air) + 0.08 * stalk + 0.1 * crouch - 0.12 * air, neckPitch: -0.12 - 0.12 * stalk + 0.1 * air, neckYaw: 0, headPitch: 0.25 * stalk + 0.12 + 0.2 * snarl * (1 - stalk), tail: [0.2 * Math.sin(v * 2 + lane), 0.3], feet, jaw: 0.9 * snarl + 0.05 });
+          lean: -b.pitch + (0.06 * Math.sin(ph) - 0.04) * run * (1 - air) + (0.06 + 0.02 * lane) * stalk + 0.1 * crouch - 0.12 * air, neckPitch: -0.12 - (0.1 + 0.03 * lane) * stalk + 0.1 * air + 0.04 * Math.sin(v * (1.7 + 0.4 * lane) + lane), neckYaw: (lead ? 0.08 : 0.22) * Math.sin(v * (0.8 + 0.25 * lane) + lane * 2) * (1 - air), headPitch: 0.25 * stalk + 0.12 + 0.2 * snarl * (1 - stalk), tail: [0.25 * Math.sin(v * (1.6 + 0.5 * lane) + lane), 0.25 + 0.1 * Math.sin(v * 0.9 + lane)], feet, jaw: 0.9 * snarl + 0.05 });
         const H = m.q.lastH;
         EYES.push(H.at(CAT.eyeAt[0] + 0.02, CAT.eyeAt[1], -CAT.eyeAt[2]), H.at(CAT.eyeAt[0] + 0.02, CAT.eyeAt[1], CAT.eyeAt[2]));
         if (lead) FOCUS[5].copy(H.o);
@@ -367,12 +368,14 @@ export const SHARK = { len: 15.5 };
 export function sharkAt(v) {
   const S = JUMPS[5], E = JUMPS[6], t = clamp(v - S, -0.5, E - S + 0.6);
   const dAt = (tt) => 36.5 - (4.0 * tt + 0.18 * tt * tt);
-  const xAt = (tt) => -0.9 + 9.5 * Math.pow(1 - smooth(0, 1.6, tt), 1.5);
+  // (straight at you: it ends on your line, x 0)
+  const xAt = (tt) => 0.0 + 9.5 * Math.pow(1 - smooth(0, 1.6, tt), 1.5);
   const x = xAt(t), z = -dAt(t);
   const yaw = Math.atan2(xAt(t + 0.02) - xAt(t - 0.02), dAt(t - 0.02) - dAt(t + 0.02));
   const surf = smooth(2.2, 4.3, t), lunge = smooth(4.3, 6.7, t);
-  const y = SEA_Y - 1.1 + 1.5 * surf + 2.9 * Math.pow(lunge, 0.85);
-  const pitch = 0.1 * surf + 0.3 * Math.sin(Math.PI * Math.min(lunge * 1.2, 1)) + 0.08 * lunge;
+  // its snout ends level with your head and its open jaws face you
+  const y = SEA_Y - 1.1 + 1.5 * surf + 2.6 * Math.pow(lunge, 0.85);
+  const pitch = 0.1 * surf * (1 - lunge) + 0.35 * Math.sin(Math.PI * Math.min(lunge * 1.25, 1));
   return { x, y, z, yaw, pitch, jaw: smooth(3.4, 4.6, t), surf, lunge, t };
 }
 function makeShark(scene) {
