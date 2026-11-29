@@ -1,0 +1,426 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { makeSky } from './sky.js';
+import { makeGround, GU } from './ground.js';
+import { makeCity, CU } from './city.js';
+import { makePeople, CAMS } from './people.js';
+import { makeTraffic } from './traffic.js';
+import { makeFountain } from './fountain.js';
+import { makeGlows } from './glows.js';
+import { makeSmoke } from './smoke.js';
+import { makeWeather } from './weather.js';
+import { makeStreaks } from './streaks.js';
+import { makeFireballs } from './fireballs.js';
+import { makeOverlay } from './overlay.js';
+import { H } from './heat.js';
+import { EYE, LAMPS, groundY } from './layout.js';
+import { sunENU, sunThrough, ringLight } from './rings.js';
+import {
+  state, VIDEO_DURATION, LOOP, popupAt, captionAt, POP, HITS, CUT1, CUT2, V_LAMPS, V_OUT, V_BURST, V_SPLASH,
+} from './timeline.js';
+import { lerp, smooth, wobble, clamp, keys } from './util.js';
+
+const W = 1080, H_PX = 1920, DEG = Math.PI / 180;
+const params = new URLSearchParams(location.search);
+const RENDER_MODE = params.has('render');
+window.__cover = params.has('cover');
+
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H_PX, false);
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(60, W / H_PX, 0.4, 9000);
+camera.rotation.order = 'YXZ';
+scene.add(camera);
+
+// ---------- scene <-> east-north-up ----------
+// the plaza (A, B): -z is south (down the avenue, under the rings), +x west. The harbour (C): -z is west (out over the
+// bay, along the rings' line), +x north.
+// (the avenue runs toward azimuth AVE_AZ: a little west of south, so the arch crosses the view at a slant)
+export const AVE_AZ = 205;
+const ca = Math.cos(AVE_AZ * DEG), sa = Math.sin(AVE_AZ * DEG);
+const M_AB = new THREE.Matrix3().set(ca, 0, -sa, -sa, 0, -ca, 0, 1, 0);
+const M_C = new THREE.Matrix3().set(0, 0, 1, 1, 0, 0, 0, 1, 0);
+const toScene = (M, e, out) => out.copy(e).applyMatrix3(M.clone().transpose());
+const toENU = (M, d) => d.clone().applyMatrix3(M);
+// the sky shader's air() in JS (for what the water mirrors)
+const sm = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+const mixV = (a, b, t) => a.clone().lerp(b, t);
+function airJS(d, s) {
+  const hh = clamp(d.z, 0, 1), se = s.z;
+  const dh = new THREE.Vector2(d.x, d.y).normalize(), sh = new THREE.Vector2(s.x, s.y).normalize();
+  const az = 0.5 + 0.5 * dh.dot(sh);
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const day = mixV(V(0.52, 0.7, 0.92), V(0.07, 0.24, 0.7), Math.pow(sm(0, 0.85, hh), 0.55));
+  const sunset = mixV(mixV(V(0.42, 0.45, 0.62), V(1.15, 0.55, 0.22), Math.pow(az, 2.5)), V(0.06, 0.14, 0.42), Math.pow(sm(0, 0.55, hh), 0.6));
+  const tw = mixV(mixV(V(0.05, 0.07, 0.16), V(0.7, 0.28, 0.1), Math.pow(az, 3)), V(0.012, 0.025, 0.08), Math.pow(sm(0, 0.35, hh), 0.5));
+  const night = mixV(V(0.01, 0.014, 0.03), V(0.002, 0.004, 0.012), sm(0, 0.5, hh));
+  let c = night.clone();
+  c.lerp(tw.clone().multiplyScalar(0.55), sm(-0.3, -0.1, se)); c.lerp(tw, sm(-0.12, -0.03, se)); c.lerp(sunset, sm(-0.04, 0.02, se)); c.lerp(day, sm(0.06, 0.32, se));
+  return new THREE.Color(c.x, c.y, c.z);
+}
+
+// ---------- the world ----------
+let matN = 0;
+const plainMat = (color, rough = 0.9, extra = {}) => {
+  const m = new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0, ...extra });
+  // (snow on whatever faces up)
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, H);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSnN;')
+      .replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
+        #ifdef USE_INSTANCING
+          vSnN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * objectNormal);
+        #else
+          vSnN = normalize(mat3(modelMatrix) * objectNormal);
+        #endif`);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFrost; varying vec3 vSnN;')
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.9, 0.95), uFrost * smoothstep(0.35, 0.8, normalize(vSnN).y));`);
+  };
+  const key = `snow-${matN++}`;
+  m.customProgramCacheKey = () => key;
+  return m;
+};
+const glowMat = (color) => new THREE.MeshBasicMaterial({ color, toneMapped: true });
+const shadowy = (m) => { m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; return m; };
+const ctx = { plainMat, glowMat, shadowy };
+const sky = makeSky();
+scene.add(sky.mesh);
+makeGround(scene);
+const city = makeCity(scene, ctx);
+const people = makePeople(scene);
+const traffic = makeTraffic(scene, ctx);
+const fountain = makeFountain(scene, ctx);
+const glows = makeGlows(scene, 6000);
+glows.cam = camera.position;
+const smoke = makeSmoke(scene, 1200);
+const weather = makeWeather(scene, { x: CAMS[1].x, z: CAMS[1].z });
+const streaks = makeStreaks(scene, 400);
+const fireballs = makeFireballs(scene, streaks, glows, smoke);
+H.uTK.value = 280; H.uAmbK.value = 280; H.uTKP.value = 280; H.uAmbKP.value = 280; H.uCharK.value = 0; H.uGlowGain.value = 0;
+
+// the key light (the Sun, or after dark the rings), the sky's fill, the boulder's flash
+const keyL = new THREE.DirectionalLight(0xfff3e2, 3.0);
+keyL.castShadow = true;
+keyL.shadow.mapSize.set(4096, 4096);
+keyL.shadow.bias = -0.0004; keyL.shadow.normalBias = 0.04;
+Object.assign(keyL.shadow.camera, { left: -70, right: 70, top: 110, bottom: -110, near: 20, far: 900 });
+scene.add(keyL, keyL.target);
+const hemi = new THREE.HemisphereLight(0x9cc0ff, 0x9a8a78, 1.3);
+scene.add(hemi);
+const flashL = new THREE.DirectionalLight(0xffe2c0, 0);
+scene.add(flashL, flashL.target);
+
+const overlay = makeOverlay();
+const stampEl = document.getElementById('stamp');
+const stampW = document.getElementById('stampw');
+
+// ---------- post ----------
+const rt = new THREE.WebGLRenderTarget(W, H_PX, { type: THREE.HalfFloatType, samples: 4 });
+const composer = new EffectComposer(renderer, rt);
+composer.setPixelRatio(1);
+composer.setSize(W, H_PX);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec4 c = texture2D(tDiffuse, vUv);
+    if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 16.0), 1.0); }`,
+}));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H_PX / 2), 0.3, 0.45, 1.05);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+const finish = new ShaderPass({
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uVig: { value: 0.2 }, uTitle: { value: 0 }, uCounter: { value: 0 },
+    uAb: { value: 0 }, uCap: { value: 0 }, uPop: { value: 0 }, uBlur: { value: 0 }, uWhite: { value: 0 },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uVig; uniform float uTitle; uniform float uCounter;
+    uniform float uAb; uniform float uCap; uniform float uPop; uniform float uBlur; uniform float uWhite;
+    varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 d = vUv - 0.5;
+      vec3 col = vec3(0.0);
+      float jit = h(vUv * 1920.0 + uTime) - 0.5;
+      vec2 off = d * uAb * 0.01;
+      for (int i = 0; i < 6; i++) {
+        float k = (float(i) + jit) / 6.0;
+        vec2 uv = 0.5 + (vUv - 0.5) * (1.0 - uBlur * k);
+        col += vec3(texture2D(tDiffuse, uv + off).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - off).b);
+      }
+      col /= 6.0;
+      col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.12);
+      vec2 c = vUv - 0.5;
+      col *= 1.0 - uVig * dot(c * vec2(1.0, 0.75), c * vec2(1.0, 0.75)) * 2.4;
+      // (text bands: the title, the counter, the caption/popup line at ~1130-1250 px)
+      col *= 1.0 - uTitle * 0.45 * exp(-pow((vUv.y - 0.38) / 0.09, 2.0));
+      col *= 1.0 - uCounter * 0.4 * exp(-pow((vUv.y - 0.52) / 0.07, 2.0)) * smoothstep(0.75, 0.1, vUv.x);
+      col *= 1.0 - uCap * 0.45 * exp(-pow((vUv.y - 0.385) / 0.04, 2.0));
+      col *= 1.0 - uPop * 0.45 * exp(-pow((vUv.y - 0.39) / 0.05, 2.0));
+      col = mix(col, vec3(1.0), uWhite);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+composer.addPass(finish);
+
+// ---------- the camera, one place at a time (no moves across a cut) ----------
+function camAt(v, s) {
+  const c = CAMS[s.sc];
+  const pos = new THREE.Vector3(c.x, groundY(c.z) + EYE, c.z);
+  let yaw, pitch, fov;
+  if (s.sc === 0) { yaw = keys([[-1, 4], [CUT1, 2]], v); pitch = keys([[-1, 12], [CUT1, 13]], v); fov = 74; pos.y += 0.15; }
+  else if (s.sc === 1) { yaw = keys([[CUT1, 4], [CUT2, 1]], v); pitch = keys([[CUT1, 15], [CUT2, 14]], v); fov = 70; pos.x -= 0.25 * (v - CUT1) / (CUT2 - CUT1); }
+  else { yaw = keys([[CUT2, 6], [40, 7]], v); pitch = keys([[CUT2, 12], [40, 14]], v); fov = 66; pos.y += 0.3; }
+  let roll = wobble(v * 0.3, 7) * 0.35 * DEG;
+  pos.x += wobble(v * 0.5, 2) * 0.02; pos.y += wobble(v * 0.7, 5) * 0.015;
+  yaw = yaw * DEG + wobble(v * 0.45, 4) * 0.3 * DEG; pitch = pitch * DEG + wobble(v * 0.55, 3) * 0.25 * DEG;
+  return { pos, yaw, pitch, roll, fov };
+}
+
+const tmpC = new THREE.Color(), tmpV = new THREE.Vector3(), sunS = new THREE.Vector3(), ringS = new THREE.Vector3(), keyD = new THREE.Vector3();
+let lastRL = { key: '', val: null };
+function update(v, cover = -1) {
+  const s = state(v);
+  const white = Math.max(s.flash, cover);
+  if (cover >= 0) s.title *= 1 - smooth(0.55, 1, cover);
+  // ---------- the beats: a kick on each ----------
+  s.kick = 0;
+  for (const t of HITS) { const dt = v - t; if (dt > -0.05 && dt < 1.2) s.kick = Math.max(s.kick, smooth(-0.05, 0.04, dt) * Math.exp(-Math.max(dt, 0) / 0.3) * 0.5); }
+  // ---------- the sky's geometry ----------
+  const M = s.sc === 2 ? M_C : M_AB;
+  const sunE = sunENU(s.lat, s.dec, s.H);
+  toScene(M, sunE, sunS);
+  const T = s.sc === 1 ? sunThrough(s.lat, s.dec, s.H) : 1;
+  const rkey = `${s.lat}|${s.dec.toFixed(3)}|${s.H.toFixed(3)}`;
+  if (lastRL.key !== rkey) lastRL = { key: rkey, val: ringLight(s.lat, s.dec, s.H) };
+  const RL = lastRL.val;
+  toScene(M, RL.dir, ringS);
+  const se = sunE.z;
+  const dayL = smooth(-0.015, 0.12, se);                         // how much direct sun reaches the ground (air, horizon)
+  const nightK = s.sc === 1 ? 1 - smooth(0.0, 0.15, T * smooth(-0.02, 0.2, se)) : 1 - smooth(-0.13, 0.03, se);
+  s.nightK = nightK;
+
+  // ---------- the camera ----------
+  const cam = camAt(v, s);
+  // the end at the harbour: the view swings up toward the boulder as it comes over
+  const fb = s.sc === 2 ? fireballs.frame(v, { position: cam.pos }, (H_PX / 2) / Math.tan(cam.fov * DEG / 2)) : null;
+  if (fb && fb.bdir) {
+    const k = smooth(39.5, V_BURST - 0.6, v);
+    const by = Math.atan2(-fb.bdir.x, -fb.bdir.z), bp = Math.asin(clamp(fb.bdir.y, -1, 1));
+    cam.yaw = lerp(cam.yaw, by - 4 * DEG, k * 0.8); cam.pitch = lerp(cam.pitch, bp - 12 * DEG, k * 0.85);
+  }
+  const sh = (s.kick * 0.7 + 0.02) * 0.012 * cam.fov / 60;
+  cam.pitch += wobble(v * 43, 3) * sh - s.kick * 0.3 * DEG;
+  cam.yaw += wobble(v * 47, 4) * sh;
+  camera.position.copy(cam.pos);
+  camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
+  camera.fov = cam.fov * (1 - 0.03 * s.kick);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+  // (the fireballs were drawn from the un-turned camera position, which is the same point)
+
+  // ---------- light ----------
+  const sunI = 3.0 * dayL * T;
+  const ringI = 3.0 * RL.E * 4.0;                               // (the rings' light, kept ~3x real so the night reads)
+  const kI = sunI + ringI;
+  keyD.copy(sunS).multiplyScalar(sunI + 1e-4).addScaledVector(ringS, ringI);
+  if (keyD.lengthSq() < 1e-8) keyD.set(0, 1, 0);
+  keyD.normalize();
+  if (keyD.y < 0.08) { keyD.y = 0.08; keyD.normalize(); }
+  const lc = new THREE.Vector3(cam.pos.x, 0, cam.pos.z - 40);
+  keyL.position.copy(keyD).multiplyScalar(500).add(lc);
+  keyL.target.position.copy(lc); keyL.target.updateMatrixWorld();
+  keyL.intensity = kI;
+  const sunCol = tmpC.setRGB(1.0, 0.5, 0.25).lerp(new THREE.Color(1, 0.96, 0.9), smooth(0.02, 0.35, se));
+  keyL.color.setRGB(sunCol.r * sunI + 0.92 * ringI, sunCol.g * sunI + 0.9 * ringI, sunCol.b * sunI + 0.88 * ringI).multiplyScalar(1 / Math.max(kI, 1e-4));
+  keyL.shadow.radius = 1 + 6 * (ringI / Math.max(kI, 1e-4));
+  const airB = smooth(-0.22, 0.3, se) * (s.sc === 1 ? 0.05 + 0.95 * T : 1);
+  hemi.intensity = 1.35 * airB + ringI * 1.7;
+  hemi.color.setRGB(0.61, 0.75, 1.0).lerp(tmpC.setRGB(0.75, 0.62, 0.6), smooth(0.25, 0.0, se) * (1 - nightK)).lerp(tmpC.setRGB(0.62, 0.68, 0.85), nightK);
+  hemi.groundColor.setRGB(0.6, 0.54, 0.47).lerp(tmpC.setRGB(0.8, 0.82, 0.86), s.snow);
+  renderer.toneMappingExposure = lerp(1.0, 7.0, nightK) * (s.sc === 1 ? lerp(1, 1.6, nightK) : 1);
+  // the boulder's light at the end
+  if (fb && fb.lights.length) {
+    const L0 = fb.lights.reduce((a, b) => (b.I > a.I ? b : a));
+    flashL.position.copy(L0.dir).multiplyScalar(500).add(lc); flashL.target.position.copy(lc); flashL.target.updateMatrixWorld();
+    flashL.intensity = Math.min(L0.I, 30);
+  } else flashL.intensity = 0;
+
+  // ---------- the sky ----------
+  const u = sky.uniforms;
+  sky.mesh.position.copy(camera.position);
+  u.uToENU.value.copy(M);
+  u.uSunE.value.copy(sunE);
+  u.uLat.value = s.lat * DEG;
+  u.uPx.value = (cam.fov * DEG) / H_PX;
+  u.uT.value = v;
+  u.uAir.value = s.sc === 1 ? 0.05 + 0.95 * T : 1;
+  u.uRingK.value = lerp(1.15, 0.12, nightK);
+  u.uSunT.value = T;
+  u.uStars.value = nightK * 0.8;
+  u.uMinW.value = s.sc === 2 ? 2.2 * u.uPx.value : 0;
+  u.uRingAir.value = RL.E * 9.0;
+  // what everything mirrors (the sky's own colours, low toward the view and high up)
+  const fwd = toENU(M, tmpV.set(-Math.sin(cam.yaw), 0.03, -Math.cos(cam.yaw)).normalize());
+  const skyLoC = airJS(fwd, sunE).multiplyScalar(u.uAir.value * renderer.toneMappingExposure / Math.max(renderer.toneMappingExposure, 1));
+  const skyHiC = airJS(new THREE.Vector3(fwd.x * 0.3, fwd.y * 0.3, 0.95).normalize(), sunE).multiplyScalar(u.uAir.value);
+  const hi = tmpC.setRGB(0.07, 0.24, 0.7).lerp(new THREE.Color(0.02, 0.04, 0.12), nightK).multiplyScalar(s.sc === 1 ? 0.1 + 0.9 * T : 1);
+  GU.uSkyHi.value.copy(hi); CU.uSkyHi.value.copy(hi); fountain.PU.uSkyHi.value.copy(hi);
+  const lo = tmpC.setRGB(0.52, 0.7, 0.92).lerp(new THREE.Color(0.6, 0.35, 0.25), smooth(0.25, 0.0, se) * (1 - nightK)).lerp(new THREE.Color(0.08, 0.1, 0.18), nightK).multiplyScalar(s.sc === 1 ? 0.1 + 0.9 * T : 1);
+  GU.uSkyLo.value.copy(lo); CU.uSkyLo.value.copy(lo); fountain.PU.uSkyLo.value.copy(lo);
+  {
+    const ra = new THREE.Color(0.16, 0.24, 0.45).multiplyScalar(RL.E * 9.0);
+    GU.uSkyLo.value.copy(skyLoC).add(ra); GU.uSkyHi.value.copy(skyHiC).add(ra);
+  }
+  GU.uHaze.value.copy(lo); CU.uHaze.value.copy(lo);
+  GU.uHazeD.value = 5000; CU.uHazeD.value = 5000;
+  GU.uSun.value.copy(sunS); CU.uSun.value.copy(sunS); fountain.PU.uSun.value.copy(sunS);
+  GU.uSunA.value = 0.006 * dayL;
+  GU.uSunCol.value.copy(sunCol).multiplyScalar(dayL * T);
+  GU.uTime.value = v; CU.uTime.value = v;
+  GU.uMirage.value = 0; GU.uTar.value = 0; GU.uSteam.value = 0; GU.uBoil.value = 0; GU.uEnd.value = 0;
+  GU.uSnow.value = s.snow; CU.uSnow.value = s.snow;
+  GU.uLine.value = s.sc === 2 ? 0.35 : 0; GU.uLineCol.value.setRGB(1, 0.95, 0.88);
+  const lightsOn = s.sc === 0 ? smooth(V_LAMPS, V_LAMPS + 0.6, v) : s.sc === 1 ? smooth(V_OUT + 0.15, V_OUT + 0.6, v) : 1;
+  CU.uNight.value = lightsOn * (s.sc === 1 ? 1 : 0.6 + 0.4 * nightK);
+  CU.uCrack.value = 0; CU.uPower.value = 1; CU.uFall.value = 0;
+  H.uFrost.value = s.snow * 0.85;
+  fountain.PU.uNight.value = nightK * 0.7;
+
+  // ---------- things ----------
+  glows.begin(camera);
+  smoke.begin();
+  streaks.begin();
+  if (fb) fireballs.frame(v, camera, (H_PX / 2) / Math.tan(cam.fov * DEG / 2));
+  people.frame(v);
+  traffic.frame(v, s, glows, lightsOn);
+  fountain.frame(v, s, s.sc === 0 ? 1e9 : -1e9, 0);
+  city.frame(v, { sag: 0, brown: 0, treeBurnt: 0 });
+  // street lamps
+  if (lightsOn > 0.01) for (const l of LAMPS) {
+    const d = l.x < 0 ? 1 : -1, gy = groundY(l.z);
+    glows.add(l.x + d * 2.4, gy + 9.05, l.z, 1.3, 2.6 * lightsOn, 2.0 * lightsOn, 1.3 * lightsOn);
+    glows.add(l.x + d * 2.4, gy + 9.0, l.z, 4.5, 0.35 * lightsOn, 0.26 * lightsOn, 0.15 * lightsOn);
+  }
+  smoke.end();
+  glows.end();
+  streaks.end();
+  streaks.mat.uniforms.uTime.value = v;
+  smoke.mat.uniforms.uTime.value = v;
+  smoke.mat.uniforms.uLight.value.setRGB(0.95, 0.95, 1.0).multiplyScalar((0.25 + 0.6 * dayL + ringI * 0.5) * (s.sc === 2 ? 2.6 : 1));
+  smoke.mat.uniforms.uSun.value.copy(keyD);
+  // snow falling
+  weather.uniforms.uTime.value = v;
+  weather.uniforms.uSnow.value = s.snowing;
+  weather.uniforms.uC.value.set(cam.pos.x, cam.pos.y - 18, cam.pos.z);
+  weather.uniforms.uYaw.value = cam.yaw;
+  weather.uniforms.uLight.value = 0.35 + 0.65 * T;
+
+  // ---------- post ----------
+  bloom.strength = 0.28 + 0.25 * s.kick + 0.12 * nightK + 0.5 * (fb ? smooth(V_BURST - 1.5, V_BURST, v) : 0);
+  finish.uniforms.uTime.value = v;
+  finish.uniforms.uAb.value = s.kick * 0.6;
+  finish.uniforms.uBlur.value = window.__cover ? 0 : s.kick * 0.02;
+  finish.uniforms.uWhite.value = window.__cover ? 0 : white;
+  finish.uniforms.uTitle.value = window.__cover ? 1.15 : s.title;
+  finish.uniforms.uCounter.value = window.__cover ? 0 : 1 - smooth(0.6, 1, white);
+  finish.uniforms.uVig.value = 0.2;
+
+  s.hide = smooth(0.6, 1.0, white);
+  overlay(v, s);
+  {
+    const p = window.__cover ? null : popupAt(v);
+    const a = p ? smooth(0, 0.06, p.dt) * (1 - smooth(POP - 0.35, POP, p.dt)) * (1 - s.hide) : 0;
+    stampEl.style.opacity = a.toFixed(3);
+    finish.uniforms.uPop.value = a;
+    { const c = window.__cover ? null : captionAt(v); finish.uniforms.uCap.value = c ? c.alpha * (1 - s.hide) : 0; }
+    stampW.style.opacity = '0';
+    if (a > 0) {
+      if (stampEl.textContent !== p.say) stampEl.textContent = p.say;
+      const fit = Math.max(56, Math.min(118, 1560 / p.say.length));
+      stampEl.style.fontSize = `${fit.toFixed(1)}px`;
+      stampEl.style.transform = `translateY(${(22 * (1 - smooth(0, 0.18, p.dt))).toFixed(1)}px)`;
+    }
+  }
+  return s;
+}
+
+let comp = null;
+function renderFrame(t) {
+  const tail = t - (VIDEO_DURATION - LOOP);
+  if (tail >= 0) update(t - VIDEO_DURATION, 1 - smooth(0, LOOP * 0.92, tail));
+  else update(t);
+  composer.render();
+  if (comp) comp.paint();
+}
+
+async function boot() {
+  await document.fonts.load('500 40px Cormorant');
+  await document.fonts.load('italic 500 40px Cormorant');
+  await document.fonts.load('600 40px Cormorant');
+  await document.fonts.ready;
+  if (!params.has('dom')) {
+    const { makeCompositor } = await import('./compose.js');
+    comp = await makeCompositor(renderer.domElement, stage);
+  }
+  for (const t of [46, 40, 34, 28, 20, 16, 10, 4, 0]) renderFrame(t);
+  window.renderFrame = renderFrame;
+  window.__comp = comp;
+  window.__dbg = { scene, camera, renderer, composer, sky, state, update, CU, GU, H, comp: () => comp };
+  window.DURATION = VIDEO_DURATION;
+  window.__glInfo = (() => {
+    const gl = renderer.getContext();
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+  })();
+  window.__ready = true;
+  if (!RENDER_MODE) startPreview();
+}
+
+function startPreview() {
+  const fit = () => { stage.style.transform = `scale(${Math.min(innerWidth / W, innerHeight / H_PX)})`; };
+  fit();
+  addEventListener('resize', fit);
+  const hud = document.createElement('div');
+  hud.id = 'hud';
+  document.body.appendChild(hud);
+  const still = params.has('still');
+  let t = Number(params.get('still') ?? params.get('t') ?? 0);
+  let playing = !still;
+  let last = performance.now();
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space') playing = !playing;
+    if (e.code === 'ArrowRight') t = Math.min(VIDEO_DURATION, t + 5);
+    if (e.code === 'ArrowLeft') t = Math.max(0, t - 5);
+  });
+  window.__seek = (x) => { t = x; playing = false; renderFrame(t); };
+  const loop = (now) => {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (playing) t = (t + dt) % VIDEO_DURATION;
+    renderFrame(t);
+    hud.textContent = `${t.toFixed(2)}s ${playing ? '▶' : '❚❚'}  ${(1 / Math.max(dt, 1e-3)).toFixed(0)}fps  [space] [←/→]`;
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+boot().catch((e) => {
+  console.error(e);
+  window.__error = String((e && e.stack) || e);
+});
