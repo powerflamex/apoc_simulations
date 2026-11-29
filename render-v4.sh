@@ -6,7 +6,8 @@
 #                                          videos without redrawing the picture (~15 s; swap-audio.mjs)
 # The upload copy is compressed on the CPU (lowest priority, 4 of the 8 cores, so the PC stays usable) piece by
 # piece while the GPU renders; then older videos in that
-# project's out/ are deleted (only the new video and its upload copy are kept).
+# project's out/ are deleted (only the new video and its upload copy are kept), and so are the render's leftover
+# pieces (out/.segments).
 # Each video goes through the render gate (render-gate.sh): it waits its turn if another session is rendering, and
 # waits while renders are paused from the desktop shortcut, the laptop is on battery or the graphics card is hot.
 cd "$(dirname "$0")"
@@ -55,6 +56,9 @@ for p in "$@"; do
   echo "$d done in $((SECONDS - t)) s ($(grep -m1 '^encoder:' "$d/out_render_v4.log")): $d/out/${name}_1080x1920_60fps_tiktok.mp4"
   gate_leave
   clean_old "$d" "$d/out/${name}_1080x1920_60fps.mp4"
+  # the 10 s pieces in out/.segments are only there to recover from a crash mid-render: once both videos exist they are
+  # dead weight (~0.35 GB per project, 33 GB over 63 projects by Nov 29), so drop them
+  [ -s "$d/out/${name}_1080x1920_60fps.mp4" ] && [ -s "$d/out/${name}_1080x1920_60fps_tiktok.mp4" ] && rm -rf "$d/out/.segments"
 done
 wait
 echo "all done in $(((SECONDS - T0) / 60)) min $(((SECONDS - T0) % 60)) s"
