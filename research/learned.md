@@ -1210,3 +1210,55 @@ Long videos only (Advanced mode, Content type = Videos, custom dates Nov 25-26; 
 - How to get it: the same Advanced-mode URL with `ur_values='VIDEO_ON_DEMAND'`, `dimension=VIDEO`, and custom dates as
   `time_period=<start ms>,<end ms>` (UTC midnights; Nov 25-26 = `1795593600000,1795766400000`; `lifetime` also works). The pane must be
   wide (resize to ~1500 px) or the table is not drawn; read `document.querySelector('yta-explore-table').innerText` (body.innerText misses it).
+
+## Nov 29 read (~9:45 AM ET): planet swap's first day, jump trillion's curve, three paid days, three new prompts
+| Short | Posted (ET) | 1 h | 3 h | 6 h | 12 h | 24 h | 36 h | 48 h | Now | Stayed | 0:03 / 0:07 / 0:10 / 0:20 / 0:30 / 0:40 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| planet swap (`lkqYdbMG3hQ`) | Nov 28, 10 AM | 2,785 | 7,083 | 14,727 | 51,170 | | | | 121.0K (23.7 h) | 62.3% | not out |
+| jump trillion | Nov 27, 10 AM | 2,902 | 8,592 | 16,060 | 39,279 | 62,726 | 66,600 | | 68.8K (47.7 h) | 61.7% | 121 / 97.5 / 80 / 59 / **51.5** / 44 |
+| magnet trillion | Nov 26, 10 AM | 2,308 | 6,945 | 11,032 | 20,042 | 35,504 | 39,626 | 42,214 | 46.1K (72 h) | 61.2% | 119 / 95 / 80 / 63 / **55** / 52 |
+| rain trillion | Nov 25, 10 AM | 6,634 | 17,942 | 35,460 | 64,937 | 145,122 | 171,883 | 185,762 | 220.7K (96 h) | 63.8% | 128.5 / 104 / 86 / 70 / **64** / 58 |
+List counts: gravity off 48.1K, planet gravity 136.6K, stronger 140.9K, hot 203.9K, fast 656.4K, scream 308.5K, planet weather 344.3K,
+asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585.9K, star picker 335.4K. Black hole passed Earth is at
+4.99M (3.7M on Nov 6: about 56K a day, three weeks on). Back trillion hours (fix pass 2) was not uploaded yet at 9:45 AM.
+- **Planet swap: 121K in its first day, above YouTube's typical band (72-117K).** Its first 6 hours were the same as jump trillion's
+  (14.7K against 16.1K); it then took off between hours 6 and 12 (14.7K -> 51.2K) while jump crawled. So the first hours did not sort
+  these two. Its curve is not out; no verdict on why until it is.
+- **The owner's own note on planet swap (he had not reviewed it before it went out): "kinda confusing, i didnt realize that its like
+  earth physically swapping positions in the solar system until like 8 seconds in".** The frames agree: the swap is only shown by a
+  ~100 px tile sliding along a small map bar under the title, and the number is "miles from the Sun". Nothing in the big picture says
+  Earth moved or names the planet whose place it took (no "MERCURY'S SPOT" in big letters; the line under the counter says "THE SUN:
+  2.6x WIDER"). Rule for every picker from now on: the rule of the video must be seen in the big picture and named in big words within
+  2 seconds of every swap, never only on a small bar.
+- **Jump trillion's curve is the weak kind: 51.5% at 0:30** (magnet 55, rain 64, fast 73). 121 -> 80 from 0:03 to 0:10 (41 points). 62.7K
+  in 24 h, under its typical band (99.5-148K), and it has all but stopped (68.8K at 48 h). The rework fixed the order, not the pull.
+- **"You were 1 trillion times X", by date:** shrink 1.13M (Nov 13), heavy 394K, scream 309K, fast 656K, hot 204K, stronger 141K,
+  magnet 46K, jump 69K. Rain trillion ("it rained", the world, not you) 221K in between. The last three "you" ones are the three
+  smallest. The whole channel cooled over the same days (Shorts views per day 815K on Nov 20 -> 359K on Nov 28), but planet swap beat
+  its typical band on Nov 28, so it is not only the channel. Reading: the formula is worn; pause it after back trillion hours.
+- **Pickers are the steadier family:** planets replace the Moon 586K, planet weather 344K, star picker 335K, planet stand 155K, planet
+  gravity 137K, planet swap 121K in a day. The three biggest change the sky or the weather over a crowd.
+- **Ad rate, Shorts only (Advanced mode):** Nov 25 CA$45.98 / 203,391 engaged = CA$0.226; Nov 26 CA$50.17 / 195,925 = CA$0.256; Nov 27
+  CA$46.03 / 166,067 = CA$0.277 (360,109 views). Three days: CA$142.18 / 565,383 = **CA$0.251 per 1,000 engaged views**. Nov 28: 163,588
+  engaged, 358,908 views, money not in yet. Views fell 16% from Nov 25 to Nov 27 and the money stayed level because the rate rose.
+  Long videos: Nov 27 CA$1.29 / 425 engaged; three days CA$2.96 / 1,132 = CA$2.61 per 1,000 engaged.
+- **Back trillion hours, fix pass 2 (rendered Nov 27 22:43, 46.8 s), frames checked:** moose big and in the light by 0:09.5, as tall as
+  the hero at 0:12.5; the bear stands beside you taller than you at 0:22.5; five sabertooth cats close from 0:25.5 with the fangs
+  readable at 0:27-0:29; the hunter's head and open jaws fill the frame at 0:45.6; white at 0:46.3 with today's street coming back.
+  Ready to post. Bloodless, so "None of the above" on the ad questionnaire.
+- **Topic check on YouTube (search results read from the page data, Nov 29) and the three prompts given:**
+  1. **The deadliest things in space replace the Moon** (white dwarf, neutron star, magnetar, black hole, the Sun: "you are inside it").
+     Long videos on it: AumSum "What if Sun replaced the Moon" 5.3M, Sciencephile "replace the Moon with other space objects" 2.65M,
+     xkcd "the Moon turned into a black hole" 1.6M. Shorts: "black hole replaces the Moon" 601K and 220K, neutron star 50K, the Sun 24K;
+     dozens of 1-3K clones; no picker Short found. Ours: third sky picker after planets replace the Moon (586K) and star picker (335K).
+  2. **Earth has Saturn's rings.** One Short at 8.6M, long videos at 5.0M, 4.1M, 2.8M, 2.7M; recent "view from New York / Rio" Shorts
+     are at 1-10K. Risk: it is pretty, not dangerous, so the prompt gives it stakes (the ring's shadow at noon, a winter in the shade,
+     ring pieces falling along the equator, satellites gone).
+  3. **Tsunamis of every size hit your beach** (size ladder like asteroid sizes, 246K). Long comparison videos: RealLifeLore 14M,
+     RED SIDE 13.4M, Reigarw 6.5M, Mahma 4.2M; Shorts: "a tsunami taller than mountains" 183K, the rest under 5K. Risk: tsunami NYC
+     (Oct 25) is one of the channel's weakest (46K), and water was just used in rain trillion.
+  Passed over: Moon gets closer (Kurzgesagt 22.7M owns it; the owner has Moon falls), you fall into every planet (too close to planet
+  stand, 155K), everyone jumps at once (Vsauce 40M, but nothing to see), sinking to the Mariana Trench (dark, hazy views).
+- How the YouTube check was done: the search page does not draw in the Browser pane, but the results are in the page data. Open one
+  search URL in a tab, read `window.ytInitialData` (walk it for `videoRenderer` and `shortsLockupViewModel`), and for more queries
+  `fetch('/results?search_query=...')` from that tab and parse the largest `<script type="application/json">` block.
