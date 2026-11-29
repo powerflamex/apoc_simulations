@@ -195,7 +195,8 @@ export function makeAnimals(scene, ctx) {
     const S = J[3], E = J[4];
     const path = makePath(LANES[4][0]);
     const V_STOP = S + 2.3, UP0 = S + 2.35, UP1 = S + 2.65, DN0 = S + 4.1, DN1 = S + 4.4;
-    const speed = (v) => 15 * (1 - smooth(S + 1.75, V_STOP, v)) + 0.9 * smooth(DN1, DN1 + 0.2, v);
+    // after it drops: it coils back a step, then springs at you (~1.3 m in 0.4 s), jaws wide, a paw swiping
+    const speed = (v) => 15 * (1 - smooth(S + 1.75, V_STOP, v)) - 0.9 * win(v, DN1 + 0.05, DN1 + 0.15, DN1 + 0.3, DN1 + 0.4) + 3.6 * win(v, E - 0.65, E - 0.5, E - 0.3, E - 0.12);
     const sAt = distance(speed, V_STOP, sAtZ(path, -3.9));
     const RUN = [0, 0.15, 0.5, 0.65];
     const m = quadOn(scene, BEAR, 4, { path, sAt, speedAt: speed, C: 3.4, vFull: 12, offs: RUN, beta: 0.36 });
@@ -210,6 +211,7 @@ export function makeAnimals(scene, ctx) {
       const roar = Math.max(win(v, UP0 + 0.25, UP0 + 0.4, UP0 + 1.0, UP0 + 1.2), win(v, DN1 + 0.1, DN1 + 0.25, E + 0.3, E + 0.5));
       const fwd = { x: Math.sin(b.p.yaw), z: Math.cos(b.p.yaw) }, rt = rightOf(b.p.yaw);
       const sway = 0.07 * Math.sin((v - UP0) * 3.2) * up;
+      const strike = win(v, E - 0.6, E - 0.45, E + 0.2, E + 0.4);
       const feet = b.feet.map((f, i) => {
         if (i < 2) {
           const h = hindStand[i];
@@ -217,19 +219,28 @@ export function makeAnimals(scene, ctx) {
         }
         const P0 = { x: f.x, y: f.y, z: f.z };
         if (stand > 0.001 && up < 0.001) { const p = path.at(sAt(v) + BEAR.fore.at[0]); const sd = i === 2 ? -1 : 1; P0.x = lerp(f.x, p.x - Math.cos(p.yaw) * sd * 0.26, stand); P0.z = lerp(f.z, p.z + Math.sin(p.yaw) * sd * 0.26, stand); P0.y = lerp(f.y, heightAt(4, P0.x, P0.z), stand); }
-        if (up < 0.001) return { ...f, ...P0, lift: f.lift * (1 - stand) };
+        if (up < 0.001) {
+          // the strike: the right paw swipes up at you, the left one comes off the ground and reaches
+          if (strike > 0.01) {
+            const sd = i === 2 ? -1 : 1, reach = i === 3 ? 2.2 : 1.9, hy = i === 3 ? 1.0 + 0.25 * Math.sin((v - E) * 14) : 0.45;
+            const yw = b.p.yaw + 0.35 * strike, fw = { x: Math.sin(yw), z: Math.cos(yw) }, rr = rightOf(yw);
+            const tx = b.p.x + fw.x * reach + rr.x * sd * 0.42, tz = b.p.z + fw.z * reach + rr.z * sd * 0.42;
+            return { x: lerp(P0.x, tx, strike), y: lerp(P0.y, b.gy + hy, strike), z: lerp(P0.z, tz, strike), yaw: b.p.yaw, lift: 0, hang: strike };
+          }
+          return { ...f, ...P0, lift: f.lift * (1 - stand) };
+        }
         const sd = i === 2 ? -1 : 1;
         const reach = 0.3 + 0.1 * Math.sin(v * 2.6 + sd), hy = 1.62 + 0.12 * Math.sin(v * 2.1 + sd * 1.3);
         const tx = b.p.x + fwd.x * reach + rt.x * sd * 0.5 + rt.x * sway, tz = b.p.z + fwd.z * reach + rt.z * sd * 0.5 + rt.z * sway;
         return { x: lerp(P0.x, tx, up), y: lerp(P0.y, b.gy + hy, up), z: lerp(P0.z, tz, up), yaw: b.p.yaw, lift: 0, hang: up };
       });
-      const lunge = smooth(DN1, E, v);
+      const coil = win(v, DN1, DN1 + 0.15, E - 0.6, E - 0.5), strikeK = win(v, E - 0.6, E - 0.45, E + 0.2, E + 0.4);
       m.q.pose({
-        x: b.p.x + rt.x * sway, z: b.p.z + rt.z * sway, yaw: b.p.yaw,
-        h: BEAR.H + b.gy + 0.07 * Math.sin(ph * 2) * run + 0.1 * up - 0.08 * lunge,
-        lean: -b.pitch + (0.07 * Math.sin(ph) - 0.03) * run - 1.25 * up + 0.08 * lunge, roll: 0.05 * Math.sin((v - UP0) * 3.2) * up,
-        neckPitch: -0.12 * run - 0.45 * up + 0.12 * Math.sin(v * 1.7) * up - 0.1 * lunge, headPitch: -0.55 * up + 0.2 * roar, headYaw: 0.12 * Math.sin(v * 1.1) * up,
-        tail: [0, 0], feet, jaw: 0.95 * roar + 0.08,
+        x: b.p.x + rt.x * sway, z: b.p.z + rt.z * sway, yaw: b.p.yaw + 0.35 * Math.max(coil, strikeK),
+        h: BEAR.H + b.gy + 0.07 * Math.sin(ph * 2) * run + 0.1 * up - 0.15 * coil + 0.05 * strikeK,
+        lean: -b.pitch + (0.07 * Math.sin(ph) - 0.03) * run - 1.25 * up + 0.15 * coil - 0.12 * strikeK, roll: 0.05 * Math.sin((v - UP0) * 3.2) * up,
+        neckPitch: -0.12 * run - 0.45 * up + 0.12 * Math.sin(v * 1.7) * up - 0.15 * coil + 0.15 * strikeK, headPitch: -0.55 * up + 0.2 * roar - 0.1 * strikeK, headYaw: 0.12 * Math.sin(v * 1.1) * up,
+        tail: [0, 0], feet, jaw: Math.max(0.95 * roar, 1.15 * strikeK) + 0.08,
       });
       FOCUS[4].copy(m.q.lastH.o);
     });
@@ -242,21 +253,22 @@ export function makeAnimals(scene, ctx) {
     const S = J[4], E = J[5], L0 = E - 0.6;
     // [lane, lead?, pelvis z at its key time, key time, speed profile]
     const cats = [
-      [2, true, -2.9, S + 2.5, (v) => 2.7 * (1 - smooth(S + 2.2, S + 2.6, v)) + 0.3 + 1.0 * smooth(S + 4.6, S + 5.0, v) * (1 - smooth(L0 - 0.05, L0 + 0.05, v)) + 3.4 * smooth(L0, L0 + 0.12, v)],
+      [2, true, 'end', E, (v) => 2.7 * (1 - smooth(S + 2.2, S + 2.6, v)) + 0.05 + 0.4 * smooth(S + 4.7, S + 5.0, v) * (1 - smooth(L0 - 0.05, L0 + 0.05, v)) + 1.2 * smooth(L0, L0 + 0.1, v)],
       [0, false, -4.4, S + 2.5, (v) => 2.4 * (1 - smooth(S + 2.2, S + 2.7, v)) + 0.35 + 1.4 * smooth(S + 4.4, S + 5.0, v)],
       [1, false, -5.4, S + 2.5, (v) => 2.4 * (1 - smooth(S + 2.2, S + 2.7, v)) + 0.35 + 1.4 * smooth(S + 4.6, S + 5.2, v)],
       [3, false, -9.5, S + 2.5, (v) => 2.6 * (1 - smooth(S + 2.4, S + 2.9, v)) + 0.4 + 1.8 * smooth(S + 4.5, S + 5.1, v)],
     ];
     for (const [lane, lead, zKey, vKey, speed] of cats) {
       const path = makePath(LANES[5][lane]);
-      const sAt = distance(speed, vKey, sAtZ(path, zKey));
+      // (the lead one is pinned at the flash: in the air, its head ~0.5 m from your face, aimed at you)
+      const sAt = distance(speed, vKey, zKey === 'end' ? sAtDist(path, 2.45) : sAtZ(path, zKey));
       const m = quadOn(scene, CAT, 5, { path, sAt, speedAt: speed, C: 1.6, vFull: 4.5, offs: GALLOP, beta: 0.5 });
       add(5, m.q.meshes, (v) => {
         const b = m.base(v), ph = b.g * Math.PI * 2;
         const run = clamp(speed(v) / 4, 0, 1);
         const stalk = smooth(S + 2.0, S + 2.6, v) * (1 - smooth(S + 4.4, S + 4.9, v));      // low, slow, mouth open
         const air = lead ? smooth(L0 - 0.05, L0 + 0.1, v) : 0;
-        const arc = lead ? Math.sin(Math.PI * clamp((v - L0) / 0.9, 0, 1)) : 0;
+        const arc = lead ? 0.38 * Math.sin(Math.PI * clamp((v - L0) / 0.9, 0, 1)) : 0;
         const crouch = lead ? win(v, L0 - 0.35, L0 - 0.15, L0 - 0.05, L0 + 0.05) : 0;
         const snarl = Math.max(stalk * (0.75 + 0.25 * Math.sin(v * 3 + lane)), lead ? smooth(L0 - 0.3, L0, v) : smooth(S + 4.4, S + 4.8, v) * 0.8);
         const fwd = { x: Math.sin(b.p.yaw), z: Math.cos(b.p.yaw) };
@@ -265,7 +277,7 @@ export function makeAnimals(scene, ctx) {
           const front = j >= 2, reach = front ? CAT.fore.at[0] + 0.6 : -0.45;
           return { x: lerp(f.x, b.p.x + fwd.x * reach, air), y: lerp(f.y, b.gy + 0.9 * arc + (front ? 0.85 : 0.35), air), z: lerp(f.z, b.p.z + fwd.z * reach, air), yaw: f.yaw, lift: 0 };
         });
-        m.q.pose({ x: b.p.x, z: b.p.z, yaw: b.p.yaw, h: CAT.H + b.gy + 0.05 * Math.sin(ph * 2) * run * (1 - air) - 0.2 * stalk - 0.18 * crouch + (0.9 * arc + 0.35) * air,
+        m.q.pose({ x: b.p.x, z: b.p.z, yaw: b.p.yaw, h: CAT.H + b.gy + 0.05 * Math.sin(ph * 2) * run * (1 - air) - 0.2 * stalk - 0.18 * crouch + (0.9 * arc + 0.1) * air,
           lean: -b.pitch + (0.06 * Math.sin(ph) - 0.04) * run * (1 - air) + 0.08 * stalk + 0.1 * crouch - 0.12 * air, neckPitch: -0.12 - 0.12 * stalk + 0.1 * air, neckYaw: 0, headPitch: 0.25 * stalk + 0.12 + 0.2 * snarl * (1 - stalk), tail: [0.2 * Math.sin(v * 2 + lane), 0.3], feet, jaw: 0.9 * snarl + 0.05 });
         const H = m.q.lastH;
         EYES.push(H.at(CAT.eyeAt[0] + 0.02, CAT.eyeAt[1], -CAT.eyeAt[2]), H.at(CAT.eyeAt[0] + 0.02, CAT.eyeAt[1], CAT.eyeAt[2]));

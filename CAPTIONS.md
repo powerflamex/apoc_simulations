@@ -3327,11 +3327,12 @@ pulling up beside you on your left, taller than you by 0:12.5, its head and antl
 lead one trumpets and comes at you the whole stop. 0:19 golden grassland: "A GIANT BEAR": a short-faced bear gallops
 in fast, stops ~4 m off and stands up on both hind feet for 1.8 s, front paws hanging and claws out, roaring, while the
 camera backs off and tilts up so it is 1.45x your height with its head under the counter ("It stands 11 feet tall."),
-then drops and lunges into the flash ("Your species doesn't exist yet.", once the line is past 400,000 years). 0:24.5 bright
+then drops, coils back a step and springs at you, turned toward you, jaws wide and a paw swiping, stopping half a metre
+short as the flash takes you ("Your species doesn't exist yet.", once the line is past 400,000 years). 0:24.5 bright
 moonlight under a big moon on dark ground: "SABERTOOTH CATS", the camera moves in low over your shoulder as a pack of
 four tawny cats with shining eyes walks in (the first one 310 px by 0:25.5), spreads out and stalks in low with mouths
 open so the sabres show ("Their fangs are 7 inches long.", from 0:27, nearest cat ~490 px), rushes from 0:29, and the
-nearest one leaps for the last 0.6 s. 0:31.2 dark rocks over a turquoise sea: "A MEGALODON", a fin 36 m out turns toward you within 1.6 s and
+nearest one leaps straight at your head for the last 0.6 s, jaws open, 0.3 m away when the flash takes you. 0:31.2 dark rocks over a turquoise sea: "A MEGALODON", a fin 36 m out turns toward you within 1.6 s and
 comes straight in, always speeding up, its wake growing; the head breaks the surface at 0:33.4 ("A 50-foot shark is
 coming at you."), and from 0:35.5 it lunges up out of the sea at you, jaws wide open. 0:37.9 the Early Cretaceous: an
 Acrocanthosaurus already walking toward you, "DINOSAURS", then a long-necked giant's neck sweeps in over you ("Its head
