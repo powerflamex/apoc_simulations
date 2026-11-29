@@ -327,6 +327,17 @@
       "env": {
         "PORT": "5371"
       }
+    },
+    {
+      "name": "moon-monsters",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week 10/moon-monsters/server.mjs"
+      ],
+      "port": 5391,
+      "env": {
+        "PORT": "5391"
+      }
     }
   ]
 }

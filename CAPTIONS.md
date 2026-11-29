@@ -3575,6 +3575,78 @@ Would you want rings over your city? 👇
 Cover: `week 10/earth-rings/out/earth-rings_v4_cover.png` (`node render.mjs --cover 8.5`: the striped arch blazing over
 the night plaza under the stars, the crowd looking up; "WHAT IF EARTH HAD / Saturn's rings?")
 
+## Next Short. What if the deadliest things in space replaced the Moon? — `week 10/moon-monsters/out/moon-monsters_v4_1080x1920_60fps_tiktok.mp4`
+
+46.6 s, loops. Built Nov 29 from the brief, with the beats changed where the physics said no (below). One busy fairground
+pier at night, eye level, looking out to sea: stalls with striped awnings and bulbs on the left, the big wheel behind
+them, the railing with its lamps and the bay on the right, the town's lights across the water; you (red hoodie) just in
+front of the camera the whole time. Everything hangs exactly where the Moon was, low over the sea. In order:
+0:00 the full Moon is already flaring into a blue-white disc, the crowd pointing, a scream; title on screen, the counter
+WEIGHS racing up in Moons. 0:00.5 "A WHITE DWARF" (gold popup). Night turns to a blinding blue-white day by 0:02, everyone
+throws an arm over their eyes and sags (its pull: 1.9x their weight), carts start rolling toward the sea; 0:03.5 the
+awnings catch fire one after another, umbrellas burn; "100 times brighter than the Sun". 0:07.2 white flash: the calm
+night is back with the Moon, which collapses into a needle of light: "A NEUTRON STAR", a deep-blue sky; everyone drops
+to their knees or hands; "12 miles wide, heavier than the Sun"; TIME-LAPSE: the sea runs out of the bay and heaps up into
+a glowing mound of water on the horizon under it, the deck splits; "You now weigh 3 times more". 0:15.4 flash, the Moon
+again, then "A MAGNETAR": aurora pours out over the whole sky in two seconds; everyone drops again and looks up, phones
+filming; "The strongest magnet in the universe"; the lamps blow one after another from the far end of the pier to you,
+stalls and the wheel go dark (phones stay lit); "Every power line on Earth blows"; the sky's glow brightens to white.
+0:22.6 flash, the Moon falls in on itself: "A BLACK HOLE", a black dot with the stars and the Milky Way bent into a
+bright ring round it; everyone is slammed flat or onto their hands; "Only 37 miles wide"; TIME-LAPSE: a glowing stream
+rises from the sea at the horizon and winds into a spinning disc round the dot (the air), then a broad bright column
+(the sea) while the bay drains; "It eats the air, then the sea"; then the pier itself tears loose in pieces, far end
+first, stalls, the wheel, people and finally you, all streaming into it; "Then the ground you stand on". 0:34.2 flash,
+the Moon swells into "THE SUN": a blue day sky, then the disc grows and grows ("865,000 miles wide", "The Moon was 239,000
+miles away"), everything burns, the bay boils, people cover their faces; 0:43 its surface sweeps over you and the whole
+sky is boiling fire: "You are inside the Sun"; 0:45.6 white, which clears onto frame 0.
+Sound: music (a minor drone that darkens with each one, a trailer hit at every flare, deepest for the black hole); under
+it the pier (the sea lapping, the crowd, a little fairground organ in each calm night that stops dead at the flare);
+the owner's scream at 0:00, the gasp as the neutron star drops everyone, "nooo" as the ground goes, "oh my god" at the
+Sun; fires whooshing and roaring, deep cracks, electric hum, zaps and the lamps' bangs with a falling power-down whine,
+the black hole's slam, wind and roar, a riser into each white.
+
+What the physics check changed from the brief (Nov 29, 2026; `physics.mjs` in the project prints every number):
+- Every one of them weighs millions of Moons, so its pull is the first killer, not only at the neutron star. Hanging low
+  over the sea (7 degrees up), the pull pushes you DOWN more than sideways: you weigh 1.9x (white dwarf), 3x (neutron
+  star, magnetar), 16x (black hole), 2.5x (the Sun). So people sag or drop at every stop.
+- Neutron star: with it that low, the sideways pull is only 0.77 g against 3x the weight, not enough to slide chairs or
+  braked cars across the deck; only wheeled carts roll and the sea runs out of the bay toward it. The "hill under it" is
+  the sea's surface tilting up toward it (it takes minutes: shown as a time-lapse). The ground splitting is real: Earth is
+  well inside its tidal breaking distance (622,000 km vs 384,000 km).
+- Magnetar: from this far its magnetic field is only ~35x Earth's, weaker than a fridge magnet: nothing metal flies (no
+  pile, as the brief asked). Switched on in a second, it drives millions of volts along long power lines: the grid
+  blows and the lights die. Phones are far too small to be hurt and stay on (the brief had them die). The sky-wide
+  aurora is its X-rays (~400,000x the Sun's power on the top of the air) lighting the whole upper atmosphere.
+- Black hole: at 16x your weight everyone is pinned first; the air, sea and ground stream up from the side of Earth that
+  faces it (beyond the horizon, so the stream rises from there), and all of Earth breaks up and falls in within minutes
+  (Earth's centre falls in in ~4 min): time-lapse.
+- White dwarf: "100 times brighter than the Sun" is its light compared with the Sun's, before the air dims it (low in the
+  sky the air takes a few times off, so not "than noon"). Its heat (~110x sunlight) sets canvas alight in seconds.
+Honest notes: everything in the sky is drawn 4x wider than life (a true Moon is ~20 px on a phone); the sizes next to
+each other are true except the black hole's dark middle, drawn ~12x its true size so it reads (its ring of bent stars is
+true to scale with the rest). The Sun is drawn swelling out from the Moon's spot over ~9 s so you can see how big it is;
+really you would be inside it the instant it appeared. The neutron star is an old, cool one (a needle, not a blinding
+point); a young magnetar would also light the sky like day.
+
+**YouTube title (94 chars, emoji counted as 2)**
+What if the deadliest things in space replaced the Moon? The Sun swallows you whole 🌕 #whatif
+
+**YouTube description**
+Each one hangs exactly where the Moon is, 239,000 miles away.
+A white dwarf: 100 times brighter than the Sun. Things catch fire in seconds.
+A neutron star: only 12 miles wide but heavier than the Sun. You'd weigh 3 times more, and the sea runs away toward it.
+A magnetar: its X-rays light up the whole sky, and every power line on Earth blows.
+A black hole: only 37 miles wide. It eats the air, then the sea, then the ground you stand on.
+The Sun: 865,000 miles wide. The Moon was 239,000 miles away, so you'd be inside it.
+
+Which one would you last longest against? 👇
+
+#whatif #space #blackhole #science #simulation
+
+Cover: `week 10/moon-monsters/out/moon-monsters_v4_cover.png` (`node render.mjs --cover 30.5`: the black hole over the
+night pier, its black middle, the spinning disc and the stream of sea rising into it, the crowd pinned down;
+"WHAT IF / a black hole / replaced the Moon?")
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
