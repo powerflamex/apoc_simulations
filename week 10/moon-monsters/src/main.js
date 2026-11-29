@@ -6,7 +6,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { makeWorld } from './world.js';
 import { makeOverlay } from './overlay.js';
-import { state, VIDEO_DURATION, LOOP } from './timeline.js';
+import { state, VIDEO_DURATION, LOOP, popupAt, captionAt } from './timeline.js';
 import { CAM0, FOV } from './layout.js';
 import { DEG, wobble, smooth } from './util.js';
 import { flown } from './sched.js';
@@ -55,10 +55,11 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(RW / 2, RH / 2), 0.35, 0.45,
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const finish = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.24 }, uTitle: { value: 0 }, uAb: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.24 }, uTitle: { value: 0 }, uAb: { value: 0 }, uCount: { value: 1 }, uCap: { value: 0 }, uCapY: { value: 0.396 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uVig; uniform float uTitle; uniform float uAb;
+    uniform sampler2D tDiffuse; uniform float uVig; uniform float uTitle; uniform float uAb; uniform float uCount; uniform float uCap; uniform float uCapY;
+    float back(vec2 uv, float cy, float w, float h) { vec2 d = vec2((uv.x - 0.5) / w, (uv.y - cy) / h); return exp(-d.x * d.x * d.x * d.x - d.y * d.y); }
     varying vec2 vUv;
     void main() {
       vec2 c = vUv - 0.5;
@@ -67,8 +68,10 @@ const finish = new ShaderPass({
       col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.15);
       col *= 1.0 - uVig * dot(c * vec2(1.0, 0.75), c * vec2(1.0, 0.75)) * 2.4;
       // a soft dark band behind the title and the counter so they read over a bright sky
-      col *= 1.0 - uTitle * 0.42 * exp(-pow((vUv.y - 0.83) / 0.09, 2.0));
-      col *= 1.0 - 0.3 * exp(-pow((vUv.y - 0.73) / 0.04, 2.0));
+      // soft dark backings only as wide as the text: behind the title, the counter, the popup / caption
+      col *= 1.0 - uTitle * 0.42 * back(vUv, 0.849, 0.47, 0.085);
+      col *= 1.0 - uCount * 0.32 * back(vUv, 0.69, 0.36, 0.05);
+      col *= 1.0 - uCap * 0.5 * back(vUv, uCapY, 0.37, 0.05);
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
@@ -108,6 +111,10 @@ function update(v, cover = -1) {
   bloom.strength = o.bloom;
   finish.uniforms.uAb.value = o.ab || 0;
   finish.uniforms.uTitle.value = window.__cover ? 1.15 : s.title;
+  const pu = popupAt(v), cp = captionAt(v), hide = 1 - Math.min(1, s.flash || 0);
+  finish.uniforms.uCount.value = window.__cover ? 0 : hide;
+  finish.uniforms.uCap.value = window.__cover ? 0 : Math.max(pu ? pu.alpha : 0, cp ? cp.alpha : 0) * hide * (o.capBack ?? 1);
+  finish.uniforms.uCapY.value = pu ? 1 - 1150 / 1920 : 1 - 1165 / 1920;
   overlay(v, s);
   return s;
 }

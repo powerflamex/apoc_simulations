@@ -22,7 +22,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { VIDEO_DURATION, T_SWITCH, LOOP, STOPS, ST, T_END } from './src/timeline.js';
 import * as S from './src/sched.js';
-import { STALLS, LAMPS } from './src/layout.js';
+import { STALLS, LAMPS, CANOPIES, frameOf } from './src/layout.js';
 import { rng, smooth, clamp } from './src/util.js';
 
 const SR = 48000;
@@ -84,8 +84,24 @@ export function makeSoundtrack(outFile) {
   };
   // events
   const wd = ST.wd, ns = ST.ns, mag = ST.mag, bh = ST.bh, sun = ST.sun;
-  const awnIgn = STALLS.filter((s) => s.k < 9).map((s) => wd.flare + S.WD_FIRE + 1.6 * s.seed + 0.012 * (12 + s.k * 4.25));
-  const sunIgn = STALLS.filter((s) => s.k < 9).map((s) => sun.flare + S.SUN_FIRE + 1.4 * s.seed);
+  const sf = (st) => frameOf(-3.4, st.z).f;
+  // fires going up: the canopies beside you (big), then the stalls' awnings near you
+  const awnIgn = [...S.WD_CAN.map((t) => wd.flare + t), ...STALLS.filter((st) => st.k < 7).map((st) => wd.flare + S.WD_FIRE + 0.035 * sf(st) + 0.5 * st.seed)];
+  const sunIgn = [...[0, 1, 2].map((i) => sun.flare + S.SUN_FIRE - 0.4 + 0.45 * i), ...STALLS.filter((st) => st.k < 7).map((st) => sun.flare + S.SUN_FIRE + 0.025 * sf(st) + 0.5 * st.seed)];
+  // things breaking: [time, size] -> a deep thump and a short low-passed crunch (no clacks)
+  const crashes = [
+    [ns.flare + S.NS_SNAP, 0.6], [ns.flare + S.NS_SNAP + 0.9, 0.5],
+    ...CANOPIES.map((c, i) => [ns.flare + S.NS_SNAP + 0.25 + 0.5 * i + 0.3, 0.55]),
+    ...STALLS.filter((st) => st.k < 6).map((st) => [ns.flare + S.NS_AWN + 0.02 * sf(st) + 0.4 * st.seed + 0.35, 0.35]),
+    ...CANOPIES.map((c, i) => [mag.flare + S.MAG_DOWN + 0.9 + 0.4 * i + 0.3, 0.4]),
+    [mag.flare + S.MAG_BOX, 1.6],
+    [bh.flare + S.BH_CRUSH + 0.15, 0.9],
+    ...STALLS.filter((st) => st.k < 10).map((st) => [bh.flare + S.BH_STALLS + 1.6 * Math.min(1, sf(st) / 120) + 0.3, 0.6]),
+    ...LAMPS.filter((l, k) => k < 4).map((l) => [bh.flare + S.BH_LAMPS + 1.6 * Math.min(1, frameOf(l.x, l.z).f / 120) + 0.55, 0.45]),
+    [bh.flare + S.BH_WHEEL + 1.3, 1.3], [bh.flare + S.BH_WHEEL + 1.75, 0.9],
+  ];
+  // the bulbs popping as the power dies, far end of the pier to you (soft low pops)
+  const pops = []; for (let f = 180; f > 4; f -= 9) pops.push(mag.flare + S.magCut(f));
   const crackT = [0, 0.35, 0.8, 1.4, 2.1, 2.7].map((d) => ns.flare + S.NS_CRACK0 + d);
   const bangs = LAMPS.filter((l, k) => k < 9).map((l) => mag.flare + S.magCut(-l.z));
   const crackles = [...evts(wd.flare + S.WD_FIRE - 0.2, wd.end, 50, rng(7)), ...evts(sun.flare + S.SUN_FIRE - 0.2, T_END, 60, rng(8))];
@@ -176,7 +192,7 @@ export function makeSoundtrack(outFile) {
       // fire: a crackle bed, a roar, a whoosh as each awning goes up
       let cr = 0;
       for (const [te, a] of crackles) { const d = v - te; if (te > wd.end) break; if (d >= 0 && d < 0.03) cr += w4 * env(d, 0.003, 0.006) * (0.1 + 0.3 * a); }
-      const fireK = smooth(S.WD_FIRE - 0.3, S.WD_FIRE + 1.5, t);
+      const fireK = smooth(S.WD_CAN[0] - 0.2, S.WD_FIRE + 1.5, t) + 0.8 * smooth(S.WD_STALL, S.WD_STALL + 1.5, t);
       const fire = flt('wCr').run(cr, 1500, 0.8).lp * 0.8 * fireK + flt('wFire').run(w1, 260, 0.7).lp * 1.6 * fireK;
       let wh = 0;
       awnIgn.forEach((te, k) => { const d = v - te; if (d > -0.05 && d < 1.6) wh += flt('wIg' + k).run(w2, 280 + 900 * env(d, 0.15, 0.4), 0.6).lp * env(d, 0.12, 0.5) * 1.1; });
@@ -208,7 +224,7 @@ export function makeSoundtrack(outFile) {
         const zap = flt('zap').run(zp, 1700, 0.8).bp * 0.6;
         const shim = (Math.sin(TAU * 880 * v + 2 * Math.sin(v * 0.7)) + Math.sin(TAU * 1318.5 * v + 2 * Math.sin(v * 0.5)) + Math.sin(TAU * 1760 * v)) * 0.012 * smooth(S.MAG_AUR0, S.MAG_AUR1, t);
         let bg = 0;
-        bangs.forEach((te, j) => { const d = v - te; if (d > -0.01 && d < 1.2) bg += thump(d, 50, 90, 12, 0.22) * 0.8 + flt('bang' + j).run(w3, 900, 0.8).lp * env(d, 0.004, 0.08) * 1.2; });
+        pops.forEach((te) => { const d = v - te; if (d > 0 && d < 0.2) bg += Math.sin(TAU * (90 + 160 * Math.exp(-d / 0.02)) * d) * env(d, 0.004, 0.04) * 0.35; });
         const wd2 = t - S.MAG_CUT0;
         if (wd2 > 0 && wd2 < 2.5) whinePh += (700 * Math.exp(-wd2 / 0.6) + 60) / SR;
         const whine = wd2 > 0 && wd2 < 2.5 ? Math.sin(TAU * whinePh) * 0.08 * Math.exp(-wd2 / 0.9) : 0;
@@ -249,6 +265,10 @@ export function makeSoundtrack(outFile) {
       const riser = flt('sRise').run(w2, 280 + 1300 * k2 * k2, 0.5).bp * k2 * k2 * 0.45;
       l += gS * (roar + fire + wh + bub + riser); r += gS * (roar * 0.95 + fire * 1.1 + wh * 0.9 + bub * 0.8 + riser);
     }
+    // things breaking (all stops)
+    let crash = 0;
+    crashes.forEach(([te, sz], j) => { const d = v - te; if (d > -0.01 && d < 1.6) crash += (thump(d, 34, 55 * sz, 7, 0.25 + 0.2 * sz) * 0.9 + flt('cr' + j).run(sz > 1 ? w1 : w2, 380 + 250 * sz, 0.7).lp * env(d, 0.008, 0.12 + 0.15 * sz) * 1.6) * sz * fade; });
+    l += crash; r += crash * 0.95;
     const rl = revL.run(wet * 0.6), rr = revR.run(wet * 0.6);
     L[n] = l + rl * 0.9; R[n] = r + rr * 0.9;
   }

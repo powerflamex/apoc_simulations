@@ -11,8 +11,8 @@
 //   the Sun: down low (2.5x), arms over their faces from the heat and light; some run back toward the shore.
 import { rng, smooth, clamp, lerp } from './util.js';
 import { SKIN, HAIR } from './crowd.js';
-import { CAM0, YOU, FACE_YAW, STALL, STALLS, RAIL_X, CARTS, TABLES, frameOf, TOWARD } from './layout.js';
-import { WD_FLINCH, WD_SAG, NS_DOWN, MAG_DOWN, BH_DOWN, bhLift } from './sched.js';
+import { CAM0, YOU, FACE_YAW, STALL, STALLS, RAIL_X, CARTS, TABLES, CANOPIES, TRAFO, LANE, frameOf, TOWARD } from './layout.js';
+import { WD_FLINCH, WD_SAG, WD_RUN, NS_DOWN, MAG_DOWN, BH_DOWN, bhLift } from './sched.js';
 import { liftPose } from './props.js';
 
 const TOPS = [0xffffff, 0x222222, 0xe94f37, 0x3b8ed0, 0xf6c445, 0x6dbf73, 0xff9ec4, 0x8e44ad, 0xd5d5d5, 0x16a085, 0x1b2a4a, 0xe8e2d0, 0xc0392b, 0x2e86c1, 0xff8c1a, 0x3a3a3a];
@@ -21,7 +21,7 @@ export const PEOPLE = [];
 const YOU_F = frameOf(YOU.x, YOU.z);
 {
   const R = rng(4242);
-  const OBS = [...CARTS.map((c) => [c.x, c.z, 1.3]), ...TABLES.map((t) => [t.x, t.z, 0.9])];
+  const OBS = [...CARTS.map((c) => [c.x, c.z, 1.3]), ...TABLES.map((t) => [t.x, t.z, 0.9]), ...CANOPIES.map((c) => [c.x, c.z, 0.45]), [TRAFO.x, TRAFO.z, 0.55]];
   const add = (x, z, o = {}) => {
     const fr = frameOf(x, z);
     // facing the Moon (out along the pier, a little right), each a little different
@@ -34,13 +34,14 @@ const YOU_F = frameOf(YOU.x, YOU.z);
   const ok = (x, z) => {
     const { f, l } = frameOf(x, z);
     if (f < 3.4) return false;                                            // the lens, and nobody behind it
+    if (x > LANE.x0 && z < LANE.z) return false;                         // the carts' lane along the rail
     if (Math.hypot(x - YOU.x, z - YOU.z) < 1.25) return false;            // your own room
     if (f < 9 && Math.abs(l - YOU_F.l) < 0.75) return false;              // not right in front of you
     if (f < 7 && l > YOU_F.l - 0.4 && l < YOU_F.l + 1.6) return false;    // (keep your right side open: the sea under the Moon)
     return true;
   };
   // a few big and close on both sides of you (frame 0: people near you, pointing, filming)
-  for (const [x, z, o] of [[1.55, -4.4, { phone: 1 }], [-1.75, -5.2, { point: 1 }], [2.4, -6.3, { point: 1, kid: false }], [-2.3, -7.4, { phone: 1 }], [3.4, -8.6, {}], [0.85, -9.6, { phone: 1 }], [-1.1, -10.8, { point: 1 }]]) {
+  for (const [x, z, o] of [[1.55, -4.4, { phone: 1 }], [-1.75, -5.2, { point: 1 }], [-1.3, -8.4, { point: 1 }], [-2.3, -7.4, { phone: 1 }], [3.4, -8.6, {}], [0.85, -9.6, { phone: 1 }], [-1.1, -10.8, { point: 1 }]]) {
     const p = add(x, z, { near: true, ...o });
   }
   // packed on the walkway near you, thinner further out along the pier
@@ -53,12 +54,6 @@ const YOU_F = frameOf(YOU.x, YOU.z);
     if (R() < 0.1) { p.s = 0.6 + R() * 0.12; p.kid = true; }
     if (!p.kid && R() < 0.16) p.phone = 1; else if (!p.kid && R() < 0.12) p.point = 1;
   }
-  // along the railing: leaning on it, facing the bay and the Moon
-  for (let z = -12; z > -140; z -= 1.3 + R() * 1.4) {
-    if (!free(RAIL_X - 0.55, z, 0.8)) continue;
-    const p = add(RAIL_X - 0.55, z, { rail: true });
-    p.yaw = FACE_YAW - 0.7 - R() * 0.4;
-  }
   // a vendor behind each counter near you, facing out
   for (const s of STALLS.slice(0, 12)) {
     const p = add(STALL.front - 0.9, s.z + (R() - 0.5) * 1.4, { vendor: true });
@@ -67,30 +62,35 @@ const YOU_F = frameOf(YOU.x, YOU.z);
 }
 
 // ---- helpers ----
-const blank = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, walk: 0, stride: 0, sit: 0, pitch: 0, roll: 0, armL: 0, armR: 0, look: 0.12, visible: true });
-const wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+const blank = () => ({ x: 0, y: 0, z: 0, yaw: 0, s: 1, walk: 0, stride: 0, sit: 0, pitch: 0, roll: 0, armL: 0, armR: 0, look: 0.12, visible: true, body: false, kneel: 0, bend: 0 });
 // the calm night: looking at the Moon, swaying a little; the ones with phones hold them up; pointers point
 function night(p, o, tt) {
   o.look = 0.18 + 0.06 * Math.sin(tt * 0.6 + p.ph);
   o.yaw = p.yaw + 0.05 * Math.sin(tt * 0.3 + p.ph);
   if (p.phone) o.armR = 0.95;
   if (p.point) o.armR = 1.35;
-  if (p.rail) { o.pitch = 0.2; o.armL = 0.55; o.armR = 0.55; }
   if (p.vendor) { o.armL = 0.4; o.armR = 0.4; o.look = 0.05; }
 }
-// dropped by the pull: k 0..1 how far down, deep: 0 crouched .. 1 down on their hands / flat
-// (the stiff low-poly legs go down into the deck: kneeling; flat ones lie forward, arms out past their heads)
-function down(p, o, k, deep) {
+// pushed down by the pull (k 0..1, in real time): posed with knees and a waist (bodies.js). mode:
+//   'ns': about half go down on their hands, the rest kneel upright looking at it, a few flat;
+//   'mag': kneeling, looking up at the sky, phones up;  'bh': flat on the deck, arms out past their heads
+function down(p, o, k, mode) {
   if (k <= 0) return;
-  const flat = p.g2 < deep - 0.4;
-  const hands = !flat && p.g2 < deep + 0.2;
-  o.sit = lerp(o.sit, flat ? 0 : 0.12, k);
-  o.pitch += (flat ? 1.48 : hands ? 0.85 : 0.38) * k;
-  o.y -= (flat ? 0.0 : hands ? 0.5 : 0.44) * k;
-  o.armL = lerp(o.armL, flat ? 1.55 : hands ? 0.75 : 0.3, k);
-  o.armR = lerp(o.armR, flat ? 1.55 : hands ? 0.75 : 0.3, k);
-  o.look = lerp(o.look, flat ? 0.75 : hands ? 0.6 : 0.3, k);
-  o.stride = 0;
+  o.body = true;
+  const g = p.g2;
+  if (mode === 'bh' || (mode === 'ns' && g < 0.12)) {
+    // falling forward flat
+    o.pitch = 1.47 * smooth(0, 1, k); o.y = 0.1 * k; o.kneel = 0.25 * Math.sin(Math.PI * k);
+    o.armL = lerp(o.armL, 1.6, k); o.armR = lerp(o.armR, 1.55, k); o.look = lerp(o.look, 0.9, k);
+    o.roll = 0.15 * (p.g3 - 0.5) * k;
+    return;
+  }
+  const hands = mode === 'ns' ? g < 0.6 : g < 0.25;
+  o.kneel = k;
+  o.bend = (hands ? 1.2 : 0.22) * smooth(0.3, 1, k);
+  o.armL = lerp(o.armL, hands ? 0.12 : 0.25, k); o.armR = lerp(o.armR, hands ? 0.15 : (p.phone && mode === 'mag' ? 1.0 : 0.25), k);
+  o.look = lerp(o.look, hands ? 0.7 : 0.35, k);
+  o.yaw = p.yaw + (p.g3 - 0.5) * 0.6 * k;
 }
 
 export function personPose(p, key, tt, v) {
@@ -108,48 +108,49 @@ export function personPose(p, key, tt, v) {
       o.yaw = p.yaw + (p.g3 < 0.5 ? 1 : -1) * (0.9 + 1.2 * p.g1) * fl;
       o.pitch += 0.18 * fl;
     }
-    // the pull: knees bend, some go down
+    // the pull: knees bend
     const sg = smooth(WD_SAG + delay, WD_SAG + delay + 1.2, tt);
-    o.sit = 0.32 * sg + (p.g2 < 0.35 ? 0.5 * smooth(WD_SAG + 1.5, WD_SAG + 2.5, tt) : 0);
-    o.y -= 0.06 * sg;
-    // a few run for the stalls' shade (to their left), the near ones a short way
-    if (p.g1 > 0.82 && !p.vendor && !p.rail && !p.near && p.f > 9) {
-      const t0 = 1.4 + p.seed;
-      const d = Math.max(0, tt - t0);
-      const run = Math.min(d * 3.2, p.near ? 2.2 : 7);
-      o.x -= run * 0.92; o.z += run * 0.3;
-      o.yaw = -Math.PI / 2 + 0.3; o.walk = run / 0.8 * Math.PI + p.ph; o.stride = d > 0 && run < (p.near ? 2.2 : 7) ? 1.5 : 0; o.sit *= 0.3;
+    o.sit = 0.3 * sg; o.y -= 0.05 * sg;
+    // the heat: they turn and run a few steps back toward the shore (out of the light), arms over their heads
+    if (p.g1 > 0.55 && !p.vendor && p.f > 6.5) {
+      const d = Math.max(0, tt - WD_RUN - p.seed * 0.8);
+      const cap = Math.min(2.6, p.f - 6);
+      const run = Math.min(d * 3.0, cap);
+      o.z += run; o.x += (p.g3 - 0.5) * run * 0.3;
+      o.yaw = (p.g3 - 0.5) * 0.4; o.walk = run / 0.8 * Math.PI + p.ph; o.stride = d > 0 && run < cap ? 1.55 : 0;
+      o.sit *= d > 0 ? 0.2 : 1; o.armL = d > 0 ? 1.55 : o.armL; o.armR = d > 0 ? 1.5 : o.armR; o.look = d > 0 ? -0.2 : o.look;
+      if (run >= cap && d > 0) { o.sit = 0.45; o.pitch = 0.35; }
     }
   } else if (key === 'ns' || key === 'mag') {
     const T = key === 'ns' ? NS_DOWN : MAG_DOWN;
     if (tt > -0.1) { o.look = 0.3; if (!p.vendor && p.g3 < 0.35) o.armR = Math.max(o.armR, 1.2); }
-    const k = smooth(T + delay * 0.3, T + delay * 0.3 + 0.22, tt);
-    down(p, o, k, key === 'ns' ? 0.55 : 0.45);
-    // the magnetar's aurora: they look up at it, phones up
+    const k = smooth(T + delay * 0.35, T + delay * 0.35 + 0.26, tt);
     if (key === 'mag') { o.look = lerp(o.look, 0.75, smooth(1.0, 2.0, tt)); if (p.phone || p.g1 > 0.7) o.armR = lerp(o.armR, 1.1, smooth(1.2, 2.0, tt)); }
+    down(p, o, k, key);
   } else if (key === 'bh') {
-    const k = smooth(BH_DOWN + delay * 0.2, BH_DOWN + delay * 0.2 + 0.16, tt);
-    down(p, o, k, 0.6);
+    const k = smooth(BH_DOWN + delay * 0.15, BH_DOWN + delay * 0.15 + 0.2, tt);
+    down(p, o, k, 'bh');
     const lt = tt - bhLift(p.f);
     if (lt > 0) {
       const lp = liftPose(lt, p.seed * 100, undefined, p.x, 0.5, p.z);
       o.x += lp.dx; o.y += lp.dy; o.z += lp.dz;
-      o.pitch += lp.rx * 0.8; o.roll = lp.rz * 0.8;
+      o.pitch = 1.47 * (1 - smooth(0, 0.8, lt)) + lp.rx * 0.8; o.roll = lp.rz * 0.8;
       o.armL = 1.5 + 0.3 * Math.sin(tt * 7 + p.ph); o.armR = 1.5 + 0.3 * Math.sin(tt * 6 + p.ph * 2);
-      o.sit = 0.3 + 0.3 * Math.sin(tt * 5 + p.ph);
+      o.kneel = 0.4 + 0.3 * Math.sin(tt * 5 + p.ph); o.bend = 0.3;
     }
   } else if (key === 'sun') {
     const fl = smooth(0.5 + delay, 0.9 + delay, tt);
     o.armL = lerp(o.armL, 1.25, fl); o.armR = lerp(o.armR, 1.15, fl); o.look = lerp(o.look, -0.3, fl);
     o.yaw = p.yaw + (p.g3 < 0.5 ? 1 : -1) * 1.0 * fl;
-    o.sit = 0.55 * smooth(0.9 + delay, 1.6 + delay, tt);
+    o.sit = 0.5 * smooth(0.9 + delay, 1.6 + delay, tt);
     o.y -= 0.08 * smooth(0.9, 1.6, tt);
-    if (p.g1 > 0.7 && !p.vendor && !p.rail && !p.near) {
-      const d = Math.max(0, tt - (2.0 + p.seed * 2));
-      const run = Math.min(d * 3.4, Math.max(0, p.f - 6.5));
-      o.z += run; o.x += (p.x > 2 ? 1 : -1) * run * 0.15;
-      o.yaw = 0; o.walk = run / 0.85 * Math.PI + p.ph; o.stride = d > 0 ? 1.6 : 0; o.sit = 0;
-      if (run >= p.f - 6.5) o.stride = 0;
+    if (p.g1 > 0.6 && !p.vendor && p.f > 6.5) {
+      const d = Math.max(0, tt - (1.8 + p.seed * 1.5));
+      const cap = Math.min(2.6, p.f - 6);
+      const run = Math.min(d * 3.2, cap);
+      o.z += run; o.x += (p.g3 - 0.5) * run * 0.3;
+      o.yaw = (p.g3 - 0.5) * 0.4; o.walk = run / 0.85 * Math.PI + p.ph; o.stride = d > 0 && run < cap ? 1.6 : 0; o.sit = d > 0 ? 0 : o.sit;
+      if (run >= cap && d > 0) { o.sit = 0.5; o.pitch = 0.35; }
     }
   }
   return o;

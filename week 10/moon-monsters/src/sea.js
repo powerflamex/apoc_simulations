@@ -26,7 +26,7 @@ float level(vec2 p) {
   // the mound: rising toward the thing from ~1 km out, its crest uHillD away, about uHillW wide (rad either side)
   float tt = max(t, 1.0);
   float side = exp(-pow(lat / (tt * uHillW), 2.0));
-  float hill = uHill * tt * smoothstep(800.0, 0.35 * uHillD, t) * (1.0 - smoothstep(uHillD, uHillD * 1.12, t)) * side;
+  float hill = uHill * tt * pow(clamp(t / uHillD, 0.0, 1.0), 1.6) * (1.0 - smoothstep(uHillD, uHillD * 1.12, t)) * side;
   return drain + hill;
 }
 // how much of the mound is at p (0 flat sea .. 1 on its face), and how close to its crest
@@ -35,7 +35,7 @@ vec2 hillAt(vec2 p) {
   float t = dot(d, uTow), lat = dot(d, vec2(-uTow.y, uTow.x));
   float tt = max(t, 1.0);
   float side = exp(-pow(lat / (tt * uHillW), 2.0));
-  float face = step(0.0005, uHill) * smoothstep(800.0, 0.35 * uHillD, t) * side;
+  float face = step(0.0005, uHill) * smoothstep(0.08 * uHillD, 0.4 * uHillD, t) * side;
   return vec2(face, exp(-max(uHillD - t, 0.0) / 500.0) * face);
 }
 `;
@@ -98,15 +98,23 @@ void main() {
   // the fair's lights on the water near the pier: warm wobbling streaks
   float near = exp(-dist / 60.0);
   col += uLights * near * smoothstep(0.55, 0.9, n2(vec2(p.x * 0.8, p.y * 0.12 + uTime * 0.3))) * 0.35;
-  // the mound of water piling up toward it: dark, streaked with foam running down its face, its crest lit from behind
+  // the mound of water piling up toward it: a dark teal face with wave crests rolling up it (white-capped), foam
+  // streaks, the needle's light glinting on the ridges, and a white breaking crest along its top
   vec2 hk = hillAt(p);
   if (hk.x > 0.01) {
     vec2 d = p - uCam;
     float t = dot(d, uTow), lat = dot(d, vec2(-uTow.y, uTow.x));
-    float st = smoothstep(0.55, 0.85, n2(vec2(lat * 0.012, t * 0.0015 + uTime * 0.25)) * 0.6 + n2(vec2(lat * 0.05, t * 0.006 + uTime * 0.6)) * 0.4);
-    col = mix(col, uBody * 1.5 + uAmb * 0.15, 0.5 * hk.x);
-    col += (uAmb * 0.6 + uObjCol * 0.08) * st * hk.x * 0.9;
-    col += uObjCol * 0.35 * hk.y * (0.6 + 0.4 * n2(vec2(lat * 0.03, uTime)));
+    float rows = sin(t * 0.012 - uTime * 2.2 + 2.0 * n2(vec2(lat * 0.004, t * 0.002)));
+    float crestL = smoothstep(0.7, 0.98, rows);
+    float foam = smoothstep(0.55, 0.85, n2(vec2(lat * 0.003, t * 0.03 - uTime * 0.9)) * 0.6 + n2(vec2(lat * 0.01, t * 0.08)) * 0.4);
+    vec3 water = vec3(0.008, 0.05, 0.1) + uSkyLo * 0.2;
+    col = mix(col, water + uObjCol * 0.04 * crestL, clamp(hk.x * 1.5, 0.0, 1.0));
+    // (wave rows finer than a pixel on this steep, far face are faded out: they alias into streaks)
+    float fw = fwidth(t);
+    float sharp = 1.0 - smoothstep(60.0, 220.0, fw);
+    col += vec3(0.7, 0.82, 0.95) * (uAmb.b * 0.5 + 0.06) * (crestL * (0.3 + 0.7 * foam) * 0.45 + foam * 0.12) * hk.x * sharp;
+    float lip = exp(-abs(uHillD - t) / 120.0) * hk.x * 0.6;
+    col += (vec3(0.8, 0.88, 0.95) * 0.35 + uObjCol * 0.12) * lip * (0.5 + 0.5 * n2(vec2(lat * 0.03, uTime * 2.0)));
   }
   // the Sun: boiling white water and foam
   if (uBoil > 0.0) {

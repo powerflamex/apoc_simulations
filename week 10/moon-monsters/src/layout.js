@@ -51,15 +51,25 @@ export const STALLS = [];
 // lamp posts along the railing
 export const LAMPS = [];
 for (let z = -6; z > END_Z + 4; z -= 14) LAMPS.push({ x: RAIL_X - 0.15, z });
-// three food carts on wheels and three café tables with sun umbrellas on the deck, in view
+// three food carts on wheels in a clear lane along the railing (they roll out along it toward the sea; nobody stands
+// in it), three café tables with sun umbrellas on the deck, in view
+export const LANE = { x0: 6.1, x1: 8.6, z: -13 };
 export const CARTS = [
-  { x: 3.6, z: -14.5, yaw: 0.35, col: 0xd8342c, kind: 0 },
-  { x: -1.9, z: -24, yaw: -0.2, col: 0xf0c23a, kind: 1 },
-  { x: 5.2, z: -33, yaw: 0.9, col: 0x2f6fd0, kind: 0 },
+  { x: 7.3, z: -16, yaw: Math.PI / 2, col: 0xd8342c, kind: 0 },
+  { x: 7.3, z: -27, yaw: Math.PI / 2, col: 0xf0c23a, kind: 1 },
+  { x: 7.3, z: -38, yaw: Math.PI / 2, col: 0x2f6fd0, kind: 0 },
 ];
 export const TABLES = [
-  { x: 6.3, z: -19, col: 0xe94f37 }, { x: 2.0, z: -40, col: 0x2f8fd8 }, { x: 6.8, z: -48, col: 0x29a36a },
+  { x: 3.6, z: -19, col: 0xe94f37 }, { x: 1.6, z: -40, col: 0x2f8fd8 }, { x: 4.6, z: -48, col: 0x29a36a },
 ];
+// striped market canopies (3 x 3 m, on four poles) close to you: the first things to burn, sag and be crushed
+export const CANOPIES = [
+  { x: 2.45, z: -9.2, col: [0xd8342c, 0xf6f0e6], h: 2.55 },
+  { x: -2.4, z: -13.2, col: [0x2f6fd0, 0xf6f0e6], h: 2.6 },
+  { x: 4.3, z: -24.5, col: [0x2e9a5a, 0xf2e8c8], h: 2.6 },
+];
+// a utility pole in the crowd with the pier's transformer on top, wired to the lamps: the magnetar blows it up
+export const TRAFO = { x: 3.3, z: -15.5, h: 5.6, can: 4.6 };
 // boats moored in the bay to the right
 export const BOATS = [
   { x: 24, z: -38, yaw: 0.3, len: 7.5, col: 0xf2f2ee }, { x: 40, z: -70, yaw: -0.4, len: 9, col: 0x2f5fa8 }, { x: 19, z: -92, yaw: 1.2, len: 6.5, col: 0xe9e4d8 },

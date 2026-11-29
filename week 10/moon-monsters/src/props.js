@@ -9,7 +9,7 @@
 // cracking (neutron star) and everything lifting away toward the black hole, far end first.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { DECK, RAIL_X, STALL, STALLS, LAMPS, CARTS, TABLES, BOATS, WHEEL, END_Z, WATER, CAM0, frameOf, OBJ_DIR, bedDepth } from './layout.js';
+import { DECK, RAIL_X, STALL, STALLS, LAMPS, CARTS, TABLES, BOATS, WHEEL, END_Z, WATER, CAM0, CANOPIES, TRAFO, frameOf, OBJ_DIR, bedDepth } from './layout.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 import { flown } from './sched.js';
 
@@ -387,6 +387,76 @@ export function makeProps(scene) {
   cracks.frustumCulled = false;
   scene.add(cracks);
 
+  // ---------- the market canopies near you: four poles, a striped pyramid roof with a valance (burns like an awning) ----------
+  const canGeo = (() => {
+    const pos = [], uv = [], idx = [];
+    const W = 1.55, H0 = 0, Hp = 0.7, V = 0.32;    // half width, eave height (local), peak rise, valance drop
+    const corners = [[-W, -W], [W, -W], [W, W], [-W, W]];
+    let n = 0;
+    for (let s2 = 0; s2 < 4; s2++) {
+      const [ax, az] = corners[s2], [bx, bz] = corners[(s2 + 1) % 4];
+      // roof triangle (eave edge v = 0.35 .. peak v = 1), valance strip below the eave (v 0 .. 0.35)
+      pos.push(ax, H0, az, bx, H0, bz, 0, H0 + Hp, 0); uv.push(0, 0.35, 1, 0.35, 0.5, 1); idx.push(n, n + 1, n + 2); n += 3;
+      pos.push(ax, H0 - V, az, bx, H0 - V, bz, bx, H0, bz, ax, H0, az); uv.push(0, 0, 1, 0, 1, 0.35, 0, 0.35); idx.push(n, n + 1, n + 2, n, n + 2, n + 3); n += 4;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  })();
+  const cAw = new THREE.InstancedBufferAttribute(new Float32Array(CANOPIES.length * 4), 4);
+  const cCol2 = new THREE.InstancedBufferAttribute(new Float32Array(CANOPIES.length * 3), 3);
+  canGeo.setAttribute('aAw', cAw); canGeo.setAttribute('aCol2', cCol2);
+  const canRoofs = shadowy(new THREE.InstancedMesh(canGeo, awningMat(), CANOPIES.length));
+  const canPoles = shadowy(new THREE.InstancedMesh(new THREE.CylinderGeometry(0.035, 0.035, 1, 6).translate(0, 0.5, 0), std(0xdddddd, 0.4, { metalness: 0.4 }), CANOPIES.length * 4));
+  CANOPIES.forEach((c, k) => {
+    canRoofs.setColorAt(k, tmpC.set(c.col[0])); tmpC.set(c.col[1]); cCol2.setXYZ(k, tmpC.r, tmpC.g, tmpC.b);
+    c.f = frameOf(c.x, c.z).f; c.seed = hash(c.x, c.z + 11);
+  });
+  scene.add(canRoofs, canPoles);
+  // ---------- the utility pole in the crowd: a transformer can on top, wires out to the lamps by the rail ----------
+  const trafo = new THREE.Group();
+  const poleWood = std(0x4a3a2a, 0.9);
+  trafo.add(shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, TRAFO.h, 8).translate(0, TRAFO.h / 2, 0), poleWood)));
+  trafo.add(shadowy(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.1, 0.1).translate(0, TRAFO.h - 0.35, 0), poleWood)));
+  trafo.add(shadowy(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.85, 12).translate(-0.38, TRAFO.can, 0), std(0x8c9296, 0.5, { metalness: 0.4 }))));
+  for (const x of [-0.75, 0, 0.75]) trafo.add(new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.18, 6).translate(x, TRAFO.h - 0.2, 0), std(0x6b4a2e, 0.4)));
+  const trafoBurnt = std(0x0b0a09, 0.9);
+  trafo.position.set(TRAFO.x, 0, TRAFO.z);
+  scene.add(trafo);
+  const trafoMats = trafo.children.map((m) => m.material);
+  TRAFO.f = frameOf(TRAFO.x, TRAFO.z).f;
+  // its wires: sagging spans out to the two nearest lamp posts on the rail
+  const wireMat = new THREE.LineBasicMaterial({ color: 0x141414 });
+  const wires = [[-6, 0.75], [-20, 0.75], [-6, -0.75], [-20, -0.75]].map(([lz, ax]) => {
+    const pts = [];
+    for (let j = 0; j <= 16; j++) {
+      const u = j / 16;
+      pts.push(new THREE.Vector3(lerp(TRAFO.x + ax, RAIL_X - 0.15, u), lerp(TRAFO.h - 0.3, 4.05, u) - 0.8 * Math.sin(Math.PI * u), lerp(TRAFO.z, lz, u)));
+    }
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), wireMat);
+    line.frustumCulled = false;
+    scene.add(line);
+    return { line, pts };
+  });
+
+  // ---------- big ships out at sea: carried up the mound of water at the neutron star (they show it is water) ----------
+  const shipMat = std(0x1a1d22, 0.7), shipTop = std(0xd8d8d0, 0.6);
+  const SHIPS = [[4200, -260, 170, 0.3], [5600, 420, 230, 1.1], [7000, -800, 200, 2.0], [4800, 1100, 150, 2.6]].map(([t0, lat, len, ph]) => {
+    const g = new THREE.Group();
+    const hull = new THREE.BoxGeometry(len * 0.16, len * 0.1, len);
+    { const p = hull.attributes.position; for (let k = 0; k < p.count; k++) { const z = p.getZ(k); if (z > len * 0.35) p.setX(k, p.getX(k) * 0.35); } hull.computeVertexNormals(); }
+    g.add(new THREE.Mesh(hull, shipMat));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(len * 0.13, len * 0.12, len * 0.14).translate(0, len * 0.1, -len * 0.36), shipTop));
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(len * 0.12, len * 0.07, len * 0.55).translate(0, len * 0.08, len * 0.04), std(0x8a3324, 0.7)));
+    g.visible = false;
+    scene.add(g);
+    return { g, t0, lat, len, ph };
+  });
+  const sm1 = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  const hillY = (H, t, lat) => { const T = Math.max(t, 1); return H.k * T * Math.pow(clamp(t / H.D, 0, 1), 1.6) * (1 - sm1(H.D, H.D * 1.12, t)) * Math.exp(-Math.pow(lat / (T * H.W), 2)); };
+
   // ---------- the lights: point lights for the fair's glow on people and the deck ----------
   const pl = [];
   for (const [x, y, z, I] of [[-2.6, 2.4, -12, 9], [-2.6, 2.4, -22, 9], [-2.6, 2.4, -34, 9], [-2.6, 2.4, -50, 9], [RAIL_X - 0.6, 4.0, -6, 6], [RAIL_X - 0.6, 4.0, -20, 6], [RAIL_X - 0.6, 4.0, -34, 6], [1.5, 3.5, 4.5, 4]]) {
@@ -398,101 +468,227 @@ export function makeProps(scene) {
   }
 
   const lp = { dx: 0, dy: 0, dz: 0, rx: 0, ry: 0, rz: 0 };
+  const v3 = new THREE.Vector3(), q2 = new THREE.Quaternion(), e2 = new THREE.Euler();
+  // a spark shower: n sparks thrown from (x, y, z), t s after it went
+  const sparks = (parts, x, y, z, t, n, seed, k = 1) => {
+    if (t < 0 || t > 1.2) return;
+    for (let q = 0; q < n; q++) {
+      const a = hash(q, seed), b = hash(q, seed + 1), c = hash(q, seed + 2);
+      const vx = (a - 0.5) * 7, vy = 1 + b * 5, vz = (c - 0.5) * 7;
+      const tt2 = t * (0.6 + 0.4 * hash(q, seed + 3));
+      parts.add(x + vx * tt2, y + vy * tt2 - 4.9 * tt2 * tt2, z + vz * tt2, 0.06, vx, vy - 9.8 * tt2, vz, 3, 3.0, 2.3, 1.2, k * (1 - t / 1.2), a);
+    }
+  };
   return {
     SLABS, CRACKS, carts, tables, wheel, all,
-    // P: { key, tt, v, lightAt(f) (0..1 at f m out), lit (0..1 all), awnBurn(stall) 0..1, umbBurn(table), roll (m), crack (0..1),
-    //   crackW (m), lift(f) -> seconds since that spot let go (or < 0) }
+    // P (from world.js): key, tt, v, lightAt(f) (0..1 at f m out), townK, pop(f) (when that light pops), awnBurn(stall),
+    //   stallFire(stall), umbBurn(table), canBurn(canopy) (0..1 burnt), awnDroop(stall), umbFold, canBuckle(canopy),
+    //   crush(f) (stalls, carts, umbrellas, canopies flattened), lampBend(lamp), wheelFold, wheelSpin, sag, snap(k),
+    //   roll(cart) (m), crack, crackW, lift(f) (s since that spot let go), seaLevel(), boatDrift(boat),
+    //   trafo { arc 0..1, blow (s since it blew, or < 0) }, melt(f) (0..1), wallF (m: the Sun's surface; beyond it, gone)
     frame(P, { fire, smoke, glows, parts, cam }) {
       const { tt, v } = P;
-      // ---- the deck's slabs: in place, or lifting away ----
+      const gone = (f) => P.wallF !== undefined && f > P.wallF;
+      const meltK = (f) => (P.melt ? P.melt(f) : 0);
+      // ---- the deck's slabs: in place, splitting, lifting away, or gone into the Sun ----
       for (let k = 0; k < SLABS.length; k++) {
         const s = SLABS[k];
         const lt = P.lift ? P.lift(s.f) : -1;
-        // the neutron star's split: slabs just past a crack drop and tilt a little
         let dy = 0, rx = 0;
         if (P.crack > 0) {
           for (const c of CRACKS) {
             const cz = (c.pts[0][1] + c.pts[c.pts.length - 1][1]) / 2;
-            if (s.z < cz && s.z > cz - 3.2) { dy -= 0.16 * P.crack * (0.5 + hash(k, 4)); rx += 0.05 * P.crack * (hash(k, 5) - 0.3); }
+            if (s.z < cz && s.z > cz - 3.2) { dy -= 0.22 * P.crack * (0.5 + hash(k, 4)); rx += 0.07 * P.crack * (hash(k, 5) - 0.3); }
           }
         }
+        if (gone(s.f)) { deck.setMatrixAt(k, tmpM.makeScale(0, 0, 0)); continue; }
         if (lt > 0) {
           liftPose(lt, s.seed, lp, s.x, 0, s.z);
           tmpE.set(lp.rx + rx, lp.ry, lp.rz);
           tmpM.compose(tmpV.set(s.x + lp.dx, lp.dy + dy, s.z + lp.dz), tmpQ.setFromEuler(tmpE), tmpS.set(1, 1, 1));
         } else {
           tmpE.set(rx, 0, 0);
-          tmpM.compose(tmpV.set(s.x, dy, s.z), tmpQ.setFromEuler(tmpE), tmpS.set(1, 1, 1));
+          tmpM.compose(tmpV.set(s.x, dy - 0.25 * meltK(s.f), s.z), tmpQ.setFromEuler(tmpE), tmpS.set(1, 1, 1));
         }
         deck.setMatrixAt(k, tmpM);
       }
       deck.instanceMatrix.needsUpdate = true;
-      // ---- cracks ----
       crackMat.uniforms.uLen.value = P.crack; crackMat.uniforms.uW.value = P.crackW || 0;
       cracks.visible = P.crack > 0 && !(P.lift && P.lift(20) > 0);
-      // ---- lamps along the railing: globes, glows, the bulb string on the rail ----
+      // ---- lamps along the railing: globes, glows; they bend over under the black hole ----
+      const lampTop = [];
       LAMPS.forEach((l, k) => {
         const lk = P.lightAt(l.f);
         const lt = P.lift ? P.lift(l.f) : -1;
         let x = l.x, y = 0, z = l.z;
-        tmpQ.identity();
-        if (lt > 0) { liftPose(lt, k * 3.1, lp, l.x, 2, l.z); x += lp.dx; y += lp.dy; z += lp.dz; tmpQ.setFromEuler(tmpE.set(lp.rx, lp.ry, lp.rz)); }
+        const bend = P.lampBend ? P.lampBend(l) : 0;
+        tmpQ.setFromEuler(tmpE.set(0, 0, 1.25 * bend * (0.85 + 0.3 * hash(k, 2))));
+        if (lt > 0) { liftPose(lt, k * 3.1, lp, l.x, 2, l.z); x += lp.dx; y += lp.dy; z += lp.dz; tmpQ.setFromEuler(tmpE.set(lp.rx, lp.ry, lp.rz + 1.25 * bend)); }
+        if (gone(l.f)) { lampPoles.setMatrixAt(k, tmpM.makeScale(0, 0, 0)); globes.setMatrixAt(2 * k, tmpM); globes.setMatrixAt(2 * k + 1, tmpM); lampTop.push(null); return; }
         lampPoles.setMatrixAt(k, tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(1, 1, 1)));
         for (const side of [0, 1]) {
-          tmpV.set((side ? 0.42 : -0.42), 4.22, 0).applyQuaternion(tmpQ).add(new THREE.Vector3(x, y, z));
-          globes.setMatrixAt(k * 2 + side, tmpM.compose(tmpV, tmpQ, tmpS.set(1, 1, 1)));
-          if (lk > 0.01) glows.add(tmpV.x, tmpV.y, tmpV.z, 1.5, 3.2 * lk, 2.4 * lk, 1.5 * lk);
+          v3.set((side ? 0.42 : -0.42), 4.22, 0).applyQuaternion(tmpQ).add(tmpV.set(x, y, z));
+          globes.setMatrixAt(k * 2 + side, tmpM.compose(v3, tmpQ, tmpS.set(1, 1, 1)));
+          if (lk > 0.01) glows.add(v3.x, v3.y, v3.z, 1.5, 3.2 * lk, 2.4 * lk, 1.5 * lk);
+          // the globe bursting as its power dies (the magnetar)
+          if (P.pop) { const d = tt - P.pop(l.f); if (d > 0 && d < 0.3) { const f2 = 1 - d / 0.3; glows.add(v3.x, v3.y, v3.z, 3.5 * f2, 7 * f2, 7 * f2, 9 * f2); } sparks(parts, v3.x, v3.y, v3.z, d, 14, k * 7 + side, 1); }
         }
+        lampTop.push(new THREE.Vector3(0, 3.95, 0).applyQuaternion(tmpQ).add(tmpV.set(x, y, z)));
       });
       lampPoles.instanceMatrix.needsUpdate = true; globes.instanceMatrix.needsUpdate = true;
       globeMat.emissiveIntensity = 2.5 * P.lightAt(20);
-      // the bulb string along the rail (sags between the lamps)
+      // the bulb string along the rail: it sags between the lamps (more under 3x weight), some lengths snap and swing
+      // down, and under the magnetar each bulb pops in turn as the power dies toward you
       for (let k = 0; k < LAMPS.length - 1; k++) {
         const a = LAMPS[k], b = LAMPS[k + 1];
-        const lk = P.lightAt(a.f);
-        if (lk < 0.01 || (P.lift && P.lift(a.f) > 0)) continue;
+        if (!lampTop[k] || !lampTop[k + 1] || (P.lift && P.lift(a.f) > 0)) continue;
+        const A = lampTop[k], Bp = lampTop[k + 1];
+        const sag = 1.1 + 1.0 * (P.sag || 0);
+        const sn = P.snap ? P.snap(k) : 0;
         for (let j = 1; j < 14; j++) {
           const u = j / 14;
-          const z = lerp(a.z, b.z, u), y = 3.9 - 1.1 * Math.sin(Math.PI * u);
+          let x = lerp(A.x, Bp.x, u), y = lerp(A.y, Bp.y, u) - sag * Math.sin(Math.PI * u), z = lerp(A.z, Bp.z, u);
+          if (sn > 0) {    // snapped at the far end: the length swings down to hang from the near lamp
+            const L2 = u * Math.hypot(Bp.z - A.z, 1);
+            const ang = lerp(0, Math.PI / 2 - 0.15, sn) + 0.25 * Math.sin(tt * 4 + k) * sn * (1 - sn);
+            x = A.x; z = A.z + (Bp.z - A.z) * u * Math.cos(ang); y = Math.max(0.15, A.y - L2 * Math.sin(ang) - sag * Math.sin(Math.PI * u) * (1 - sn));
+          }
+          const f = a.f + (b.f - a.f) * u;
+          let lk = P.lightAt(f);
+          if (P.pop) { const d = tt - (P.pop(f) - 0.02 * j); lk = d < 0 ? 1 : 0; if (d > 0 && d < 0.18) { const f2 = 1 - d / 0.18; glows.add(x, y, z, 1.4 * f2, 7 * f2, 6.5 * f2, 8 * f2); } }
+          if (lk < 0.01) continue;
           const c = [[1, 0.35, 0.25], [1, 0.8, 0.3], [0.4, 0.7, 1], [0.5, 1, 0.5]][(j + k) % 4];
-          glows.add(RAIL_X - 0.15, y, z, 0.42, 2.2 * c[0] * lk, 2.2 * c[1] * lk, 2.2 * c[2] * lk);
+          glows.add(x, y, z, 0.42, 2.2 * c[0] * lk, 2.2 * c[1] * lk, 2.2 * c[2] * lk);
         }
+        if (sn > 0 && sn < 0.6) sparks(parts, Bp.x, Bp.y, Bp.z, sn * 1.5, 10, k * 13, 0.8);
       }
       // ---- the stalls ----
       STALLS.forEach((s, k) => {
         const lk = P.lightAt(s.f);
         const lt = P.lift ? P.lift(s.f) : -1;
+        const cr = P.crush ? P.crush(s.f) : 0, ml = meltK(s.f);
+        if (gone(s.f)) { for (const m of [shells, insides, signs, awnings]) m.setMatrixAt(k, tmpM.makeScale(0, 0, 0)); return; }
         let x = STALL.front, y = 0, z = s.z;
         tmpQ.identity();
         if (lt > 0) { liftPose(lt, s.seed * 50, lp, STALL.front, 1.5, s.z); x += lp.dx; y += lp.dy; z += lp.dz; tmpQ.setFromEuler(tmpE.set(lp.rx, lp.ry, lp.rz)); }
-        tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(1, 1, 1));
-        shells.setMatrixAt(k, tmpM); insides.setMatrixAt(k, tmpM); signs.setMatrixAt(k, tmpM); awnings.setMatrixAt(k, tmpM);
-        insides.setColorAt(k, tmpC.setRGB(lk, 0, s.seed));
-        signs.setColorAt(k, tmpC.copy(s.signC).multiplyScalar(1.6 * lk));
+        const sy = Math.max(0.12, 1 - 0.86 * cr - 0.6 * ml);
+        tmpM.compose(tmpV.set(x, y, z), tmpQ, tmpS.set(1, sy, 1 + 0.06 * cr));
+        shells.setMatrixAt(k, tmpM); insides.setMatrixAt(k, tmpM); signs.setMatrixAt(k, tmpM);
+        // the awning: torn down at the front under 3x weight (it swings down to hang flat against the front)
+        const dr = P.awnDroop ? P.awnDroop(s) : 0;
+        const awM = tmpM.clone().multiply(new THREE.Matrix4().makeTranslation(0, STALL.h, 0)).multiply(new THREE.Matrix4().makeRotationZ(-1.15 * dr)).multiply(new THREE.Matrix4().makeTranslation(0, -STALL.h, 0));
+        awnings.setMatrixAt(k, awM);
+        const flick = 0.75 + 0.25 * Math.sin(v * 31 + k * 7) * Math.sin(v * 17 + k);
+        const lkk = P.pop ? (tt < P.pop(s.f) ? 1 : 0) : lk;
+        insides.setColorAt(k, tmpC.setRGB(lkk * (cr > 0.5 ? 0 : 1), 0, s.seed));
+        signs.setColorAt(k, tmpC.copy(s.signC).multiplyScalar(1.6 * lkk * (cr > 0.3 ? 0 : 1)));
+        if (P.pop) { const d = tt - P.pop(s.f); if (d > 0 && d < 0.25) glows.add(x + 0.05, STALL.h + 0.5, z, 3 * (1 - d / 0.25), 6, 5.5, 8); sparks(parts, x + 0.1, STALL.h + 0.5, z, d, 12, k * 3 + 1, 0.8); }
         const burn = P.awnBurn ? P.awnBurn(s) : 0;
-        aAw.setXYZW(k, burn, lk, 0, s.seed);
+        const fr = P.stallFire ? P.stallFire(s) : 0;
+        shells.setColorAt(k, tmpC.set([0xf2ece0, 0xe9dcc4, 0xdfe8ef, 0xf3e2e2][k % 4]).lerp(new THREE.Color(0.05, 0.04, 0.035), clamp(fr * 1.3)));
+        aAw.setXYZW(k, Math.max(burn, cr > 0.5 ? 0 : 0), lkk * (1 - dr * 0.7), 0, s.seed);
         // bulbs along the awning's hanging edge, and flames along it while it burns
-        const hang = burn < 0.6;
-        if (lk > 0.01 && lt <= 0 && hang) for (let j = 0; j < 8; j++) {
+        const hang = burn < 0.6 && cr < 0.3;
+        if (lkk > 0.01 && lt <= 0 && hang && dr < 0.3) for (let j = 0; j < 8; j++) {
           const zz = z + (j / 7 - 0.5) * (STALL.w - 0.3);
-          glows.add(x + 1.32, y + STALL.h - 0.6, zz, 0.36, 2.6 * lk, 1.9 * lk, 1.0 * lk);
+          glows.add(x + 1.32, y + (STALL.h - 0.6) * sy, zz, 0.36, 2.6 * lkk, 1.9 * lkk, 1.0 * lkk);
         }
         if (burn > 0.02 && burn < 0.98 && lt <= 0) {
           const fk = Math.sin(Math.PI * Math.min(1, burn * 1.15));
           for (let j = 0; j < 5; j++) {
             const zz = z + (hash(k, j) - 0.5) * STALL.w * 0.9;
             const xx = x + 1.25 * (1 - burn) + 0.1;
-            fire.add(xx, y + lerp(STALL.h - 0.55, STALL.h, burn), zz, 1.1 + 0.6 * hash(k, j + 9), 1.6 + 1.4 * fk, fk, hash(k, j + 3));
+            fire.add(xx, y + lerp(STALL.h - 0.55, STALL.h, burn) * sy, zz, 1.1 + 0.6 * hash(k, j + 9), 1.6 + 1.4 * fk, fk, hash(k, j + 3));
           }
           smoke.puff(x + 0.8, y + STALL.h + 1.0 + 2.5 * ((v * 0.4 + s.seed) % 1), z, 1.3 + 1.6 * ((v * 0.4 + s.seed) % 1), 0.4 * fk, 0.35, 0.25 * fk, s.seed);
         }
+        // the wooden front itself on fire: tall flames from the counter up past the roof, black smoke
+        if (fr > 0.02 && lt <= 0) {
+          const fk = Math.min(1, fr * 1.6) * (1 - 0.4 * smooth(0.8, 1, fr));
+          for (let j = 0; j < 6; j++) {
+            const zz = z + (hash(k, j + 20) - 0.5) * STALL.w;
+            fire.add(x - 0.1, y + 0.3 + 1.2 * hash(k, j + 21), zz, 1.3 + 0.7 * hash(k, j + 22), (2.4 + 2.2 * fk) * sy, fk * flick, hash(k, j + 23));
+          }
+          const ph = (v * 0.35 + s.seed) % 1;
+          smoke.puff(x - 0.5, y + STALL.h + 1.5 + 6 * ph, z, 1.6 + 3 * ph, 0.5 * fk * Math.sin(Math.PI * ph), 0.25, 0.2 * fk, s.seed + 3);
+        }
       });
       shells.instanceMatrix.needsUpdate = true; insides.instanceMatrix.needsUpdate = true; signs.instanceMatrix.needsUpdate = true; awnings.instanceMatrix.needsUpdate = true;
-      insides.instanceColor.needsUpdate = true; signs.instanceColor.needsUpdate = true; aAw.needsUpdate = true;
-      // ---- the wheel: turning, lights round its rim ----
-      const wk = P.lightAt(130);
+      insides.instanceColor.needsUpdate = true; signs.instanceColor.needsUpdate = true; shells.instanceColor.needsUpdate = true; aAw.needsUpdate = true;
+      // ---- the canopies near you: burn, buckle, crushed flat ----
+      CANOPIES.forEach((c, k) => {
+        const lt = P.lift ? P.lift(c.f) : -1;
+        const bk = P.canBuckle ? P.canBuckle(c) : 0, cr = P.crush ? P.crush(c.f) : 0, ml = meltK(c.f);
+        const hgt = c.h * Math.max(0.08, 1 - 0.55 * bk - 0.9 * cr - 0.7 * ml);
+        let x = c.x, y = 0, z = c.z;
+        tmpQ.setFromEuler(tmpE.set(0.25 * bk * (hash(k, 1) - 0.5), 0.3 * k, 0.3 * bk));
+        if (lt > 0) { liftPose(lt, c.seed * 40, lp, c.x, 2, c.z); x += lp.dx; y += lp.dy; z += lp.dz; tmpQ.setFromEuler(tmpE.set(lp.rx, lp.ry, lp.rz)); }
+        if (gone(c.f)) { canRoofs.setMatrixAt(k, tmpM.makeScale(0, 0, 0)); for (let j = 0; j < 4; j++) canPoles.setMatrixAt(k * 4 + j, tmpM); return; }
+        canRoofs.setMatrixAt(k, tmpM.compose(tmpV.set(x, y + hgt, z), tmpQ, tmpS.set(1, 1 - 0.6 * cr, 1)));
+        for (let j = 0; j < 4; j++) {
+          const px = (j === 0 || j === 3 ? -1.45 : 1.45), pz = (j < 2 ? -1.45 : 1.45);
+          v3.set(px, 0, pz).applyQuaternion(tmpQ);
+          // a buckled pole kinks over; crushed ones lie flat
+          q2.copy(tmpQ).multiply(new THREE.Quaternion().setFromEuler(e2.set(0.9 * (bk + cr) * (hash(k, j) - 0.5), 0, 1.2 * (bk * 0.5 + cr) * (hash(k, j + 4) - 0.3))));
+          canPoles.setMatrixAt(k * 4 + j, tmpM.compose(tmpV.set(x + v3.x, y, z + v3.z), q2, tmpS.set(1, hgt, 1)));
+        }
+        const b = P.canBurn ? P.canBurn(c) : 0;
+        cAw.setXYZW(k, b, P.lightAt(c.f) * 0.5, 0, c.seed);
+        if (b > 0.02 && b < 0.99 && lt <= 0) {
+          const fk = Math.sin(Math.PI * Math.min(1, b * 1.1));
+          for (let j = 0; j < 8; j++) {
+            const a2 = j * 0.785 + c.seed * 3, r = 1.2 * (1 - 0.5 * b);
+            fire.add(x + Math.cos(a2) * r, y + hgt - 0.3 + 0.4 * b, z + Math.sin(a2) * r, 1.4 + 0.5 * hash(k, j), 2.4 + 2.2 * fk, fk, hash(k, j + 5));
+          }
+          const ph = (v * 0.45 + c.seed) % 1;
+          smoke.puff(x, y + hgt + 1.5 + 5 * ph, z, 1.2 + 2.5 * ph, 0.45 * fk * Math.sin(Math.PI * ph), 0.3, 0.3 * fk, c.seed);
+          for (let j = 0; j < 6; j++) { const ph2 = (v * 0.9 + hash(k, j + 30)) % 1; parts.add(x + (hash(k, j + 31) - 0.5) * 2, y + hgt + 4 * ph2, z + (hash(k, j + 32) - 0.5) * 2, 0.04, 0, 2, 0, 3, 3, 1.1, 0.3, fk * (1 - ph2), hash(k, j)); }
+        }
+      });
+      canRoofs.instanceMatrix.needsUpdate = true; canPoles.instanceMatrix.needsUpdate = true; cAw.needsUpdate = true;
+      // ---- the transformer on its pole: humming, arcing along its wires, then blowing apart and burning ----
+      {
+        const T = P.trafo || { arc: 0, blow: -1 };
+        const lt = P.lift ? P.lift(TRAFO.f) : -1;
+        const bend = P.lampBend ? P.lampBend({ f: TRAFO.f }) : 0;
+        trafo.position.set(TRAFO.x, 0, TRAFO.z); trafo.rotation.set(0, 0, 1.0 * bend); trafo.scale.set(1, 1 - 0.5 * meltK(TRAFO.f), 1);
+        if (lt > 0) { liftPose(lt, 5.5, lp, TRAFO.x, 2, TRAFO.z); trafo.position.x += lp.dx; trafo.position.y += lp.dy; trafo.position.z += lp.dz; trafo.rotation.set(lp.rx, lp.ry, lp.rz + bend); }
+        trafo.visible = !gone(TRAFO.f);
+        for (const w of wires) w.line.visible = trafo.visible && bend < 0.05 && lt <= 0;
+        const bl = T.blow;
+        trafo.children.forEach((m, j) => { m.material = bl > 0 && j === 2 ? trafoBurnt : trafoMats[j]; });
+        trafo.updateMatrixWorld(true);
+        const cp = v3.set(-0.38, TRAFO.can, 0).applyMatrix4(trafo.matrixWorld).clone();
+        if (T.arc > 0 && bl < 0) {
+          // blue-white arcs jumping on the can and running along the wires
+          const on = Math.sin(v * 47) * Math.sin(v * 29 + 1) > 0.15 ? 1 : 0.2;
+          glows.add(cp.x + 0.3 * Math.sin(v * 37), cp.y + 0.5, cp.z, 1.4 * T.arc * on, 4 * T.arc * on, 5 * T.arc * on, 9 * T.arc * on);
+          for (const w of wires) {
+            const j = Math.floor((v * 9 + w.pts[16].z) % 16 + 16) % 16, pt = w.pts[j];
+            if (hash(j, Math.floor(v * 12)) > 0.5) glows.add(pt.x, pt.y, pt.z, 0.9 * T.arc, 3 * T.arc, 4 * T.arc, 8 * T.arc);
+          }
+          if (on > 0.5) for (let q = 0; q < 5; q++) parts.add(cp.x, cp.y + 0.4, cp.z, 0.035, (hash(q, Math.floor(v * 20)) - 0.5) * 5, 1, (hash(q + 4, Math.floor(v * 20)) - 0.5) * 5, 3, 2.5, 3, 4, T.arc, q);
+        }
+        if (bl > 0 && bl < 6 && trafo.visible) {
+          const f1 = Math.exp(-bl / 0.22), f2 = Math.exp(-bl / 0.9);
+          glows.add(cp.x, cp.y, cp.z, 6 * f1 + 2.5 * f2, 9 * f1 + 2.5 * f2, 9 * f1 + 2.5 * f2, 12 * f1 + 3.5 * f2);
+          for (let j = 0; j < 8; j++) { const ph = clamp(bl / 1.4 + j * 0.02); smoke.puff(cp.x + Math.cos(j * 0.8) * 2.2 * ph, cp.y + Math.sin(j * 0.8) * 1.8 * ph, cp.z, 0.5 + 1.8 * ph, 0.55 * (1 - ph), 0.5, 0.5 * (1 - ph) * f2, j * 0.1); }
+          sparks(parts, cp.x, cp.y, cp.z, bl, 120, 77, 1.3);
+          sparks(parts, cp.x, cp.y, cp.z, bl - 0.12, 80, 78, 1.0);
+          // then it burns at the top of the pole: flames out of the split can, black smoke
+          const fk = smooth(0.1, 0.5, bl);
+          if (fk > 0) for (let j = 0; j < 5; j++) fire.add(cp.x + (hash(j, 61) - 0.5) * 0.5, cp.y + 0.2, cp.z + (hash(j, 62) - 0.5) * 0.4, 0.8, 1.4 + 0.8 * hash(j, 63), fk * (0.8 + 0.2 * Math.sin(v * 13 + j)), hash(j, 64));
+          for (let j = 0; j < 6; j++) { const ph = (bl * 0.4 + j / 6) % 1; smoke.puff(cp.x + 0.5 * ph, cp.y + 0.8 + 5 * ph, cp.z - 0.8 * ph, 0.5 + 1.8 * ph, 0.5 * Math.sin(Math.PI * ph) * smooth(0, 0.4, bl), 0.18, 0.15, j * 0.17); }
+          // the wires snap and fall sparking
+          for (const w of wires) w.line.visible = false;
+        }
+      }
+      // ---- the wheel: turning (it stops when the power dies), lights round its rim; it folds and comes down ----
       const wl = P.lift ? P.lift(130) : -1;
-      wheel.position.set(WHEEL.x, 0, WHEEL.z); wheel.rotation.set(0, 0.5, 0);
+      const fold = P.wheelFold || 0, wml = meltK(130);
+      wheel.position.set(WHEEL.x, -9 * smooth(0.3, 1, fold) - 6 * wml, WHEEL.z); wheel.rotation.set(0.35 * fold, 0.5, 0.75 * smooth(0, 1, fold));
+      wheel.scale.set(1, 1 - 0.3 * fold - 0.5 * wml, 1);
+      wheel.visible = !gone(125);
       if (wl > 0) { liftPose(wl * 0.9, 7.7, lp, WHEEL.x, WHEEL.hub, WHEEL.z); wheel.position.x += lp.dx; wheel.position.y += lp.dy; wheel.position.z += lp.dz; wheel.rotation.x += lp.rx * 0.3; wheel.rotation.z += lp.rz * 0.3; }
       const spin = P.wheelSpin ?? (v * 0.05);
       turn.rotation.z = spin;
@@ -501,10 +697,13 @@ export function makeProps(scene) {
         gondolas.setMatrixAt(i, tmpM.makeTranslation(Math.sin(a) * WHEEL.r, Math.cos(a) * WHEEL.r, 0).multiply(new THREE.Matrix4().makeRotationZ(-spin + (P.swing || 0))));
       }
       gondolas.instanceMatrix.needsUpdate = true;
-      if (wk > 0.01) {
+      if (wheel.visible) {
         wheel.updateMatrixWorld(true);
         for (let i = 0; i < 48; i++) {
           const a = spin + (i / 48) * Math.PI * 2;
+          // the rim's lights die in a chase round the wheel when the power goes
+          const wk = P.pop ? (tt < P.pop(130) + 0.5 * (i / 48) ? 1 : 0) : P.lightAt(130);
+          if (wk < 0.01) continue;
           tmpV.set(Math.sin(a) * WHEEL.r, WHEEL.hub + Math.cos(a) * WHEEL.r, 0).applyMatrix4(wheel.matrixWorld);
           const c = i % 3 === 0 ? [3, 0.6, 1.6] : i % 3 === 1 ? [0.8, 1.8, 3] : [3, 2.4, 0.8];
           glows.add(tmpV.x, tmpV.y, tmpV.z, 1.5, c[0] * wk, c[1] * wk, c[2] * wk);
@@ -513,25 +712,41 @@ export function makeProps(scene) {
             glows.add(tmpV.x, tmpV.y, tmpV.z, 1.0, 2.5 * wk, 2.0 * wk, 1.2 * wk);
           }
         }
+        // its steel glowing red-orange in the Sun's heat
+        if (P.wheelGlow > 0) for (let i = 0; i < 24; i++) {
+          const a = spin + (i / 24) * Math.PI * 2;
+          tmpV.set(Math.sin(a) * WHEEL.r, WHEEL.hub + Math.cos(a) * WHEEL.r, 0).applyMatrix4(wheel.matrixWorld);
+          glows.add(tmpV.x, tmpV.y, tmpV.z, 3.5, 3 * P.wheelGlow, 0.9 * P.wheelGlow, 0.2 * P.wheelGlow);
+        }
       }
-      // ---- carts: rolling out along the pier toward the sea ----
+      // ---- carts: rolling out along their lane by the rail toward the sea; crushed ----
       for (const c of carts) {
         const lt = P.lift ? P.lift(c.f) : -1;
         const roll = P.roll ? P.roll(c) : 0;
-        c.g.position.set(c.x - Math.sin(0.0) * roll, 0, c.z - roll);
-        c.g.rotation.set(0, c.yaw, 0);
-        if (lt > 0) { liftPose(lt, c.seed * 30, lp, c.x, 1, c.z); c.g.position.x += lp.dx; c.g.position.y += lp.dy; c.g.position.z += lp.dz; c.g.rotation.set(lp.rx, c.yaw + lp.ry, lp.rz); }
-        const lk = P.lightAt(c.f);
-        if (lk > 0.01 && lt <= 0) glows.add(c.g.position.x, 2.0, c.g.position.z, 0.9, 2.4 * lk, 1.9 * lk, 1.2 * lk);
+        const cr = P.crush ? P.crush(c.f) : 0;
+        c.g.position.set(c.x, 0, c.z - roll);
+        c.g.rotation.set(0, c.yaw, 0.04 * Math.sin(roll * 2.3));
+        c.g.scale.set(1, 1 - 0.55 * cr - 0.5 * meltK(c.f + roll), 1);
+        c.g.visible = !gone(c.f + roll);
+        if (lt > 0) { liftPose(lt, c.seed * 30, lp, c.x, 1, c.z - roll); c.g.position.x += lp.dx; c.g.position.y += lp.dy; c.g.position.z += lp.dz; c.g.rotation.set(lp.rx, c.yaw + lp.ry, lp.rz); }
+        const lk = P.pop ? (tt < P.pop(c.f + roll) ? 1 : 0) : P.lightAt(c.f);
+        if (lk > 0.01 && lt <= 0 && cr < 0.3) glows.add(c.g.position.x, 2.0, c.g.position.z, 0.9, 2.4 * lk, 1.9 * lk, 1.2 * lk);
+        const b = P.umbBurn ? P.umbBurn({ seed: c.seed + 0.3 }) : 0;
+        if (b > 0.03 && b < 0.95 && lt <= 0) { const fk = Math.sin(Math.PI * b); for (let j = 0; j < 3; j++) fire.add(c.g.position.x + (j - 1) * 0.6, 2.1, c.g.position.z, 0.9, 1.4 + fk, fk, c.seed + j); }
       }
       for (const t of tables) {
         const lt = P.lift ? P.lift(t.f) : -1;
-        t.g.position.set(t.x, 0, t.z); t.g.rotation.set(0, 0, 0);
+        const cr = P.crush ? P.crush(t.f) : 0, fold = P.umbFold || 0;
+        t.g.position.set(t.x, 0, t.z); t.g.rotation.set(0, 0, 0); t.g.scale.set(1, 1 - 0.7 * cr, 1);
+        t.g.visible = !gone(t.f);
         if (lt > 0) { liftPose(lt, t.seed * 30, lp, t.x, 1, t.z); t.g.position.x += lp.dx; t.g.position.y += lp.dy; t.g.position.z += lp.dz; t.g.rotation.set(lp.rx, lp.ry, lp.rz); }
         const b = P.umbBurn ? P.umbBurn(t) : 0;
         t.umb.visible = b < 0.95;
         t.umb.material.color.set(t.col).lerp(tmpC.setRGB(0.03, 0.025, 0.02), smooth(0.05, 0.6, b));
-        t.umb.scale.set(1 - 0.5 * smooth(0.5, 0.95, b), 1, 1 - 0.5 * smooth(0.5, 0.95, b));
+        // folded down like a closed umbrella under 3x weight
+        const sq = 1 - 0.5 * smooth(0.5, 0.95, b) - 0.72 * fold;
+        t.umb.scale.set(sq, 1 + 0.6 * fold, sq);
+        t.umb.position.y = -0.45 * fold;
         if (b > 0.03 && b < 0.95) {
           const fk = Math.sin(Math.PI * b);
           for (let j = 0; j < 4; j++) { const a = j * 1.57 + t.seed; fire.add(t.x + Math.cos(a) * 0.8, 2.0, t.z + Math.sin(a) * 0.8, 1.0, 1.5 + fk, fk, t.seed + j); }
@@ -545,27 +760,45 @@ export function makeProps(scene) {
         const aground = smooth(0, 1.5, floorY - (WATER + lev + 0.2));
         b.g.position.set(b.x, y, b.z - (P.boatDrift ? P.boatDrift(b) : 0));
         b.g.rotation.set(0.04 * Math.sin(v * 0.9 + b.x), b.yaw, 0.03 * Math.sin(v * 0.7 + b.z) * (1 - aground) + 0.32 * aground);
+        b.g.visible = !gone(Math.hypot(b.x, b.z) * 0.9);
         const lt = P.lift ? P.lift(Math.hypot(b.x, b.z) * 0.8) : -1;
         if (lt > 0) { liftPose(lt, b.x, lp, b.x, WATER, b.z); b.g.position.x += lp.dx; b.g.position.y += lp.dy; b.g.position.z += lp.dz; b.g.rotation.x += lp.rx; }
-        const lk = P.lightAt(60);
-        if (lk > 0.01) glows.add(b.g.position.x, b.g.position.y + b.len * 0.9 + 0.5, b.g.position.z + 0.1 * b.len, 1.4, 3 * lk, 2.6 * lk, 2.0 * lk);
+        const lk = P.pop ? (tt < P.pop(60) ? 1 : 0) : P.lightAt(60);
+        if (lk > 0.01 && b.g.visible) glows.add(b.g.position.x, b.g.position.y + b.len * 0.9 + 0.5, b.g.position.z + 0.1 * b.len, 1.4, 3 * lk, 2.6 * lk, 2.0 * lk);
+      }
+      // ---- ships carried up the mound of water, tilted with its slope, their lights on ----
+      for (const sh of SHIPS) {
+        sh.g.visible = !!(P.hill && P.hill.k > 0.002);
+        if (!sh.g.visible) continue;
+        const t = sh.t0 + 180 * Math.max(0, tt - 2.6), lat = sh.lat;
+        const y = WATER + hillY(P.hill, t, lat) + sh.len * 0.03;
+        const slope = (hillY(P.hill, t + 60, lat) - hillY(P.hill, t - 60, lat)) / 120;
+        const tw = { x: Math.sin(0.0524), z: -Math.cos(0.0524) };
+        sh.g.position.set(CAM0.x + tw.x * t - tw.z * lat, y, CAM0.z + tw.z * t + tw.x * lat);
+        sh.g.rotation.set(Math.atan(slope) * 0.9, 0.0524 + 0.4 * Math.sin(sh.ph), 0.05 * Math.sin(v + sh.ph), 'YXZ');
+        sh.g.updateMatrixWorld(true);
+        for (const [lx, ly, lz] of [[0, sh.len * 0.17, -sh.len * 0.36], [0, sh.len * 0.07, sh.len * 0.45], [0, sh.len * 0.07, -sh.len * 0.45]]) {
+          v3.set(lx, ly, lz).applyMatrix4(sh.g.matrixWorld);
+          glows.add(v3.x, v3.y, v3.z, sh.len * 0.08, 3, 2.7, 2.2);
+        }
       }
       // ---- the pier's end: windows, the beacon ----
       const ek = P.lightAt(175);
       winMat.emissiveIntensity = 1.6 * ek;
       const el = P.lift ? P.lift(172) : -1;
-      pav.position.set(-1.0, 0, END_Z + 5); pav.rotation.set(0, Math.PI, 0);
+      pav.position.set(-1.0, -4 * meltK(172), END_Z + 5); pav.rotation.set(0, Math.PI, 0);
+      pav.visible = !gone(170);
       if (el > 0) { liftPose(el, 3.3, lp, -1, 2, END_Z + 5); pav.position.x += lp.dx; pav.position.y += lp.dy; pav.position.z += lp.dz; pav.rotation.x += lp.rx * 0.4; pav.rotation.z += lp.rz * 0.4; }
-      if (ek > 0.01 && el <= 0) {
+      if (ek > 0.01 && el <= 0 && pav.visible) {
         const bl = 0.5 + 0.5 * Math.sin(v * 3.0);
         glows.add(-1 - 5.5, 9.4, END_Z + 7, 3.5, 4 * ek * bl, 0.4 * ek * bl, 0.3 * ek * bl);
         for (let i = 0; i < 6; i++) glows.add(-1 + 5.2 - i * 2.08, 2.2, END_Z + 0.4, 1.6, 1.4 * ek, 1.0 * ek, 0.6 * ek);
       }
       // ---- the town across the bay ----
       const tk = P.townK ?? P.lightAt(3000);
-      if (tk > 0.01) for (const t of town) glows.add(t.x, t.y, t.z, t.s, t.c[0] * t.f * tk * 1.6, t.c[1] * t.f * tk * 1.6, t.c[2] * t.f * tk * 1.6);
+      if (tk > 0.01 && P.wallF === undefined) for (const t of town) glows.add(t.x, t.y, t.z, t.s, t.c[0] * t.f * tk * 1.6, t.c[1] * t.f * tk * 1.6, t.c[2] * t.f * tk * 1.6);
       // ---- point lights ----
-      for (const L of pl) L.intensity = L.userData.I * P.lightAt(L.userData.f) * (P.lift && P.lift(L.userData.f) > 0 ? 0 : 1);
+      for (const L of pl) L.intensity = L.userData.I * (P.pop ? (tt < P.pop(L.userData.f) ? 1 : 0) : P.lightAt(L.userData.f)) * (P.lift && P.lift(L.userData.f) > 0 ? 0 : 1) * (P.crush ? 1 - P.crush(L.userData.f) : 1);
     },
   };
 }

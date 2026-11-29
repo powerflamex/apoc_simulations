@@ -42,10 +42,10 @@ export const MOONS_PER_SUN = 1.989e30 / 7.342e22;      // 27.09 million
 // start: the flash's peak that brings this stop's night back (the stop before it ends there); flare: the Moon starts to
 // turn into it; dur: how long the flare takes; M: its mass in Suns; wide: its width in the sky x the Moon's
 export const STOPS = [
-  { key: 'wd', name: 'A WHITE DWARF', start: -1.4, flare: -0.55, dur: 1.15, M: 0.6, wide: 5.0 },
-  { key: 'ns', name: 'A NEUTRON STAR', start: 7.2, flare: 7.62, dur: 0.42, M: 1.4, wide: 0 },
-  { key: 'mag', name: 'A MAGNETAR', start: 15.4, flare: 15.82, dur: 0.42, M: 1.4, wide: 0 },
-  { key: 'bh', name: 'A BLACK HOLE', start: 22.6, flare: 23.02, dur: 0.5, M: 10, wide: 0 },
+  { key: 'wd', name: 'WHITE DWARF', start: -1.4, flare: -0.55, dur: 1.15, M: 0.6, wide: 5.0 },
+  { key: 'ns', name: 'NEUTRON STAR', start: 7.2, flare: 7.62, dur: 0.42, M: 1.4, wide: 0 },
+  { key: 'mag', name: 'MAGNETAR', start: 15.4, flare: 15.82, dur: 0.42, M: 1.4, wide: 0 },
+  { key: 'bh', name: 'BLACK HOLE', start: 22.6, flare: 23.02, dur: 0.5, M: 10, wide: 0 },
   { key: 'sun', name: 'THE SUN', start: 34.2, flare: 34.62, dur: 0.6, M: 1, wide: 1 },
 ];
 STOPS.forEach((s, i) => { s.i = i; s.moons = s.M * MOONS_PER_SUN; s.end = STOPS[i + 1] ? STOPS[i + 1].start : 0; });
@@ -74,17 +74,17 @@ export function popupAt(v) {
 }
 // captions: [from, to, text]; each one in a gap between popups, one number each
 export const CAPTIONS = [
-  [3.75, 6.75, '100 times brighter than the Sun'],
-  [ST.ns.flare + 2.05, ST.ns.flare + 4.6, '12 miles wide, heavier than the Sun'],
-  [ST.ns.flare + 4.85, ST.ns.end - 0.35, 'You now weigh 3 times more'],
-  [ST.mag.flare + 2.05, ST.mag.flare + 4.2, 'The strongest magnet in the universe'],
-  [ST.mag.flare + 4.4, ST.mag.end - 0.35, 'Every power line on Earth blows'],
-  [ST.bh.flare + 2.0, ST.bh.flare + 4.6, 'Only 37 miles wide'],
-  [ST.bh.flare + 4.85, ST.bh.flare + 7.9, 'It eats the air, then the sea'],
+  [2.15, 6.85, "110 times the Sun's heat. Everything burns"],
+  [ST.ns.flare + 2.03, ST.ns.flare + 4.6, 'You now weigh 3 times more'],
+  [ST.ns.flare + 4.8, ST.ns.end - 0.35, 'The sea runs out and piles into a hill'],
+  [ST.mag.flare + 2.03, ST.mag.flare + 4.25, 'Its X-rays light up the whole sky'],
+  [ST.mag.flare + 4.38, ST.mag.end - 0.35, 'Every power line on Earth blows'],
+  [ST.bh.flare + 1.98, ST.bh.flare + 4.7, 'You weigh 16 times more'],
+  [ST.bh.flare + 4.9, ST.bh.flare + 7.9, 'It eats the air, then the sea'],
   [ST.bh.flare + 8.1, ST.bh.end - 0.3, 'Then the ground you stand on'],
-  [ST.sun.flare + 2.1, ST.sun.flare + 4.35, '865,000 miles wide'],
-  [ST.sun.flare + 4.55, ST.sun.flare + 7.0, 'The Moon was 239,000 miles away'],
-  [ST.sun.flare + 7.2, T_END - 0.45, 'You are inside the Sun'],
+  [ST.sun.flare + 2.03, ST.sun.flare + 4.35, 'The whole pier catches fire'],
+  [ST.sun.flare + 4.55, ST.sun.flare + 7.6, "The Moon's whole orbit fits inside it"],
+  [ST.sun.flare + 7.8, T_END - 0.45, 'You are inside the Sun'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
@@ -126,7 +126,7 @@ export function state(v) {
   s.flash = Math.max(up, down);
   s.cover = i === STOPS.length - 1 ? smooth(T_END - 0.45, T_END - 0.02, v) : 0;
   s.flashColor = '#ffffff';
-  s.title = 1 - smooth(3.0, 3.6, v);
+  s.title = 1 - smooth(4.7, 5.3, v);
   s.lapse = lapseAt(v);
   return s;
 }
