@@ -91,7 +91,7 @@ for (const side of [-1, 1]) for (let z = 256; z > QUAY + 6; z -= 30) LAMPS.push(
 {
   const R = rng(43);
   for (const side of [-1, 1]) for (let z = 200; z > QUAY + 10; z -= 14 + R() * 4) {
-    if (Math.abs(z - CAM0.z) < 6 || (side < 0 && z > -14 && z < 9) || Math.hypot(side * (PROM - 1.1) - FOUNT.x, z - FOUNT.z) < FOUNT.r + 2.5 || Math.hypot(side * (PROM - 1.1) - SIGN.x, z - SIGN.z) < 3) continue;
+    if (Math.abs(z - CAM0.z) < 6 || (side < 0 && z > -14 && z < 9) || (side > 0 && z > -82 && z < -40) || Math.hypot(side * (PROM - 1.1) - FOUNT.x, z - FOUNT.z) < FOUNT.r + 2.5 || Math.hypot(side * (PROM - 1.1) - SIGN.x, z - SIGN.z) < 3) continue;
     TREES.push({ x: side * (PROM - 1.1), z, h: 5.5 + R() * 2.5, r: 2.0 + R() * 0.8, seed: R() });
   }
   const AW = [0xd8452a, 0xf0c040, 0x2a8a7a, 0xf4efe4, 0x3a5aa8, 0xc23a7a, 0x2f6a3a];

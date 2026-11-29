@@ -17,7 +17,7 @@ const DEG = Math.PI / 180;
 // [inner, outer, optical depth]
 export const PROFILE = [
   [1.110, 1.239, 0.002], [1.239, 1.527, 0.1], [1.527, 1.640, 1.0], [1.640, 1.850, 3.0], [1.850, 1.951, 2.0],
-  [1.951, 2.027, 0.12], [2.027, 2.211, 0.6], [2.211, 2.217, 0.0], [2.217, 2.265, 0.4],
+  [1.951, 2.027, 0.12], [2.027, 2.211, 0.55], [2.211, 2.217, 0.0], [2.217, 2.265, 0.55],
 ];
 export const tauAt = (r) => { for (const [a, b, t] of PROFILE) if (r >= a && r < b) return t; return 0; };
 
@@ -94,9 +94,11 @@ export const RING_GLSL = /* glsl */ `
 float rh1(float x){ return fract(sin(x * 127.1) * 43758.5453); }
 float rn1(float x){ float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(rh1(i), rh1(i + 1.0), f); }
 float band(float r, float a, float b, float w) { return smoothstep(a - w, a + w, r) * (1.0 - smoothstep(b - w, b + w, r)); }
-// optical depth at radius r (Earth radii); w: how much r changes across a pixel (fades the fine structure)
+// crisp ringlets: a value per band of width 1/f, faded out once the bands get under ~1.5 pixels (w: radius per pixel)
+float rl(float r, float f, float w) { float k = 1.0 - smoothstep(0.6 / f, 1.6 / f, w); return mix(1.0, 0.45 + 1.1 * rh1(floor(r * f) + f), k); }
+// optical depth at radius r (Earth radii); w: how much r changes across a pixel
 float ringTau(float r, float w) {
-  float e = max(w, 0.0015);
+  float e = max(w * 0.6, 0.0008);
   float t = 0.0;
   t += 0.002 * band(r, 1.110, 1.239, e);
   t += 0.1 * band(r, 1.239, 1.527, e);
@@ -104,22 +106,25 @@ float ringTau(float r, float w) {
   t += 3.0 * band(r, 1.640, 1.850, e);
   t += 2.0 * band(r, 1.850, 1.951, e);
   t += 0.12 * band(r, 1.951, 2.027, e);
-  t += 0.6 * band(r, 2.027, 2.211, e);
-  t += 0.4 * band(r, 2.217, 2.265, e);
+  t += 0.55 * band(r, 2.027, 2.211, e);
+  t += 0.55 * band(r, 2.217, 2.265, e);
   // the C ring's plateaus (bright narrow bands), Cassini-division ringlets
   for (int i = 0; i < 5; i++) { float c = 1.30 + 0.045 * float(i) + 0.012 * rh1(float(i)); t += 0.3 * band(r, c, c + 0.006 + 0.006 * rh1(float(i) + 4.0), e); }
   t += 0.25 * band(r, 1.985, 1.992, e);
-  // fine ringlets everywhere (strongest in the B ring), faded where they're finer than a pixel
-  float k1 = 1.0 - smoothstep(0.0006, 0.002, w), k2 = 1.0 - smoothstep(0.002, 0.007, w);
-  float fine = (rn1(r * 900.0) - 0.5) * k1 * 0.8 + (rn1(r * 260.0 + 7.0) - 0.5) * k2 * 0.9 + (rn1(r * 70.0 + 3.0) - 0.5) * 0.5;
-  t *= max(0.15, 1.0 + fine);
+  // hundreds of ringlets: three sizes
+  t *= rl(r, 900.0, w) * rl(r, 240.0, w) * (0.75 + 0.5 * rh1(floor(r * 60.0)));
   return t;
 }
-// the colour of the ring material (rock and dust: greys and tans, the B ring warmest)
-vec3 ringCol(float r) {
-  vec3 c = vec3(0.55, 0.54, 0.53);
-  c = mix(c, vec3(0.86, 0.79, 0.69), smoothstep(1.50, 1.56, r) * (1.0 - smoothstep(1.93, 1.97, r)));
-  c = mix(c, vec3(0.76, 0.74, 0.71), smoothstep(2.0, 2.05, r));
+// the colour of the ring material (rock and dust): cream in the B ring, grey-tan A ring, darker grey-brown C ring,
+// each ringlet a little different
+vec3 ringCol(float r, float w) {
+  vec3 c = vec3(0.50, 0.46, 0.42);
+  c = mix(c, vec3(0.97, 0.89, 0.74), smoothstep(1.50, 1.56, r) * (1.0 - smoothstep(1.93, 1.97, r)));
+  c = mix(c, vec3(0.80, 0.77, 0.72), smoothstep(2.0, 2.05, r));
+  float k = 1.0 - smoothstep(0.6 / 240.0, 1.6 / 240.0, w);
+  float v = rh1(floor(r * 240.0) + 7.0);
+  c *= mix(1.0, 0.86 + 0.28 * v, k);
+  c = mix(c, c * vec3(1.05, 0.97, 0.88), k * step(0.7, rh1(floor(r * 240.0) + 3.0)));
   return c * (0.9 + 0.2 * rn1(r * 40.0));
 }
 `;

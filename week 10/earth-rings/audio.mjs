@@ -10,7 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, CUT1, CUT2, V_OUT, V_SPLASH, V_BURST } from './src/timeline.js';
+import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, A_END, B0, T2_FLY0, T2_FLY1, C0, V_OUT, V_SPLASH, V_BURST, V_BOULDER } from './src/timeline.js';
+const CUT1 = (A_END + B0) / 2, CUT2 = (T2_FLY0 + T2_FLY1) / 2;
 import { rng, smooth, clamp } from './src/util.js';
 
 const SR = 48000;
@@ -79,15 +80,16 @@ export function makeSoundtrack(outFile) {
   const BEATS = HITS.map((t, n) => ({ t, k: clamp(0.4 + 0.07 * n, 0, 0.9), root: 55 * Math.pow(2, -n / 24) }));
   BEATS.push({ t: V_BURST, k: 1.3, root: 30, deep: true });
   // ---- the fireballs' rumbles (each piece, soft, rising and falling with it) ----
-  const RUMB = Array.from({ length: 16 }, (_, i) => ({ t: CUT2 + 0.5 + i * 1.35 + R0() * 0.8, d: 2.5 + R0() * 2.5, g: 0.12 + 0.1 * R0(), pan: R0() * 1.2 - 0.6, f: new SVF() }));
+  const RUMB = Array.from({ length: 16 }, (_, i) => ({ t: C0 + 0.3 + i * 1.3 + R0() * 0.8, d: 2.5 + R0() * 2.5, g: 0.12 + 0.1 * R0(), pan: R0() * 1.2 - 0.6, f: new SVF() }));
   // ---- crackles round the boulder as it comes in ----
-  const CRK = Array.from({ length: 500 }, () => ({ t: 36 + Math.pow(R0(), 0.6) * (V_BURST - 36), d: 0.015 + R0() * 0.04, f: 900 + R0() * 3000, g: 0.02 * (0.4 + R0()), pan: R0() * 1.6 - 0.8, fl: new SVF() }));
+  const CRK = Array.from({ length: 500 }, () => ({ t: V_BOULDER + Math.pow(R0(), 0.6) * (V_BURST - V_BOULDER), d: 0.015 + R0() * 0.04, f: 900 + R0() * 3000, g: 0.02 * (0.4 + R0()), pan: R0() * 1.6 - 0.8, fl: new SVF() }));
   // ---- the shimmer at night: soft high bell tones (the sky full of light) ----
-  const BELLS = Array.from({ length: 26 }, (_, i) => ({ t: 3.2 + i * 0.36 + R0() * 0.2, f: [880, 1108.7, 1318.5, 1760, 1661.2][i % 5] * (R0() < 0.5 ? 1 : 0.5), g: 0.012 + 0.01 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
+  const BELLS = Array.from({ length: 12 }, (_, i) => ({ t: 3.2 + i * 0.36 + R0() * 0.2, f: [880, 1108.7, 1318.5, 1760, 1661.2][i % 5] * (R0() < 0.5 ? 1 : 0.5), g: 0.012 + 0.01 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
 
   const cityLP = new OnePole(220), cityLP2 = new OnePole(260);
   const talkF = Array.from({ length: 6 }, () => new SVF()), talkE = Array.from({ length: 6 }, () => new OnePole(3));
   const windF = [new SVF(), new SVF()], windE = new OnePole(0.6), waveF = new SVF(), waveLP = new OnePole(400), splashF = [new SVF(), new SVF()];
+  const swF = [new SVF(), new SVF()];
   const roarF = [new SVF(), new SVF()], roarLP = new OnePole(60), riserF = new SVF(), outF = new SVF(), fountF = new SVF();
   const braamLP = new SVF(), subLP = new OnePole(80), droneLP = [new OnePole(400), new OnePole(400)];
   const revL = new Reverb(31), revR = new Reverb(32);
@@ -129,11 +131,11 @@ export function makeSoundtrack(outFile) {
     }
     // --- the music: a warm major chord in the summer (awe), a cold minor one in winter, tense and rising at the harbour ---
     {
-      const ch = sc === 0 ? [110, 138.6, 164.8, 220] : sc === 1 ? [110, 130.8, 164.8, 196] : (v < 36 ? [116.5, 138.6, 174.6, 233] : [123.5, 146.8, 185, 246.9]);
-      const dg = 1.4 * (sc === 0 ? 0.035 + 0.02 * smooth(2, 6, v) : sc === 1 ? 0.04 : 0.04 + 0.05 * smooth(34, V_BURST, v)) * (1 - smooth(V_BURST, V_BURST + 0.2, v));
+      const ch = sc === 0 ? [110, 138.6, 164.8, 220] : sc === 1 ? [110, 130.8, 164.8, 196] : (v < V_BOULDER ? [116.5, 138.6, 174.6, 233] : [123.5, 146.8, 185, 246.9]);
+      const dg = 1.4 * (sc === 0 ? 0.035 + 0.02 * smooth(2, 6, v) : sc === 1 ? 0.04 : 0.04 + 0.05 * smooth(V_BOULDER - 2, V_BURST, v)) * (1 - smooth(V_BURST, V_BURST + 0.2, v));
       let a = 0, b = 0;
       ch.forEach((f, q) => { ph[40 + q] += f / SR; ph[44 + q] += f * 1.004 / SR; a += saw(ph[40 + q]) * (q === 3 ? 0.5 : 1); b += saw(ph[44 + q]) * (q === 3 ? 0.5 : 1); });
-      const cutf = sc === 0 ? 500 + 500 * smooth(2, 8, v) : sc === 1 ? 380 : 450 + 900 * smooth(30, V_BURST, v);
+      const cutf = sc === 0 ? 500 + 500 * smooth(2, 8, v) : sc === 1 ? 380 : 450 + 900 * smooth(V_SPLASH, V_BURST, v);
       droneLP[0].set(cutf); droneLP[1].set(cutf * 1.07);
       const xl = droneLP[0].run(a) * dg, xr = droneLP[1].run(b) * dg;
       dl += xl; dr += xr; wet += (xl + xr) * 0.7;
@@ -150,6 +152,13 @@ export function makeSoundtrack(outFile) {
       const dt = v - V_OUT;
       const g = smooth(-0.6, 0, dt) * Math.exp(-Math.max(dt, 0) / 1.2) * (sc === 1 ? 1 : 0);
       if (g > 0.001) { const ov = outF.run(white(), 1400 * Math.exp(-Math.max(dt + 0.6, 0) * 1.2) + 90, 0.5).bp * 0.3 * g; dl += ov; dr += ov; wet += ov * 0.8; }
+    }
+    // --- the two jumps (six months; the flight to the equator): a whoosh that sweeps up and away ---
+    for (const [a, b, q] of [[A_END - 0.2, B0 + 0.2, 0], [T2_FLY0 - 0.2, T2_FLY1 + 0.2, 1]]) {
+      if (v < a || v > b) continue;
+      const k = (v - a) / (b - a), e = Math.sin(Math.PI * k) ** 1.5;
+      const w = swF[q].run(white(), 250 + 2600 * k * k, 0.45).bp * e * 0.32;
+      dl += w * (1 - 0.6 * (k - 0.5)); dr += w * (1 + 0.6 * (k - 0.5)); wet += w * 0.6;
     }
     // --- the fireballs' rumbles ---
     for (const q of RUMB) {
@@ -171,7 +180,7 @@ export function makeSoundtrack(outFile) {
     }
     // --- the boulder: a roar from far off, swelling as it comes over, a riser, then the burst ---
     {
-      const k = sc === 2 ? smooth(CUT2, V_BURST, v) : 0;
+      const k = sc === 2 ? smooth(V_BOULDER - 1, V_BURST, v) : 0;
       const cut = 1 - smooth(V_BURST, V_BURST + 0.06, v);
       if (k > 0 && cut > 0) {
         const g = (0.04 + 0.5 * Math.pow(k, 3)) * cut;
@@ -187,7 +196,7 @@ export function makeSoundtrack(outFile) {
       const dt = v - c.t;
       if (dt > 0 && dt < c.d) {
         const e = smooth(0, 0.008, dt) * (1 - smooth(c.d - 0.01, c.d, dt));
-        const cv = c.fl.run(white(), c.f, 0.5).bp * e * c.g * 2.0 * smooth(36, V_BURST, c.t);
+        const cv = c.fl.run(white(), c.f, 0.5).bp * e * c.g * 2.0 * smooth(V_BOULDER, V_BURST, c.t);
         l += cv * (1 - c.pan) * 0.5; r += cv * (1 + c.pan) * 0.5;
       }
     }
@@ -227,10 +236,9 @@ export function makeSoundtrack(outFile) {
     for (let i = h0; i < h1; i++) mix += L[i] ** 2 + R[i] ** 2;
     mix = Math.sqrt(mix / (h1 - h0));
     const lvl = (pcm) => { if (!pcm) return 1; let s = 0; for (let i = 0; i < pcm.length; i++) s += pcm[i] ** 2; return Math.sqrt(2 * s / pcm.length); };
-    const omg = clip('omg.mp3', 0, 0.9), gasp = clip('gasp.mp3', 0, 1.05), omgLo = clip('omg.mp3', 0, 0.9, 0.86), gaspHi = clip('gasp.mp3', 0, 1.05, 1.12);
+    const omg = clip('omg.mp3', 0, 0.9), gasp = clip('gasp.mp3', 0, 1.05), gaspHi = clip('gasp.mp3', 0, 1.05, 1.12);
     add(gasp, 0.02, 0.55 * mix / lvl(gasp), -0.3);
     add(omg, 0.2, 0.75 * mix / lvl(omg), 0.25);
-    add(omgLo, 0.42, 0.4 * mix / lvl(omgLo), -0.6);
     add(gaspHi, 0.55, 0.3 * mix / lvl(gaspHi), 0.6);
     // the harbour crowd when the piece hits the bay
     add(gasp, V_SPLASH + 0.12, 0.45 * mix / lvl(gasp), 0.1);

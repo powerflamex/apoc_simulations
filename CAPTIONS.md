@@ -3514,49 +3514,58 @@ frame, curling white top and dark face, rising over the downtown towers and the 
 
 ## Next Short. What if Earth had Saturn's rings? — `week 10/earth-rings/out/earth-rings_v4_1080x1920_60fps_tiktok.mp4`
 
-47.1 s, loops. Built Nov 29 from the brief, with the beats changed where the physics said no (below). In order:
-0:00 a packed plaza in a city at 33°N (like Dallas, Atlanta, Los Angeles), June 21 at 7:33 PM: a giant striped arch of
-rings slants across the southern sky over the avenue, the crowd round you gasps "oh my god" with arms up and phones out;
-title on screen, the clock racing (JUNE 21 · TIME-LAPSE). 0:02.6 the Sun sets; the rings stay lit and blaze against the
-dark sky; 0:03 "SUMMER NIGHTS"; street lights and windows come on; Earth's own shadow bites into the arch from the left;
-"At midnight: 1,100x brighter than a full Moon." 0:12.9 cut, same plaza: "WINTER". The counter becomes SUNLIGHT REACHING
-YOU; days race at 1 PM from Nov 5 to Dec 21: snow piles up, the fountain freezes with icicles, people in dark coats; the
-arch is now only a ghost (you see its dark side) and the Sun sinks into it: 100% -> 20%. Dec 21's afternoon: 22%, a
-bright spell through the Cassini division (74%), then the thick B ring swallows the Sun at 2:52 PM: 0.7%, dark at 3 PM,
-street lights on, the rings glowing faintly round where the Sun was, everyone walks off; "On Dec 21, your Sun goes out
-at 3 p.m." 0:23.9 cut: "THE EQUATOR", a packed harbour at dusk: the rings are a razor-thin line straight up from the
-western horizon, mirrored in the bay; pieces of their inner edge fall in along it as slow fireballs breaking up ("Its
-inner edge rains down at 17,000 mph."); 0:31.2 one comes down into the bay 600 m out: a boom, a column of spray, the
-crowd at the rail steps back. 0:35.5 "A HOUSE-SIZED ROCK": the biggest fireball comes up from the horizon at you, the
-view swings up to follow it, everyone ducks ("It bursts right over you: 10 kilotons."), 0:45.8 it bursts: white, which
-clears onto frame 0. Sound: music (a warm chord in summer with soft bells at night, a cold minor chord and wind in
-winter, a tense rising one at the harbour), braams on each cut, a falling whoosh when the winter Sun goes out, fireball
-rumbles, the splash, the boulder's roar into a riser and the burst; levelled to -15..-17 dB with hits at -10.
+48 s, loops (fix pass Nov 29, after the owner found the first cut confusing: one continuous camera, no hard cuts, a
+caption for every scene, each cause shown in the picture). In order:
+0:00 a packed waterfront square in a city at 33°N (like Dallas, Atlanta, Los Angeles), June 21 at 7:33 PM: a giant arch
+of rings with hundreds of fine cream, tan and grey ringlets and a dark Cassini gap sweeps from the upper left down to
+the horizon over the bay; the crowd round you gasps "oh my god" with arms up; title on screen, the clock racing
+(JUNE 21 · TIME-LAPSE). The camera pans along the arch toward where it meets the horizon; the Sun sets, the rings blaze
+against the stars, phones go up, street lights come on. 0:02.75 "SUMMER NIGHTS", 0:04.5 "The rings light up your
+night: 1,100x a full Moon." 0:07.6 the jump: TIME-LAPSE · 6 MONTHS, the date races JUNE 21 -> DEC 21 while the sky
+swings through one night and morning, snow arrives and the rings turn their dark side to you. 0:08.9 "WINTER", Dec 21
+at 1:37 PM: the rings are a dark striped band across the blue sky and the Sun's disc is behind it; the counter reads
+SUNLIGHT REACHING YOU 25%; "In winter the rings stand between you and the Sun." The Sun slides along the band: at 2 PM
+it comes out in the Cassini gap (74%, the sky brightens: "The Sun peeks through a gap in the rings."), at 2:52 PM it
+goes behind the thick B ring (0.7%): dark at 3 PM, stars out, street lights on, people in coats walk off through the
+snow ("On Dec 21, your Sun goes out at 3 p.m."). 0:19.9 the flight: "Now fly to the equator...", YOUR LATITUDE races
+33°N -> 0° while the camera flies down the avenue to the quay; the arch climbs, narrows and stands up into a line.
+0:22.2 "THE EQUATOR", a crowded harbour at dusk: the rings are a bright line straight up from the western horizon
+through the zenith, mirrored in the bay ("At the equator the rings are edge-on: a line."); pieces light up as beads on
+the line, peel off and fall as fireballs, a big one at once; "Its inner edge rains down at 17,000 mph."; 0:30.4 one
+comes down into the bay 280 m out: a boom, a column of water ~50 m high that falls back as spray, the crowd flinches
+and the front row steps back. 0:34 "A HOUSE-SIZED ROCK": a bead low on the line peels off and comes straight at the
+harbour, growing, its flames streaming back ("It comes straight at the harbour."), lighting the bay and the crowd
+orange ("A 10-kiloton blast, right above the bay."); the outer rows run, the rest duck; it fills half the frame, then
+0:46.6 the burst: white, which clears onto frame 0. Sound: music (a warm chord in summer with soft bells, a cold minor
+chord and wind in winter, a tense rising one at the harbour), one "oh my god" then a gasp on frame 0, a whoosh on each
+jump, braams on the beats, a falling whoosh when the Sun goes out, fireball rumbles, the splash, the boulder's roar and
+crackle into a riser, the burst under the white.
 
-What the physics changed from the brief (checked Nov 29, 2026; numbers in `src/rings.js` and `src/timeline.js`):
+What the physics changed from the first brief (checked Nov 29, 2026; numbers in `src/rings.js` and `src/timeline.js`):
 - The rings are Saturn's scaled to Earth's radius (main rings 1,500-8,100 km up), made of ROCK and dust: at Earth's
-  distance from the Sun, ice would boil off into space within years. Rock is about as bright as the Moon's surface.
-- The Sun lights the face of the rings on its own side: a northern city sees the bright face in summer, the dark face in
-  winter, and the shadow falls on it only in winter. So the bright arch and the noon shadow can't happen on the same
-  day: the video shows a summer night (bright), then winter (shadow).
-- Summer night at 33°N: the rings throw ~1,100x a full Moon's light at midnight (~3,000x at dusk). Earth's shadow does
-  cut a dark bite out of the arch.
-- Winter: on Dec 21 at 33°N the noon Sun shines through the A ring (22% gets through), comes out in the Cassini gap
-  (~74%) around 2 PM and goes behind the opaque B ring at 2:52 PM (<1%). That day the city gets 28% of its usual
-  sunlight. Further south it's worse: Miami (26°N) gets ~1% on Dec 21; New York only loses about two-thirds on its
-  darkest days. How cold it gets isn't calculated; the snow and frozen fountain are what weeks of lost sunlight would
-  likely bring.
-- Satellites: the rings sit between the space station/Starlink (400-550 km) and GPS/TV satellites (20,000-36,000 km),
-  so phones would keep working. The "NO SIGNAL" beat was dropped for the house-sized boulder.
-- The equator: you stand in the rings' plane, so they're a thin line overhead. Pieces of the inner edge spiral down in
-  that plane and hit the air at orbital speed, ~7.6 km/s (17,000 mph), slow, breaking-up fireballs like a satellite
-  re-entry. How often is unknown; the video shows a steady stream. A 10 m (house-sized) rock of stone at 7.5 km/s
-  carries ~10 kilotons.
-- Real science: Tomkins et al. 2024 (Earth and Planetary Science Letters) found 21 impact craters from 466 million
-  years ago clustered near the equator and suggest Earth had a ring then, which may have cooled the climate.
-Honest notes: the arch is drawn a little brighter by day than true rock would be; the rings' light on the plaza at night
-is kept ~3x real so the scene reads; at the equator the line is drawn ~2 px wide (it would be thinner); the city is
-made up; the piece that lands is still glowing when it hits the bay (a real one would have gone dark first).
+  distance from the Sun ice would boil off into space within years. Rock is about as bright as the Moon's surface.
+- The Sun lights the face of the rings on its own side: a northern city sees the bright face in summer and the dark face
+  in winter, and the shadow falls on it only in winter. So the video shows a summer night (bright), then winter (shadow).
+- Summer night at 33°N: the rings throw ~1,100x a full Moon's light at midnight (~3,000x at dusk).
+- Winter: on Dec 21 at 33°N the afternoon Sun shines through the A ring (~25% gets through), comes out in the Cassini
+  gap (~74%) around 2 PM and goes behind the opaque B ring at 2:52 PM (<1%). That day the city gets ~28% of its usual
+  sunlight. Further south it's worse (Miami, 26°N, ~1% on Dec 21); New York only loses about two-thirds on its darkest
+  days. How cold it gets isn't calculated; the snow is what weeks of lost sunlight would likely bring.
+- The flight: as you go toward the equator the arch really does climb and narrow, and in the ring plane it is edge-on,
+  a line through the zenith. The harbour is 6.7 km south of the equator, so in December it sees the rings' lit face.
+- Satellites: the rings sit between the space station/Starlink (400-550 km) and GPS/TV satellites, so phones would keep
+  working (the first brief's "NO SIGNAL" was dropped).
+- Pieces of the inner edge spiral down in the ring plane and hit the air at orbital speed, ~7.6 km/s (17,000 mph):
+  slow, breaking-up fireballs like a satellite re-entry, appearing out of the line. How often is unknown. A 10 m
+  (house-sized) rock of stone at 7.5 km/s carries ~10 kilotons.
+- Real science: Tomkins et al. 2024 (Earth and Planetary Science Letters) found 21 impact craters from 466 million years
+  ago clustered near the equator and suggest Earth had a ring then.
+Art-directed (not to scale): the lit rings are drawn solid (in reality the blue sky washes over them more); the dark
+side in winter is drawn as a darker band (in reality it would be faint against a blue sky); the Sun is drawn ~2x wide
+so its disc reads behind the band; the rings' light on the square at night is kept ~4x real; the equator line is drawn
+~14 px wide with a glow (the true line is thinner than a pixel); the beads and their falling paths are timed for the
+picture; the boulder is drawn far bigger than true in its last seconds (it fills half the frame) and the splash piece
+still glows as it hits the water; the "flight" to the equator happens down one avenue, the city is made up.
 
 **YouTube title (92 chars, emoji counted as 2)**
 What if Earth had Saturn's rings? Nights 1,000x brighter, winter Sun gone by 3 pm 🪐 #whatif
@@ -3564,7 +3573,7 @@ What if Earth had Saturn's rings? Nights 1,000x brighter, winter Sun gone by 3 p
 **YouTube description**
 Saturn's rings, scaled to Earth. This close to the Sun they'd be rock, not ice.
 Summer nights: the rings light the sky 1,000 times brighter than a full Moon.
-Winter: you see their dark side, and their shadow falls on you. On Dec 21 the Sun goes behind them at 3 p.m.
+Winter: they stand between you and the Sun. On Dec 21 it goes behind them at 3 p.m.
 At the equator they're a thin line straight overhead, and pieces of the inner edge fall in at 17,000 mph.
 Scientists think Earth may really have had a ring 466 million years ago.
 
@@ -3572,8 +3581,8 @@ Would you want rings over your city? 👇
 
 #whatif #space #saturn #science #simulation
 
-Cover: `week 10/earth-rings/out/earth-rings_v4_cover.png` (`node render.mjs --cover 8.5`: the striped arch blazing over
-the night plaza under the stars, the crowd looking up; "WHAT IF EARTH HAD / Saturn's rings?")
+Cover: `week 10/earth-rings/out/earth-rings_v4_cover.png` (`node render.mjs --cover 1.2`: the striped arch sweeping down to the
+horizon over the bay at dusk, the crowd with arms up; "WHAT IF EARTH HAD / Saturn's rings?")
 
 ## Next Short. What if the deadliest things in space replaced the Moon? — `week 10/moon-monsters/out/moon-monsters_v4_1080x1920_60fps_tiktok.mp4`
 

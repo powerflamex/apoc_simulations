@@ -12,7 +12,7 @@ export const GU = {
   uSkyHi: { value: new THREE.Color(0.1, 0.3, 0.78) }, uSkyLo: { value: new THREE.Color(0.62, 0.78, 0.95) }, uSun: { value: new THREE.Vector3(0.3, 0.6, 0.7) },
   uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uSunA: { value: 0.02 },
   uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 },
-  uSnow: { value: 0 }, uLine: { value: 0 }, uLineCol: { value: new THREE.Color(1, 1, 1) },
+  uSnow: { value: 0 }, uDeepK: { value: 1 }, uLine: { value: 0 }, uLineCol: { value: new THREE.Color(1, 1, 1) },
 };
 
 const NOISE = /* glsl */ `
@@ -152,7 +152,7 @@ export function makeGround(scene) {
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform vec3 uSkyHi; uniform vec3 uSkyLo; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uSunA;
-      uniform float uBoil; uniform float uSteam; uniform float uEnd; uniform vec3 uHaze; uniform float uHazeD; uniform float uLine; uniform vec3 uLineCol;
+      uniform float uBoil; uniform float uSteam; uniform float uEnd; uniform vec3 uHaze; uniform float uHazeD; uniform float uLine; uniform vec3 uLineCol; uniform float uDeepK;
       varying vec3 vW; varying float vH;
       ${NOISE}
       void main() {
@@ -166,7 +166,7 @@ export function makeGround(scene) {
         vec3 N = normalize(vec3(-dFdx(vH) * 0.0, 1.0, 0.0) + vec3(grad.x, 0.0, grad.y) * (0.25 + 0.6 * uBoil) * fade);
         vec3 R = reflect(V, N);
         float fres = 0.02 + 0.98 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
-        vec3 deep = vec3(0.02, 0.12, 0.2);
+        vec3 deep = vec3(0.02, 0.12, 0.2) * uDeepK;
         vec3 c = mix(deep, skyRef(R), fres);
         // the Sun's glitter path: a broad one, it's a big Sun
         float sp = max(dot(R, uSun), 0.0);
