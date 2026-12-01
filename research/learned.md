@@ -1262,3 +1262,17 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - How the YouTube check was done: the search page does not draw in the Browser pane, but the results are in the page data. Open one
   search URL in a tab, read `window.ytInitialData` (walk it for `videoRenderer` and `shortsLockupViewModel`), and for more queries
   `fetch('/results?search_query=...')` from that tab and parse the largest `<script type="application/json">` block.
+
+## Nov 30 night read (9:10 PM ET)
+
+- Moon monsters (`6XMxJ7kD6oY`, fix-pass version) went out Nov 30 10:00 AM: 24.9K at 11.2 h, 7.1K under YouTube's "typical", 1,860 in the
+  last hour, 65.4% stayed, +17 subs. Slow start, same range as magnet (19.6K at 11.6 h) and jump trillion (32.4K at 10.3 h). No verdict yet.
+- Content list totals: back trillion hours 69.6K (~35 h), planet swap 138.5K, jump trillion 70.5K, magnet 48.7K, rain 230.8K, gravity off 50.1K.
+- Shorts views per day (Pacific days): Nov 20 815K, 21 784K, 22 789K, 23 600K, 24 452K, 25 421K, 26 412K, 27 360K, 28 359K, 29 319K; last 48 h
+  556K. The slide began Nov 23, a week before the AdSense trouble, so it is the Nov 17-22 run of hits wearing off plus weaker recent Shorts.
+- Shorts money per day (CA$): Nov 25 45.98, 26 50.17, 27 46.03, 28 45.63, 29 28.39 (CA$0.19 per 1,000 engaged against 0.23-0.28 before:
+  ads probably went off partway through Nov 29, when the AdSense link was changed). 32,785 subs.
+- AdSense: on Nov 29-30 the channel was re-linked to his parent's new AdSense for YouTube account, which Google refused as a duplicate of his
+  own. The Earn page fell back to the sign-up steps ("Step 2: Errors"), the revenue column left the content list, monetization is inactive
+  and "Change association" is locked for 32 days (~Jan 1, 2027). Creator Support case 1-4858000042486 is open. YouTube's help pages say
+  recommendations do not depend on monetization status, and the view slide predates it.
