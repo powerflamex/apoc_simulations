@@ -1312,3 +1312,20 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - Channel: last 24 h ~111K views, the 24 h before ~131K: the fall has nearly stopped, and the last few hours (5-6K an hour) are
   level with or above the same hours a day earlier. Ads had been back on for ~1.5 days with no bounce back toward 300K, so the
   ads pause was probably not what cut the old videos' views. 32,922 subs.
+
+## Dec 2: lifetime views by series (Advanced mode, Shorts, `time_period=lifetime`, `dimension=VIDEO`)
+
+- Top of the channel: black hole passed 5.02M, lived 1 trillion years 2.55M, speed doubled 2.11M, 1-mile asteroid 1.67M, shrank
+  1 trillion 1.17M, every woman disappeared 716K, 1 trillion faster 687K, other planets replaced the Moon 599K, Sun vanished 489K,
+  Moon fell 414K, heavier 405K, grew 1 trillion 399K, planet weather 350K, star picker 338K, Earth spun faster 338K, scream 320K.
+- "1 trillion" series (13): years 2.55M, shrink 1.17M, faster 687K, heavier 405K, grew 399K, scream 320K, rain 240K, hotter 211K,
+  seconds 171K, stronger 146K, back hours 74K, jump 73K, magnet 52K. Median 211K; the three newest are the three lowest.
+- Pickers / ladders (10): replaced the Moon 599K, weather 350K, star picker 338K, asteroid sizes 254K, stood on planets 159K, planet
+  swap 148K, planet gravity 142K, gravity-off time ladder 52K, moon monsters 40K, tsunami sizes 9K (day one). Median ~150K.
+- Other families in the same table: "X disappeared" (women 716K, Sun 489K, electrons 215K, oceans 158K, men 55K); "comes at you /
+  passes" (black hole 5.02M + 369K, Moon fell 414K, rogue planet 209K, Sun black hole 198K, Earth fell into the Sun 185K, star 76K);
+  "doubles" (speed 2.11M, gravity 257K, jump 81K).
+- Shorts keep growing long after day one: planet picker 36K at 11 h -> 599K; Earth fell into the Sun 2.5K in hour one -> 185K; dino
+  asteroid 21K at 12 h -> 106K; Sun black hole 76K at 58 h -> 198K. So "the trillion idea is wearing off" (my Nov 29 / Dec 1 call from
+  day-one counts) is not shown: both series sit above the channel's middle, and their weak recent entries are also the ones with the
+  lowest average % viewed, in the channel's weakest week.
