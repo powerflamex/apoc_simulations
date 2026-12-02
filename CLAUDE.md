@@ -104,6 +104,37 @@ Use this for every new video and every rework:
   people, a new situation), not just a bigger number: same formula on a mug 123K, on ice cream with a moving story 3.97M.
 - **Over 60 s, no copyrighted sounds** (a claim can block a long Short); the owner's own clips go in `sounds/`.
 
+## Before you call a Short done (the notes that came back on every fix pass, Nov 29 - Dec 1)
+
+The owner had to send the same notes on earth-rings, moon-monsters and tsunami-sizes. Build these in from the start and
+check them in the rendered frames before showing him anything:
+
+- **Go / no-go first:** on frame 0, who is in danger and from what? By 0:07, what has landed near the camera? A pretty sky
+  with nothing coming at you does not hold, however polished (earth-rings: 52% stayed, 4.5K views in 10 h, the lowest in
+  months). If the plan can't answer both, change the plan, don't build it.
+- **Write the beat list before building:** one line per ~3 s (what is on screen, what is new), checked against this list.
+- **Every stop of a picker or ladder is its own picture:** its own place or its own consequence. A bigger number alone is
+  not a new stop (tsunami-sizes: six stops, one shot; its 1,720 ft, 1 mile and 30,000 ft waves were the same frame).
+- **Anything huge needs a ruler** the viewer knows (a balcony floor, a tower roof, a plane wing) in the same frame as its
+  top. People are too small to be the ruler. Never tilt up until only the giant thing is left.
+- **At every stop** something big breaks near the camera within ~2 s, something new happens every ~3 s, nobody holds one
+  pose longer than ~3 s, and the crowd reacts differently from the stop before.
+- **Things are seen leaving their source** (a falling piece peels off the ring; it doesn't appear in open sky). Rolling or
+  moving props get a clear lane: nothing passes through people.
+- **The last picture before the loop is the strongest one**, and the thing that ends the video fills the frame before the white.
+- **Between stops:** a white flash of 0.3 s or less. No stretch that is mostly white, black or haze for more than half a second.
+- **On-screen text:**
+  - the title stays ~5 s (start the channel watermark after it: `render.mjs` in moon-monsters starts it at 5.4 s);
+  - 80 px or more between the title's last line and the counter; the counter and its label big and bright enough to read;
+  - popups and captions centred on 540 px, at most ~700 px wide (that also keeps them out of the right 190 px), heavy
+    weight with a dark halo, any backing only as wide as the text (never a full-width band across the sky), ending above
+    ~1250 px;
+  - one line under the counter; never a popup and a caption at the same time; a caption within ~1 s after every popup;
+  - a caption says what it does to you, with one hard number, not how big the object is.
+- **Opening sound matches the mood:** a scream for danger; awe, or nothing, for a beautiful sight. One voice clip at a time.
+- **Frames to check yourself and show the owner:** frame 0 next to 0:07 (two clearly different pictures); one frame per
+  stop side by side (they must look like different events); every caption on its brightest frame; the last 2 s and the loop.
+
 ## Long videos (16:9, `longform/`)
 
 - They lose about half the viewers in the first 30-45 s: open on a 3-6 s flash-forward of the biggest moment, no
