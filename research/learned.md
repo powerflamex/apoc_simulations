@@ -1276,3 +1276,27 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   own. The Earn page fell back to the sign-up steps ("Step 2: Errors"), the revenue column left the content list, monetization is inactive
   and "Change association" is locked for 32 days (~Jan 1, 2027). Creator Support case 1-4858000042486 is open. YouTube's help pages say
   recommendations do not depend on monetization status, and the view slide predates it.
+
+## Dec 1 night read (8:30 PM ET): two flops and the whole catalog falling
+
+- Saturn rings (`Q5CLUsKwBfU`, Dec 1 10 AM): 4.5K at 10.5 h (typical 29-48K), 51.9% stayed (lowest in months), ~600 views in hour one, 175 in
+  the last hour. I had called it "good to post, expect a middle result" after checking that the owner's notes were fixed: wrong. It has no
+  danger for its first 22 s (a pretty sky), which the channel's own frame-0 rule already said would not hold.
+- Moon monsters: 35.6K at 24 h, 37.6K at 34 h (typical 81-156K), 64.8% stayed, curve not out.
+- Hour one / views at 24 h / % at 0:10 / % at 0:30 (curves pulled today):
+  heavy 3.0K / 111K / 94 / 59; asteroid sizes 6.6K / 68K / 93 / 64; weather 5.7K / 151K / 95 / 69; scream 1.5K / 75K / 92 / 57;
+  fast 7.3K / 197K / 100 / 73; hot 4.8K / 133K / 82 / 50; stronger 6.2K / 80K / 87 / 67; planet gravity 5.5K / 85K / 89 / 61;
+  gravity off 3.1K / 23K / 87 / 58; rain 6.6K / 143K / 87 / 63; magnet 2.3K / 35K / 81 / 54; jump 2.9K / 63K / 81 / 51;
+  planet swap 2.7K / 122K / 90 / 54; back trillion hours 2.9K / 68K / 84 / 55; moon monsters 1.7K / 36K; rings ~0.6K.
+  Averages: Nov 17-23 (8 Shorts) 5.1K / 113K / 92 / 63; Nov 24-29 (6 Shorts) 3.4K / 76K / 85 / 56. The Nov 17-20 Shorts also kept
+  growing for days after day one (heavy 111K -> 404K, scream 75K -> 320K, fast 197K -> 686K); the Nov 26-30 ones stop at 24-36 h.
+- Shorts views per day: Nov 28 359K, Nov 29 319K, Nov 30 180K; last 24 h (to 8:30 PM Dec 1) ~126K, the 24 h before ~211K.
+  Old videos only (posted before Nov 27): 260K -> 206K -> 123K. Every old video fell 35-60% on Nov 30 (1-mile asteroid 28.4K -> 17.8K,
+  shrink 32.2K -> 17.1K, black hole passed 15.1K -> 7.7K, planet picker 8.7K -> 4.3K). Sunday -> Monday drops on earlier weeks were
+  -27% (Nov 9), -9% (Nov 16), -24% (Nov 23), so -44% is bigger than a normal Monday; Nov 30 also ended the US holiday weekend.
+- Ads: Nov 30 revenue CA$0.01, so monetization went off on Nov 29. The extra-steep fall starts within a day of that. YouTube's help
+  pages say monetization status does not change recommendations; this data cannot prove or rule out a link (one channel, one event,
+  a Monday, a holiday weekend ending and two weak uploads all on the same days).
+- How to split one day by video: Advanced mode with `dimension=VIDEO` and `time_period=<Pacific midnight ms>,<next Pacific midnight ms>`
+  (the end is exclusive; UTC midnights get shifted a day). Hourly channel views: the 48 bars of the "48 hour views" card are SVG paths,
+  height = the number after `v-` (+2), scaled to the card's total.
