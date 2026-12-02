@@ -112,6 +112,11 @@ check them in the rendered frames before showing him anything:
 - **Go / no-go first:** on frame 0, who is in danger and from what? By 0:07, what has landed near the camera? A pretty sky
   with nothing coming at you does not hold, however polished (earth-rings: 52% stayed, 4.5K views in 10 h, the lowest in
   months). If the plan can't answer both, change the plan, don't build it.
+- **One spot, and the danger gets closer** (owner, Dec 2: "the core of blackhole and rogue planet"): keep the viewer at one
+  busy viewpoint for the whole video and let one danger come nearer step by step, with the finish line at the viewer's own
+  feet (a meter helps: floors under water, time to reach you). Don't move the viewer to a new place at every stop: each new
+  place is a cold restart, and in the tsunami-sizes rework each one was emptier than the last (9K views in 8 h). The frame
+  must stay as busy as frame 0; never more than a third of it plain ground, sky or one flat colour.
 - **Write the beat list before building:** one line per ~3 s (what is on screen, what is new), checked against this list.
 - **Every stop of a picker or ladder is its own picture:** its own place or its own consequence. A bigger number alone is
   not a new stop (tsunami-sizes: six stops, one shot; its 1,720 ft, 1 mile and 30,000 ft waves were the same frame).
