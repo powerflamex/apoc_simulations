@@ -1300,3 +1300,15 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - How to split one day by video: Advanced mode with `dimension=VIDEO` and `time_period=<Pacific midnight ms>,<next Pacific midnight ms>`
   (the end is exclusive; UTC midnights get shifted a day). Hourly channel views: the 48 bars of the "48 hour views" card are SVG paths,
   height = the number after `v-` (+2), scaled to the card's total.
+
+## Dec 2 read (6:10 PM ET): average % viewed lines up with views
+
+- Tsunami sizes, the "you stand higher every stop" rework built from my Dec 1 prompt (`ExwgAEBTAY4`, Dec 2 10 AM, posted before I
+  saw it): 9.0K at 8.1 h, 10K under typical, 64.8% stayed, average view 0:31, 1,512 in the last hour. Rings 9.6K at 32 h.
+- Average view / average % viewed / views (all 45-48 s Shorts, so comparable): fast trillion 0:38 / 85% / 686K; planet weather
+  0:35 / 78% / 350K; rain 0:34 / 72% / 242K; moon monsters 0:31 / 67% / 40K; back trillion hours 0:31 / 66% / 74K; tsunami rework
+  0:31 / ~65% / 9K so far; rings 0:28 / 59% / 9.6K. Seven videos, same order as their views except back hours vs moon monsters.
+  The number is on the Engagement tab (`/video/<id>/analytics/hub_engagement`) from day one; the full curve takes ~2 days.
+- Channel: last 24 h ~111K views, the 24 h before ~131K: the fall has nearly stopped, and the last few hours (5-6K an hour) are
+  level with or above the same hours a day earlier. Ads had been back on for ~1.5 days with no bounce back toward 300K, so the
+  ads pause was probably not what cut the old videos' views. 32,922 subs.
