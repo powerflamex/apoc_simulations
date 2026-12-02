@@ -1,7 +1,7 @@
 // The ground: your beach, the wet sea floor the drawback left bare (puddles, weed, ripples), the headland's streets,
 // the hills behind the town; and the boardwalk you stand on (planks, a railing, the seawall under it).
 import * as THREE from 'three';
-import { groundY, landD, shoreX, DECK, WALL_Z, SEA } from './layout.js';
+import { groundY, landD, shoreX, DECK, WALL_Z, SEA, PEAK } from './layout.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -87,3 +87,43 @@ export function makeLand(scene, { plainMat, shadowy }) {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const mergeAll = (gs) => mergeGeometries(gs);
 export { SEA, shoreX, clamp, rng };
+
+// The town behind the beach and the mountain behind it (z > 3; the fan above covers everything in front): a coarse grid
+// over the whole slope and a fine one round the summit, where you stand at the mile-high stop.
+export function makeMountain(scene) {
+  const build = (x0, x1, z0, z1, step, lift) => {
+    const nx = Math.round((x1 - x0) / step) + 1, nz = Math.round((z1 - z0) / step) + 1;
+    const pos = new Float32Array(nx * nz * 3), col = new Float32Array(nx * nz * 3), idx = [];
+    const c = new THREE.Color(), rock = new THREE.Color(0.5, 0.48, 0.45), grass = new THREE.Color(0.33, 0.43, 0.24), scrub = new THREE.Color(0.5, 0.47, 0.33), street = new THREE.Color(0.52, 0.52, 0.5);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) {
+      const x = x0 + i * step, z = z0 + j * step, y = groundY(x, z);
+      const k = (i * nz + j) * 3;
+      pos[k] = x; pos[k + 1] = y + lift; pos[k + 2] = z;
+      const sl = Math.abs(groundY(x + 3, z) - groundY(x - 3, z)) / 6 + Math.abs(groundY(x, z + 3) - groundY(x, z - 3)) / 6;
+      const g = fbm(x / 40, z / 40), g2 = fbm(x / 6, z / 6);
+      if (y < 16) c.copy(street).multiplyScalar(0.85 + 0.25 * g);
+      else {
+        c.copy(grass).lerp(scrub, smooth(150, 600, y) * 0.8 + 0.2 * g);
+        c.lerp(rock, clamp(smooth(0.45, 0.9, sl) + smooth(760, 940, y)) * (0.75 + 0.25 * g2));
+        c.multiplyScalar(0.85 + 0.3 * g2);
+      }
+      col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
+    }
+    for (let i = 0; i < nx - 1; i++) for (let j = 0; j < nz - 1; j++) {
+      const a = i * nz + j, b = a + 1, cc = a + nz, d = cc + 1;
+      idx.push(a, b, cc, b, d, cc);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+    m.receiveShadow = true; m.castShadow = lift > 0; m.frustumCulled = false;
+    scene.add(m);
+    return m;
+  };
+  const coarse = build(-4500, 4000, 3, 7000, 25, 0);
+  const fine = build(PEAK.x - 150, PEAK.x + 150, PEAK.z - 150, PEAK.z + 150, 1.5, 0.12);
+  return { coarse, fine };
+}

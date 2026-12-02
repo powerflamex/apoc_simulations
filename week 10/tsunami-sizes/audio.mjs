@@ -56,6 +56,7 @@ export function makeSoundtrack(outFile) {
   for (let t = T0; t < VIDEO_DURATION; t += 1.6 + R0() * 2.2) GULL.push({ t, f: 1500 + R0() * 500, d: 0.35 + R0() * 0.25, g: 0.012 + R0() * 0.01, pan: R0() * 1.6 - 0.8, ph: 0, fl: new SVF() });
   // the hits: each wall reaching you
   const HITS = STOPS.map((st, i) => ({ t: st.hit - 0.12, k: 0.55 + 0.11 * i, root: 55 * Math.pow(2, -i / 12) }));
+  const cabinLP = new OnePole(160);
   const windF = [new SVF(), new SVF()], surfF = [new SVF(), new SVF()], surfLP = new OnePole(300);
   const talkF = Array.from({ length: 7 }, () => new SVF()), talkE = Array.from({ length: 7 }, () => new OnePole(4));
   const roarF = [new SVF(), new SVF(), new SVF()], roarLP = new OnePole(70), roarLP2 = new OnePole(70);
@@ -78,9 +79,12 @@ export function makeSoundtrack(outFile) {
     // --- the beach: breeze, a far hiss of surf, gulls, the crowd ---
     {
       const calm = fresh * (1 - 0.8 * smooth(st.hit - 1.5, st.hit, v));
-      l += windF[0].run(white(), 520 + 140 * Math.sin(v * 0.7), 0.9).bp * 0.02;
-      r += windF[1].run(white(), 580 + 140 * Math.sin(v * 0.6 + 1), 0.9).bp * 0.02;
-      const sf = surfLP.run(white()) * 0.06 * calm;
+      // (the wind stronger up on the roof and the mountain; in the plane, the cabin's roar instead)
+      const wk = [1, 1.2, 1.6, 3.2, 3.6, 0.6][i];
+      l += windF[0].run(white(), 520 + 140 * Math.sin(v * 0.7), 0.9).bp * 0.02 * wk;
+      r += windF[1].run(white(), 580 + 140 * Math.sin(v * 0.6 + 1), 0.9).bp * 0.02 * wk;
+      if (i === 5) { const hv = cabinLP.run(white()) * 0.55 * fresh; ph[30] += 118 / SR; l += hv + Math.sin(TAU * ph[30]) * 0.012 * fresh; r += cabinLP.y * 0.55 * fresh + Math.sin(TAU * ph[30]) * 0.012 * fresh; }
+      const sf = surfLP.run(white()) * 0.06 * calm * (i <= 2 ? 1 : 0.2);
       l += surfF[0].run(white(), 1800, 0.7).bp * 0.012 * calm + sf; r += surfF[1].run(white(), 2100, 0.7).bp * 0.012 * calm + sf;
       let cv = 0;
       for (let q = 0; q < 7; q++) {
@@ -89,7 +93,7 @@ export function makeSoundtrack(outFile) {
       }
       // chatter, rising to shouting as it comes (the 3 ft one: lively, like laughing, until it knocks them over)
       const shout = smooth(0.25, 0.85, near) * (1 - smooth(st.hit - 0.4, st.hit, v));
-      const talk = fresh * (0.7 + (i === 0 ? 0.9 * smooth(0.3, 1.0, v) : 0) + 2.2 * shout);
+      const talk = fresh * (0.7 + (i === 0 ? 0.9 * smooth(0.3, 1.0, v) : 0) + 2.2 * shout) * [1, 0.8, 0.75, 0.3, 0.22, 0.35][i];
       l += cv * 0.045 * talk; r += cv * 0.042 * talk;
     }
     for (const g of GULL) {
@@ -97,7 +101,7 @@ export function makeSoundtrack(outFile) {
       if (d < 0 || d > g.d) continue;
       const f = g.f * (1.15 - 0.4 * d / g.d);
       g.ph += f / SR;
-      const e = smooth(0, 0.03, d) * (1 - smooth(g.d * 0.6, g.d, d)) * fresh * (1 - smooth(st.hit - 2, st.hit - 1, v));
+      const e = smooth(0, 0.03, d) * (1 - smooth(g.d * 0.6, g.d, d)) * fresh * (1 - smooth(st.hit - 2, st.hit - 1, v)) * (i <= 2 ? 1 : 0);
       const gv = g.fl.run(saw(g.ph), f * 2.2, 0.5).bp * e * g.g;
       l += gv * (1 - g.pan) * 0.5; r += gv * (1 + g.pan) * 0.5; wet += gv * 0.5;
     }

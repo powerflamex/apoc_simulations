@@ -28,7 +28,8 @@ export function landD(x, z) {
 export function groundY(x, z) {
   const d = landD(x, z);
   if (d >= 0) {
-    if (z > WALL_Z && x > shoreX(z) - 40) return DECK;                       // the boardwalk and the town behind it
+    if (z > 0 && x > -1600) return DECK + mountain(x, z);                     // the town behind the boardwalk, the mountain
+    if (z > WALL_Z && x > shoreX(z) - 40) return DECK;                       // the boardwalk
     let y = 2.0 * Math.pow(Math.min(d / 32, 1), 0.9) + (d > 32 ? 0.6 * smooth(32, 100, d) : 0);
     // the hills behind the town (3.5 km+ out, on the left)
     const r = Math.hypot(x, z);
@@ -40,9 +41,28 @@ export function groundY(x, z) {
   return o < 600 ? -o / 160 : -3.75 - (o - 600) / 45;
 }
 
+// the mountain behind the town: its top 1,006 m (3,300 ft) up, 3.4 km behind the beach, a ridge either side
+export const PEAK = { x: -150, z: 3400, h: 1000 };
+export function mountain(x, z) {
+  const rr = Math.hypot((x - PEAK.x) / 1.35, z - PEAK.z);
+  const g = PEAK.h * Math.exp(-Math.max(rr - 14, 0) / 950) * smooth(250, 1500, z);
+  const ridge = 620 * Math.exp(-(((z - 3900) / 700) ** 2)) * (0.85 + 0.15 * Math.sin(x / 700)) * smooth(250, 1500, z);
+  const near = Math.hypot(x - PEAK.x, z - PEAK.z);
+  const rocks = near < 260 ? (1 - near / 260) * (1.6 * Math.sin(x * 0.37 + 1) * Math.sin(z * 0.29) + 0.9 * Math.sin(x * 1.1) * Math.sin(z * 0.9 + 2)) : 0;
+  return Math.max(g, ridge) + rocks;
+}
+
 // ---- the pier (on the right) ----
-export const PIER = { x0: 62, x1: 77, z0: 6, z1: -470, deck: 5.6 };
-export const WHEEL = { x: 69.5, z: -318, r: 13.5, hub: 5.6 + 15.6 };
+export const PIER = { x0: 62, x1: 77, z0: 6, z1: -470, deck: 4.5 };            // the deck 15 ft above the sea
+export const WHEEL = { x: 69.5, z: -318, r: 13.5, hub: 4.5 + 15.6 };
+// on the pier: palms in planters, food stalls, a tour bus parked on the deck
+export const PALMS = [[66, -140, 9.5], [73.5, -147, 10.5], [65.6, -163, 9], [73.8, -171, 11], [66.2, -188, 10]].map(([x, z, h], i) => ({ x, z, h, i }));
+export const STALLS = [[64.6, -152, 0xf2b134], [64.6, -176, 0x3aa6d8], [74.6, -158, 0xe8574a], [74.6, -184, 0x5cc06b]].map(([x, z, col], i) => ({ x, z, col, i }));
+export const BUS = { x: 69.2, z: -168, yaw: 0.06, len: 12, col: 0xf2c230 };
+// ---- the beach hotel behind the boardwalk (9 floors) and its wing out over the boardwalk (6 floors) ----
+export const FLOOR = 3.2;
+// (left of where you stand on the boardwalk, so it is never in the beach shot)
+export const HOTEL = { main: { x0: -62, x1: -6, z0: 8, z1: 26, floors: 9 }, wing: { x0: -22, x1: -10, z0: -14, z1: 8, floors: 6 } };
 
 // ---- the town on the left headland: [x, z, width (along x), depth (along z), height, kind] ----
 // kind 0 beach shop / cafe (2-3 floors, bright), 1 hotel (white, balconies), 2 tower (glass), 3 the art-deco tower
@@ -71,6 +91,11 @@ export const BUILDINGS = [];
     const x = sx - 40 - R() * 260;
     const h = 90 + Math.pow(R(), 1.6) * 240;
     BUILDINGS.push({ x, z, w: 30 + R() * 25, d: 30 + R() * 25, h, kind: 2, col: R(), seed: R() });
+  }
+  // a cluster just seaward of the art-deco tower (you look down on them from its roof)
+  // (tall enough, 300-365 m, that their tops show over the roof's parapet; spread across the view from the roof)
+  for (const [x, z, h] of [[-700, -3230, 300], [-600, -3330, 262], [-760, -3480, 318], [-560, -3560, 280], [-690, -3700, 340], [-820, -3300, 250], [-640, -3120, 230]]) {
+    BUILDINGS.push({ x, z, w: 30 + R() * 16, d: 30 + R() * 16, h, kind: 2, col: R(), seed: R(), near: true });
   }
   // a band of lower blocks behind the hotels (the city going back from the shore)
   for (let k = 0; k < 60; k++) {
@@ -105,3 +130,23 @@ export const UMBRELLAS = [];
 // the front of a wave reaches z when its distance from you is -z: does it cover the point (x, z) at front distance D?
 export const reached = (z, D) => -z >= D;
 export { clamp };
+
+// ---- where you stand at each stop (every one higher; the wave still reaches you) ----
+// x, z: where; y: your eye; yaw: degrees right of straight out to sea; pitch: degrees up; cap: how far the camera may
+// tip up to follow the crest (never so far that the thing you stand on leaves the frame)
+export const PLACES = [
+  { key: 'beach', x: 0, y: EYE, z: CAM_Z, yaw: 0, pitch: -1.5, cap: 10 },
+  // the pier deck, by its right-hand railing, looking out along the pier past the palms, the stalls and the bus
+  { key: 'pier', x: 75.2, y: PIER.deck + 1.7, z: -127, yaw: -5, pitch: 3, cap: 16 },
+  // an 8th-floor balcony of the beach hotel (7 floors x 3.2 m over the boardwalk), its wing below you on the right
+  { key: 'balcony', x: -26.5, y: DECK + 7 * FLOOR + 1.7, z: 7.5, yaw: 7, pitch: -9, cap: 14 },
+  // the roof terrace of the art-deco tower, 1,250 ft (381 m) up, the other towers below you
+  { key: 'roof', x: -640, y: 381 + 1.7, z: -2904.5, yaw: -6, pitch: -9, cap: 10, fov: 72 },
+  // the top of the mountain behind the town, 3,300 ft (1,006 m) up
+  { key: 'summit', x: PEAK.x, y: 0, z: PEAK.z - 13, yaw: 0, pitch: -14, cap: 2, fov: 80 },
+  // a window seat in a plane at 26,000 ft (7,925 m), 26 km out over the sea, flying along the coast (-x) at 250 m/s
+  { key: 'plane', x: 1000, y: 7925, z: -26000, yaw: 0, pitch: 1, cap: 6, speed: -250 },
+];
+PLACES[4].y = groundY(PEAK.x, PEAK.z - 13) + 1.7;
+PLACES[3].y = groundY(DECO.x, DECO.z) + 381 + 1.7;
+for (const P of PLACES) P.fov = P.fov || 62;

@@ -6,8 +6,8 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { makeWorld } from './world.js';
 import { makeOverlay } from './overlay.js';
-import { state, VIDEO_DURATION, LOOP, WHITE_CLEAR } from './timeline.js';
-import { EYE, CAM_Z } from './layout.js';
+import { state, VIDEO_DURATION, LOOP, WHITE_CLEAR, stopAt, STOPS } from './timeline.js';
+import { PLACES } from './layout.js';
 import { DEG, wobble, smooth, clamp } from './util.js';
 import { makeCompositor } from './compose.js';
 
@@ -33,7 +33,7 @@ stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(new THREE.Color(0.82, 0.87, 0.92), 0.000034);
 const FOV = 62;
-const camera = new THREE.PerspectiveCamera(FOV, W / H_, 0.35, 160000);
+const camera = new THREE.PerspectiveCamera(FOV, W / H_, 0.08, 220000);
 camera.rotation.order = 'YXZ';
 scene.add(camera);
 const world = makeWorld(scene);
@@ -80,18 +80,23 @@ const finish = new ShaderPass({
 });
 composer.addPass(finish);
 
-// the camera: your eye on the boardwalk, looking out to sea; it tips up to keep the top of each wall in view as it
-// comes in (the same framing at the start of every stop), and shakes as it gets close
-const PITCH0 = -1.5;
+// the camera: where you stand at this stop (PLACES), looking out to sea. Each stop opens on its own fixed framing; as
+// the wall comes it tips up to follow the crest, but only so far (cap) that the thing you stand on stays in the frame.
 function placeCamera(v, o, snap) {
   const cov = window.__cover;
-  let pitch = PITCH0;
-  // (each stop opens on the same framing; then the camera follows the crest up, never letting it leave the top)
-  if (o && !cov) { const ramp = smooth(o.st.t0 + 0.5, o.st.t0 + 2.6, v); pitch = Math.min(64, Math.max(PITCH0 + Math.max(0, o.crestAng - 12 - PITCH0) * ramp, o.crestAng - 26)); }
+  const i = stopAt(v), P = PLACES[i], st = STOPS[i];
+  let pitch = P.pitch;
+  if (o && !cov) {
+    const ramp = smooth(st.t0 + 0.4, st.t0 + 2.4, v);
+    const half = P.fov / 2;
+    pitch = Math.min(P.pitch + P.cap, Math.max(P.pitch + Math.max(0, o.crestAng - 12 - P.pitch) * ramp, o.crestAng - (half - 5)));
+    pitch = Math.min(pitch, P.pitch + P.cap);
+  }
   if (window.__coverPitch !== undefined) pitch = window.__coverPitch;
   const sh = cov ? 0 : (o ? o.shake : 0) + snap * 0.5;
-  let x = wobble(v * 0.4, 2) * 0.012, y = EYE + wobble(v * 0.33, 3) * 0.01, z = CAM_Z;
-  let p = (pitch + wobble(v * 0.3, 7) * 0.2) * DEG, yaw = wobble(v * 0.27, 5) * 0.2 * DEG, roll = wobble(v * 0.21, 9) * 0.25 * DEG;
+  let x = P.x + (P.speed ? P.speed * (v - st.t0) : 0) + wobble(v * 0.4, 2) * 0.012, y = P.y + wobble(v * 0.33, 3) * 0.01, z = P.z;
+  let p = (pitch + wobble(v * 0.3, 7) * 0.2) * DEG, yaw = (-P.yaw + wobble(v * 0.27, 5) * 0.2) * DEG, roll = wobble(v * 0.21, 9) * 0.25 * DEG;
+  if (P.speed) { p += wobble(v * 2.1, 3) * 0.35 * DEG; roll += wobble(v * 1.7, 4) * 0.6 * DEG; y += wobble(v * 1.9, 6) * 0.25; }   // (turbulence)
   if (sh > 0) {
     x += wobble(v * 13, 1) * 0.02 * sh; y += wobble(v * 11, 4) * 0.02 * sh;
     p += wobble(v * 17, 6) * 0.5 * DEG * sh; roll += wobble(v * 9, 8) * 0.7 * DEG * sh; yaw += wobble(v * 15, 2) * 0.35 * DEG * sh;
@@ -100,6 +105,9 @@ function placeCamera(v, o, snap) {
   if (o && o.near > 0 && !cov) { y -= 0.12 * o.near; p -= 2.5 * DEG * o.near; z += 0.25 * o.near; }
   camera.position.set(x, y, z);
   camera.rotation.set(p, yaw, roll);
+  // (the near plane per place: 8 cm in the plane, for the window; further out up high, for depth precision far off)
+  camera.near = P.speed ? 0.08 : i >= 3 ? 1.0 : 0.3;
+  camera.fov = P.fov;
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }

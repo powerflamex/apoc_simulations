@@ -3455,62 +3455,68 @@ Cover: `week 10/jump-trillion/out/jump-trillion_v4_cover.png` (`node render.mjs 
 
 ## Next Short. What if tsunamis of every size hit your beach? — `week 10/tsunami-sizes/out/tsunami-sizes_v4_1080x1920_60fps_tiktok.mp4`
 
-47.7 s, loops. One spot the whole video: you at the railing of a raised boardwalk over a packed sunny beach. The sea has
-already pulled back (wet sand, pools, boats lying on their sides, people walking out to look); on the left the bay curves
-out to beach shops, hotels and downtown towers (one as tall as the Empire State Building), on the right the pier with
-its arcade and Ferris wheel. Six waves, each seen coming from far out with a countdown, each ending on foam filling the
-frame, then a white flash and the same whole beach with the next, bigger wave already coming. Counter: WAVE HEIGHT
-(races up at each flash), the one line under it: HITS IN m:ss.s (the real time left at that wave's speed; it races far
-out, then runs at real speed for the last seconds). A big gold popup with each height in the first second of its stop,
-then the caption; captions and popups end above 850 px. In order: 0:00 the title, 3 FT, the countdown racing, a white
-line on the horizon, a scream; the line rushes across the bare sea floor ("3 FEET" at 0:02.5) and at 0:03 knocks the
-laughing, filming crowd flat and carries them a few metres, shoves the trucks, flattens the umbrellas ("Hip-high, but it
-knocks everyone down"), slaps the seawall under you and the spray comes up into your face. 0:05.9 30 FT: a white band
-coming in, the crowd turns and runs for the seawall ("Over your head, even up here"), the wall picks up boats and trucks
-and fills the frame at 0:12. 0:12.9 100 FT: a dark wall with a white crest, people run sooner, some trip; it rises over
-the Ferris wheel, which tips over and goes at 0:15 ("Taller than the Ferris wheel"). 0:20.8 1,720 FT: the wall rises
-behind the downtown towers ("Taller than the Empire State Building", then "The tallest wave ever measured"); the crowd
-freezes and stares up; the camera tips up to keep its top in view. 0:29.8 1 MILE: the wall's top already high over the
-town, people drop to their knees, arms over their heads ("The wave from the dinosaur asteroid"). 0:38.6 30,000 FT: its top
-up in the clouds from the first frame ("Taller than Mount Everest"); people tip their heads right back, film it, hold on
-to each other; the face fills the frame, the foam, then white at 0:46.8, which clears onto frame 0. Nobody is shown hurt:
-the small wave knocks people over, the big ones take them into the white foam. Sound: breeze, gulls and the crowd
-chattering at the start of every stop; a roar that grows as each wave nears (louder and deeper each time), the ground
-rumbling under the last three; rushing water and the slap off the seawall at 3 ft; a deep crash and rushing foam at every
-hit; a whoosh into each white; a drone that steps up a note each size; the owner's scream (0:00.2), gasp (1,720 ft),
-"oh my god" (1 mile) and "nooo" (30,000 ft); -21 dB at the start rising to -9 dB at the last hit.
+47.5 s, loops (rework Dec 1, after the owner's "too samey": the first version stood on the same beach every stop, so
+the heights didn't show and the last three were one picture). NEW RULE: at every stop you stand somewhere higher, and the
+wave still reaches you; the place is the ruler. Same world (a sunny bay, the pier and Ferris wheel on the right, a
+headland of hotels and towers on the left, a town and a mountain behind), a new spot each stop with something solid in
+front of you and people near you. Counter: WAVE HEIGHT (bigger and brighter now), the line under it HITS IN m:ss.s (the
+time left at the wave's speed, racing far out, real speed at the end); a big gold popup with each height, then a
+caption saying where you are and one number; the white between stops is under 0.3 s. In order:
+0:00 THE BEACH, 3 FT (as before): the title, the countdown racing, a white line on the horizon, a scream; the line rushes
+across the bare sea floor, knocks the laughing, filming crowd flat, floats and shoves the trucks ("On the beach, hip-high
+knocks you flat"), slaps the seawall under you; foam, flash.
+0:05.3 THE PIER, 30 FT: you by the pier's right-hand railing, palms, food stalls and a tour bus ahead, people strolling
+("On the pier, 15 ft up. Not high enough."); some run for the shore past you, some grab the railing, some film; the wall
+comes over the railing, snaps the palms, sweeps the stalls off and throws the bus end over end ("It throws the bus").
+0:12.8 AN 8TH-FLOOR BALCONY, 100 FT: your railing in front of you, the hotel's wing below on your right with people on
+its balconies, the packed beach below, the pier and the Ferris wheel ("8 floors up. Not high enough."); the beach runs,
+the people below you climb onto their railings; the wall climbs the wing floor by floor, tears the Ferris wheel off and
+rolls it in ("It tears the Ferris wheel loose"), then comes over your balcony.
+0:20.8 THE ROOF OF THE TALLEST TOWER, 1,720 FT: tourists at the roof's railing filming, the other towers below you, the
+wall's crest still far above ("A 1,250 ft tower. Not high enough."); the towers snap and go over as it passes; the
+tourists grab the railing ("The tallest wave ever measured"); it comes over the roof.
+0:29.2 THE TOP OF THE MOUNTAIN, 1 MILE (wider lens): the whole town small below, hikers on the rock in front of you;
+the wall swallows the town ("A mountain, 3,300 ft up. Not high enough."), the hikers hold on to each other, kneel; the
+water climbs the slope to your feet ("The dinosaur asteroid made one this big").
+0:37.9 A PLANE WINDOW, 30,000 FT: the wing outside, cumulus far below, the wall rising out of the sea far off ("A plane
+at 26,000 ft. Not high enough."); it fills the window over the wing, a teal wall of water ("Taller than Mount Everest"),
+foam, white at 0:46.5, which clears onto frame 0.
+Sound: each place's own air (beach crowd and gulls, the pier, wind on the roof and the mountain, the cabin's roar in the
+plane), a roar that grows as each wave nears (deeper each time), the ground rumbling under the last three, a crash at every
+hit, a whoosh into each white; the owner's scream (0:00.2), gasp (1,720 ft), "oh my god" (1 mile), "nooo" (30,000 ft).
 
-Facts (checked Nov 29, 2026; also at the top of `src/timeline.js`): NOAA / National Weather Service: 6 inches of moving
-water can knock an adult down and 1-2 ft carries cars away (3 ft is about hip-high). 30 ft = 9.1 m (the boardwalk you
-stand on is 6 m above the sea, so it goes over your head). 100 ft = 30.5 m; a pier Ferris wheel like Santa Monica's is 85
-ft on a deck ~20 ft up. Lituya Bay, Alaska, July 9 1958: 1,720 ft (524 m), the highest wave ever measured (USGS; it is
-the height its splash reached up the mountainside); the Empire State Building is 1,454 ft to its tip. The dinosaur-killing
-asteroid: ~10 minutes after the impact its tsunami was ~1.5 km (0.93 mile) high (Range et al. 2022, AGU Advances; AGU's
-release: "peaking at a mile high"). Everest is 29,032 ft; no wave on Earth has ever been 30,000 ft (the last stop is
-pure what-if). Each wave's speed is about a dam-break front's, 2 sqrt(g x height) (3 ft 13 mph ... 30,000 ft 1,340 mph);
-the countdown is the time left at that speed. Honest notes: each wall is drawn as one breaking wave with a curling top,
-a little lower toward the frame's edges so its shape reads on a phone (a real tsunami front is a long ragged step of
-water); the approach is sped up far out; the beach and city are made up, not a real place.
+Facts (checked Nov 29 and Dec 1, 2026; also at the top of `src/timeline.js` and in `src/layout.js` PLACES): NOAA / NWS:
+6 inches of moving water can knock an adult down, 1-2 ft carries cars away (3 ft is about hip-high). The pier deck is
+15 ft (4.5 m) over the sea; a 30 ft wave goes about 15 ft over it. Hotel floors are ~3.2 m (10.5 ft): an 8th-floor balcony
+is 7 floors (~73 ft) over the street, the 100 ft wave clears it by ~25 ft. The tower's roof is 1,250 ft (the Empire State
+Building's roof height; its tip 1,454 ft); Lituya Bay, Alaska, 1958: 1,720 ft, the highest wave ever measured (USGS; the
+height its splash reached up the mountainside), 470 ft over that roof. The mountain is 3,300 ft (1,006 m); the
+dinosaur-killing asteroid's tsunami was ~1.5 km (0.93 mile) high ~10 min after impact (Range et al. 2022; AGU: "peaking at
+a mile high"), so it runs up a 3,300 ft slope. Everest is 29,032 ft; no wave on Earth has ever been 30,000 ft (the last
+stop is pure what-if). Airliners cruise at 31,000-42,000 ft, above a 30,000 ft wave, so the plane is at 26,000 ft
+(climbing out or coming down), which it does reach. Wave speeds ~2 sqrt(g x height) (3 ft 13 mph ... 30,000 ft 1,340
+mph). Honest notes: each wall is drawn as one breaking wave with a curling top, a little lower toward the frame's edges
+so its shape reads on a phone; the far approach is sped up; the mountain shot uses a wider lens; the run-up on the
+mountain is drawn as the water rising to the wave's own height, not higher; the beach and city are made up.
 
 **YouTube title (92 chars, emoji counted as 2)**
 What if tsunamis of every size hit your beach? From 3 feet to taller than Everest 🌊 #whatif
 
 **YouTube description**
-Same beach, a bigger wave every time.
-3 ft: only hip-high, but it knocks everyone down.
-30 ft: over your head, even up on the boardwalk.
-100 ft: taller than the Ferris wheel.
-1,720 ft: the tallest wave ever measured (Lituya Bay, Alaska, 1958). Taller than the Empire State Building.
-1 mile: the wave from the asteroid that killed the dinosaurs.
-30,000 ft: taller than Mount Everest.
+Every time you climb higher. Every time it still reaches you.
+3 ft: on the beach, it knocks everyone down.
+30 ft: on the pier, it throws a bus.
+100 ft: 8 floors up. Not high enough.
+1,720 ft: the tallest wave ever measured (Lituya Bay, Alaska, 1958). Over the roof of a 1,250 ft tower.
+1 mile: the dinosaur asteroid made one this big. Up a 3,300 ft mountain.
+30,000 ft: taller than Mount Everest. A plane at 26,000 ft isn't high enough.
 
-At which wave would you start running? 👇
+Where would you have gone to survive? 👇
 
 #whatif #tsunami #science #simulation
 
-Cover: `week 10/tsunami-sizes/out/tsunami-sizes_v4_cover.png` (`node render.mjs --cover 22.3`: the 1,720 ft wall whole in
-frame, curling white top and dark face, rising over the downtown towers and the Ferris wheel above the packed beach;
-"WHAT IF TSUNAMIS OF / every size / hit your beach?")
+Cover: `week 10/tsunami-sizes/out/tsunami-sizes_v4_cover.png` (`node render.mjs --cover 41`: the plane window, the 30,000 ft
+wall a teal curl of water filling it over the wing, clouds far below; "WHAT IF TSUNAMIS OF / every size / hit your beach?")
 
 ## Next Short. What if Earth had Saturn's rings? — `week 10/earth-rings/out/earth-rings_v4_1080x1920_60fps_tiktok.mp4`
 

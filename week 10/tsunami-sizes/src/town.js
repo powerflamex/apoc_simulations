@@ -17,7 +17,7 @@ const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(
 const hide = new THREE.Matrix4().makeScale(0, 0, 0);
 const tmpC = new THREE.Color();
 
-function facadeMat(plainMat) {
+export function facadeMat(plainMat) {
   const m = plainMat(0xffffff, 0.75);
   m.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aK;\nvarying vec2 vK;\nvarying vec3 vWp;\nvarying vec3 vWn;')
@@ -84,10 +84,18 @@ export function makeTown(scene, { plainMat, shadowy, glowMat }) {
   scene.add(blds);
   // ---------- the art-deco tower: tiers stepping in, a crown and a spire ----------
   {
-    const tiers = [[60, 50, 0, 25], [48, 40, 25, 110], [40, 32, 110, 250], [32, 26, 250, 320], [24, 20, 320, 345], [16, 14, 345, 372], [10, 9, 372, 385]];
+    // tiers stepping in to a roof terrace at 381 m (1,250 ft) with a parapet; the crown and spire at its back, the tip
+    // at 443 m (1,454 ft)
+    const tiers = [[60, 50, 0, 25], [48, 40, 25, 110], [40, 32, 110, 250], [32, 26, 250, 320], [26, 22, 320, 381]];
     const gs = tiers.map(([w, d, y0, y1]) => new THREE.BoxGeometry(w, y1 - y0, d).translate(0, (y0 + y1) / 2, 0).toNonIndexed());
-    gs.push(new THREE.CylinderGeometry(3.2, 4.8, 18, 8).translate(0, 394, 0).toNonIndexed());
-    gs.push(new THREE.CylinderGeometry(0.4, 1.6, 50, 6).translate(0, 418, 0).toNonIndexed());
+    // (the crown at the back left, so its shadow falls off the terrace, not across it)
+    gs.push(new THREE.BoxGeometry(10, 15, 9).translate(-7, 388.5, 6).toNonIndexed());
+    gs.push(new THREE.CylinderGeometry(3.0, 4.4, 16, 8).translate(-7, 404, 6).toNonIndexed());
+    gs.push(new THREE.CylinderGeometry(0.4, 1.5, 31, 6).translate(-7, 427.5, 6).toNonIndexed());
+    // a low curb and a see-through metal railing round the terrace's edge (so you can see down past it)
+    for (const [w, d, x, z] of [[26, 0.5, 0, -10.75], [0.5, 22, -12.75, 0], [0.5, 22, 12.75, 0]]) gs.push(new THREE.BoxGeometry(w, 0.25, d).translate(x, 381.12, z).toNonIndexed());
+    for (let x = -12.6; x <= 12.6; x += 1.4) gs.push(new THREE.BoxGeometry(0.06, 1.1, 0.06).translate(x, 381.55, -10.75).toNonIndexed());
+    gs.push(new THREE.BoxGeometry(26, 0.08, 0.08).translate(0, 382.12, -10.75).toNonIndexed());
     const g = mergeGeometries(gs);
     const n = g.attributes.position.count;
     const k = new Float32Array(n * 2);
@@ -127,6 +135,7 @@ export function makeTown(scene, { plainMat, shadowy, glowMat }) {
   const wheel = new THREE.Group();          // pivots at its base (on the deck)
   const rotor = new THREE.Group();
   const gond = [];
+  let legsM;
   {
     const R = WHEEL.r, hub = WHEEL.hub - PIER.deck;
     const steel = plainMat(0xf4f4f2, 0.45, { metalness: 0.3 });
@@ -153,7 +162,8 @@ export function makeTown(scene, { plainMat, shadowy, glowMat }) {
       const len = Math.hypot(hub, 7.5);
       legs.push(new THREE.BoxGeometry(0.5, len, 0.5).translate(0, len / 2, 0).rotateZ(sx * Math.atan2(7.5, hub)).translate(-sx * 7.5, 0, dz).toNonIndexed());
     }
-    wheel.add(shadowy(new THREE.Mesh(mergeGeometries(legs), steel)));
+    legsM = shadowy(new THREE.Mesh(mergeGeometries(legs), steel));
+    wheel.add(legsM);
     wheel.add(rotor);
     wheel.position.set(WHEEL.x, PIER.deck, WHEEL.z);
     wheel.rotation.y = 0.12;
@@ -229,7 +239,7 @@ export function makeTown(scene, { plainMat, shadowy, glowMat }) {
     const ride = Math.min(dt, 1.4);
     return { dz: c * ride * 0.92, dy: H * 0.42 * smooth(0, 1.1, ride), pitch: -0.9 * smooth(0, 0.8, ride), roll: 0.8 * Math.sin(dt * 2.3), yaw: 0.6 * dt, gone: dt > 1.25 };
   };
-  const tReach = (z, W) => (W.D <= -z ? W.reachT(z) : null);
+  const tReach = (z, W) => W.reachT(z);
 
   return {
     blds, pier, wheel, rotor,
@@ -239,16 +249,31 @@ export function makeTown(scene, { plainMat, shadowy, glowMat }) {
       // the wheel turns; a wave over ~25 m tears it over toward the beach and carries it in
       rotor.rotation.z = -v * 0.06;
       for (const gd of gond) { gd.g.rotation.z = -rotor.rotation.z; const a = gd.a; gd.g.position.set(Math.sin(a) * WHEEL.r, Math.cos(a) * WHEEL.r, 0); }
-      wheel.position.set(WHEEL.x, PIER.deck, WHEEL.z); wheel.rotation.set(0, 0.12, 0); wheel.visible = true;
-      if (W.H > 20) {
+      wheel.position.set(WHEEL.x, PIER.deck, WHEEL.z); wheel.rotation.set(0, 0.12, 0); wheel.visible = true; legsM.visible = true;
+      if (W.H > 20 && W.H < 200) {
+        // torn off its legs, turned side-on and rolling in toward the beach on the water, spinning as it goes
         const tp = tReach(WHEEL.z - 3, W);
         if (tp !== null) {
-          const dt = v - tp, k = smooth(0, 1.8, dt);
-          wheel.rotation.x = 1.25 * k * k;
-          wheel.position.z = WHEEL.z + W.c * 0.5 * Math.max(0, dt - 0.3);
-          wheel.position.y = PIER.deck - 6 * k;
+          const dt = v - tp, k = smooth(0, 0.7, dt);
+          legsM.visible = dt < 0.25;
+          const run = W.c * 0.55 * Math.max(0, dt - 0.2);
+          wheel.rotation.set(0.12 * Math.sin(dt * 3), lerp(0.12, Math.PI / 2, k), 0.15 * k);
+          wheel.position.set(WHEEL.x - 4 * k, PIER.deck + 4 * k + 0.25 * W.H * smooth(0, 1.2, dt) - (WHEEL.hub - PIER.deck) * 0, WHEEL.z + run);
+          rotor.rotation.z = -v * 0.06 - run / WHEEL.r;
         }
       }
+      // the towers: when the wall reaches one it snaps near its base and goes over toward the shore
+      blds.instanceMatrix.needsUpdate = false;
+      if (W.H > 300) BUILDINGS.forEach((b, k) => {
+        if (b.kind !== 2) return;
+        const tp = tReach(b.z - b.d / 2, W);
+        let th = 0, sink = 0;
+        if (tp !== null) { const dt = v - tp; th = 1.25 * Math.pow(smooth(0, 3.2, dt + 0.35), 1.6); sink = 0.12 * b.h * smooth(0.5, 3, dt); }
+        e.set(th, 0, 0.25 * th * (b.seed - 0.5), 'YXZ'); q.setFromEuler(e);
+        m4.compose(p.set(b.x, b.y - sink, b.z), q, sc.set(b.w, b.h + 1, b.d));
+        blds.setMatrixAt(k, m4);
+        blds.instanceMatrix.needsUpdate = true;
+      });
       // boats
       for (const bt of boats) {
         const { b, g } = bt;

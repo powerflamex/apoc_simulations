@@ -105,7 +105,7 @@ export function makeWaterMaterial() {
         float tumble = fbm2(fp * vec2(1.0, 1.0) + vec2(0.0, uT * (2.5 / sc + 0.4)));
         float streak = fbm2(vec2(vW.w / (0.09 * uH + 0.5), vW.y / (0.8 * uH + 3.0) + uT * (0.9 / sc + 0.15)));
         float fa = smoothstep(0.45, 0.75, f * 0.85 + (tumble - 0.5) * 0.9 + 0.15);
-        fa = max(fa, smoothstep(0.62, 0.8, streak) * (1.0 - uSea) * 0.75 * smoothstep(0.05, 0.25, up));
+        fa = max(fa, smoothstep(0.62, 0.8, streak) * (1.0 - uSea) * 0.75 * min(uFoamK, 1.0) * smoothstep(0.05, 0.25, up));
         float bub = fbm2(fp * 3.1 + 7.0 + uT * 0.8);
         vec3 foam = vec3(0.93, 0.95, 0.96) * (0.5 + 0.55 * max(dot(n, uSun) * 0.7 + 0.3, 0.0)) * (0.82 + 0.3 * bub) + uAmb * 0.12;
         foam = mix(foam, foam * vec3(0.92, 0.86, 0.74), uMud * 0.6);
@@ -163,8 +163,20 @@ export function makeWave(scene) {
 
   return {
     mesh, u: water.u, crest, toe, NL, BETAS,
-    // H metres high, its toe D metres out; curl 0..1; v video time; stopAtWall: the 3 ft bore stops at the seawall
-    set(H, D, curl, v, seed, { stopAtWall = false } = {}) {
+    // how far the toe runs ahead of the face at height hRel (in H units; the outermost point of the face or lip there)
+    lead(curl, hRel) {
+      const P = profile(curl);
+      let best = -1e9;
+      for (let j = 1; j < P.length; j++) {
+        const [a0, y0] = P[j - 1], [a1, y1] = P[j];
+        if ((y0 - hRel) * (y1 - hRel) <= 0 && y0 !== y1) best = Math.max(best, a0 + (a1 - a0) * (hRel - y0) / (y1 - y0));
+      }
+      return best > -1e8 ? 0.42 - best : 0;
+    },
+    // H metres high, its toe D metres out from the camera (cam: { x, z }, looking down -z); curl 0..1; v video time;
+    // stopAtWall: the 3 ft bore stops at the seawall; cap: the water's surface can't rise above sea level + the wave
+    // (it runs up a mountain only as high as the wave itself, it doesn't ride up the slope)
+    set(H, D, curl, v, seed, { stopAtWall = false, cam = { x: 0, z: 0 }, cap = false } = {}) {
       mesh.visible = true;
       const P = profile(curl);
       const toeA = 0.42;
@@ -173,8 +185,9 @@ export function makeWave(scene) {
       for (let i = 0; i < NL; i++) {
         const beta = BETAS[i], tb = Math.tan(beta);
         // the rows: rays fanned out from just behind the camera
-        const xAt = (z) => tb * (Math.max(-z, 0) + 18);
-        const lk = latK(beta, xAt(-Dt), H, seed);
+        const cx = cam.x, cz = cam.z;
+        const xAt = (z) => cx + tb * (Math.max(cz - z, 0) + 18);
+        const lk = latK(beta, xAt(cz - Dt), H, seed);
         const Hl = H * lk;
         let crestY = -1e9;
         for (let j = 0; j < NP; j++) {
@@ -187,9 +200,10 @@ export function makeWave(scene) {
             y = lerp(P[0][1], 0.55, Math.pow(u, 0.6));
             f = lerp(P[0][2], 0.25, u) * (curl < 0.2 ? 0.55 : 1);
             s = -extra;
-            const z = -Dt + (a - toeA) * Hl - extra;
+            const z = cz - Dt + (a - toeA) * Hl - extra;
             const x = xAt(z);
-            const yy = Math.max(groundY(x, z), SEA) + y * Hl;
+            let yy = Math.max(groundY(x, z), SEA) + y * Hl;
+            if (cap) yy = Math.min(yy, SEA + 1.05 * y * Hl);
             const k = (i * NP + j) * 3;
             pos[k] = x; pos[k + 1] = yy; pos[k + 2] = z;
             const q = (i * NP + j) * 4;
@@ -198,11 +212,12 @@ export function makeWave(scene) {
           }
           const p = P[j - NB];
           a = p[0]; y = p[1]; f = p[2]; s = p[3] * Hl;
-          const z = -Dt + (a - toeA) * Hl;
+          const z = cz - Dt + (a - toeA) * Hl;
           const x = xAt(z);
           let base = Math.max(groundY(x, z), SEA);
           if (stopAtWall && z > WALL_Z - 0.3) base = Math.max(groundY(x, WALL_Z - 0.4), SEA);
-          const yy = base + y * Hl;
+          let yy = base + y * Hl;
+          if (cap) yy = Math.max(Math.min(yy, SEA + 1.05 * y * Hl), base + 0.004 * H * y);
           const k = (i * NP + j) * 3;
           pos[k] = x; pos[k + 1] = yy; pos[k + 2] = z;
           const q = (i * NP + j) * 4;

@@ -26,21 +26,22 @@ export const LOOP = 0.9;                 // the end's white clears onto frame 0 
 export const FT = 0.3048;
 const G = 9.81;
 
-// t0: the scene switches to this stop (inside the white); hit: its front reaches you (the foam fills the frame);
-// D0: how far out its front is at t0 (m; stop 1: at frame 0); the white of the next stop follows ~0.85 s after the hit
+// t0: the scene switches to this stop (inside the white); hit: the water reaches you (where you stand that stop);
+// D0: how far out that part of the wall is at t0 (m; stop 1: at frame 0); the white follows ~0.25 s after the hit.
+// Every stop puts you somewhere higher (PLACES in layout.js), and the wave still reaches you.
 export const STOPS = [
   { key: 'ft3', ft: 3, label: '3 FT', say: '3 FEET', t0: -LOOP, hit: 5.0, D0: 1200, curl: 0,
-    caps: [[3.85, 5.65, 'Hip-high, but it knocks everyone down']] },
-  { key: 'ft30', ft: 30, label: '30 FT', say: '30 FEET', t0: 5.85, hit: 12.0, D0: 650, curl: 0.75,
-    caps: [[7.75, 10.65, 'Over your head, even up here']] },
-  { key: 'ft100', ft: 100, label: '100 FT', say: '100 FEET', t0: 12.85, hit: 19.9, D0: 800, curl: 0.8,
-    caps: [[14.85, 18.85, 'Taller than the Ferris wheel']] },
+    caps: [[3.85, 5.0, 'On the beach, hip-high knocks you flat']] },
+  { key: 'ft30', ft: 30, label: '30 FT', say: '30 FEET', t0: 5.25, hit: 12.5, D0: 900, curl: 0.75,
+    caps: [[6.75, 10.1, 'On the pier, 15 ft up. Not high enough.'], [10.4, 12.25, 'It throws the bus']] },
+  { key: 'ft100', ft: 100, label: '100 FT', say: '100 FEET', t0: 12.75, hit: 20.5, D0: 1100, curl: 0.8,
+    caps: [[14.25, 17.2, '8 floors up. Not high enough.'], [17.4, 20.1, 'It tears the Ferris wheel loose']] },
   { key: 'lituya', ft: 1720, label: '1,720 FT', say: '1,720 FEET', t0: 20.75, hit: 28.9, D0: 4200, curl: 1,
-    caps: [[22.55, 25.25, 'Taller than the Empire State Building'], [25.45, 28.3, 'The tallest wave ever measured']] },
-  { key: 'mile', ft: 5280, label: '1 MILE', say: '1 MILE', t0: 29.75, hit: 37.75, D0: 5300, curl: 1,
-    caps: [[31.75, 35.75, 'The wave from the dinosaur asteroid']] },
-  { key: 'everest', ft: 30000, label: '30,000 FT', say: '30,000 FEET', t0: 38.6, hit: 46.0, D0: 23000, curl: 1,
-    caps: [[40.55, 44.45, 'Taller than Mount Everest']] },
+    caps: [[22.25, 25.3, 'A 1,250 ft tower. Not high enough.'], [25.5, 28.5, 'The tallest wave ever measured']] },
+  { key: 'mile', ft: 5280, label: '1 MILE', say: '1 MILE', t0: 29.15, hit: 37.6, D0: 9000, curl: 1,
+    caps: [[30.65, 33.8, 'A mountain, 3,300 ft up. Not high enough.'], [34.0, 37.2, 'The dinosaur asteroid made one this big']] },
+  { key: 'everest', ft: 30000, label: '30,000 FT', say: '30,000 FEET', t0: 37.85, hit: 46.3, D0: 62000, curl: 1,
+    caps: [[39.35, 42.6, 'A plane at 26,000 ft. Not high enough.'], [42.8, 45.9, 'Taller than Mount Everest']] },
 ];
 STOPS.forEach((s, i) => {
   s.i = i; s.H = s.ft * FT; s.c = 2 * Math.sqrt(G * s.H);
@@ -48,13 +49,12 @@ STOPS.forEach((s, i) => {
   // racing far out, real speed for the last couple of seconds
   const w0 = s.hit - Math.max(0, s.t0 + (i === 0 ? LOOP : 0.05));
   s.k = (s.D0 / s.c - w0) / Math.pow(w0, 4);
-  s.pop = [s.t0 + (i === 0 ? 2.5 + LOOP : 0.2), s.t0 + (i === 0 ? 3.85 + LOOP : 1.65)];
-  if (i === 0) s.pop = [2.55, 3.8];
+  s.pop = i === 0 ? [2.55, 3.8] : [s.t0 + 0.12, s.t0 + 1.42];
 });
 export const S = Object.fromEntries(STOPS.map((s) => [s.key, s]));
-export const T_SWITCH = Math.round((STOPS[5].hit + 0.8) * 60) / 60;
+export const T_SWITCH = Math.round((STOPS[5].hit + 0.25) * 60) / 60;
 export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
-const WHITE_UP = 0.16, WHITE_DOWN = 0.38;
+const WHITE_UP = 0.1, WHITE_DOWN = 0.18;          // (the white between stops: under 0.3 s)
 
 export function stopAt(v) {
   let i = 0;
@@ -119,7 +119,7 @@ export function whiteAt(v) {
 }
 export const WHITE_CLEAR = (tail) => 1 - smooth(0.04, WHITE_DOWN, tail);
 // the foam closing over the lens as the wall reaches you (0 .. 1), before the white
-export function foamAt(st, v) { return smooth(st.hit - 0.25, st.hit + 0.45, v); }
+export function foamAt(st, v) { return smooth(st.hit - 0.12, st.hit + 0.12, v); }
 
 export function state(v) {
   const s = { v };
