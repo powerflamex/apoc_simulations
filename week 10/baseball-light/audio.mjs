@@ -2,7 +2,8 @@
 //   node audio.mjs  -> out/soundtrack.wav
 //   - the crowd: a murmur that roars at the first hit, goes quiet as each pitch comes, dead quiet at the big cracks, screams as the
 //     meteor passes, is gone after the blasts
-//   - every release: the whip of his arm and a thump (harder at each stop); then a rising whine through the slowed-down approach
+//   - every release: the whip of his arm and a thump (harder at each stop); then a rising whine through the short slow-motion lead-in,
+//     and at the SNAP back to real speed a sharp zip (brighter and longer at each stop) into the hit
 //   - 100 mph: a soft whoosh, then the crack of the bat (real speed)
 //   - 1,000 mph: a sharp sonic crack, the bat snapping, splinters, a ringing hush
 //   - 10,000 mph: a rising sizzle as it ignites, the boom as it passes, glass bursting, the fire crackling
@@ -10,7 +11,7 @@
 //   - 1,000,000 mph: a rising zip, a huge boom, the rumble of the wall rolling out and the stands tearing
 //   - 10,000,000 mph: a deep swell, the biggest boom, concrete and glass crashing
 //   - 100,000,000 mph: a rising whine, then a roar that swells and cools
-//   - 99% of light: a shriek that climbs for the whole 6.9 s approach, then a hush and a thin ringing; the loop: back into the roar
+//   - 99% of light: a shriek that climbs through the 1.5 s lead-in, the snap, a huge boom and the stands crashing down, then a thin ringing in the white; the loop: back into the roar
 // The owner's own clips (sounds/, kept out of git): the scream as the crowd runs from the meteor, a gasp before the 1,000,000 mph blast.
 // Every onset is soft (4 ms+); under the last white the first pitch starts again, so the sound runs over the seam.
 import fs from 'node:fs';
@@ -49,7 +50,13 @@ const env = (dt, att, dec) => (dt < 0 ? 0 : Math.min(dt / att, 1) * Math.exp(-dt
 
 // how loud the crowd is, over the video [time, level]
 const H = STOPS.map((st) => st.hit), RL = STOPS.map((st) => st.rel);
-const CROWD = [[-1.5, 0.9], [0.55, 0.95], [0.68, 1.0], [0.9, 1.0], [2.5, 0.9], [3.7, 0.75], [H[1] - 0.1, 0.65], [H[1] + 0.05, 0.04], [H[1] + 1.4, 0.1], [8.3, 0.4], [RL[2], 0.3], [H[2] - 0.1, 0.25], [H[2] + 0.2, 0.9], [H[2] + 2.0, 0.85], [RL[3], 0.8], [H[3] - 0.1, 0.7], [H[3] + 0.15, 0.1], [H[3] + 1.6, 0.35], [RL[4], 0.45], [H[4] - 0.1, 0.55], [H[4] + 0.12, 0.0], [H[4] + 1.7, 0.2], [RL[5], 0.2], [H[5] - 0.1, 0.3], [H[5] + 0.12, 0.0], [RL[6], 0.05], [H[6] - 0.2, 0.3], [H[6] + 0.6, 0.0], [RL[7], 0.0], [44, 0.0]];
+const CROWD = [[-1.5, 0.9], [0.55, 0.95], [0.68, 1.0], [0.9, 1.0], [2.4, 0.9],
+  [STOPS[1].t0 + 0.3, 0.75], [RL[1], 0.6], [H[1] - 0.03, 0.45], [H[1] + 0.05, 0.04], [H[1] + 1.4, 0.1],
+  [STOPS[2].t0 + 0.2, 0.35], [RL[2], 0.3], [H[2] - 0.03, 0.25], [H[2] + 0.2, 0.9], [H[2] + 1.8, 0.85],
+  [RL[3], 0.8], [H[3] - 0.03, 0.7], [H[3] + 0.15, 0.1], [H[3] + 1.5, 0.35],
+  [RL[4], 0.45], [H[4] - 0.03, 0.55], [H[4] + 0.12, 0.0], [H[4] + 1.6, 0.2],
+  [RL[5], 0.2], [H[5] - 0.03, 0.3], [H[5] + 0.12, 0.0],
+  [RL[6], 0.05], [H[6] - 0.1, 0.3], [H[6] + 0.4, 0.0], [RL[7], 0.0], [60, 0.0]];
 const crowdAt = (v) => { for (let i = 0; i < CROWD.length - 1; i++) if (v <= CROWD[i + 1][0]) { const [t0, a] = CROWD[i], [t1, b] = CROWD[i + 1]; return lerp(a, b, clamp((v - t0) / (t1 - t0))); } return 0; };
 
 export function makeSoundtrack(outFile) {
@@ -66,10 +73,11 @@ export function makeSoundtrack(outFile) {
   const revL = new Reverb(31), revR = new Reverb(32);
   const ph = new Float64Array(24);
   // glass bursts, splinter ticks, debris crashes: fixed random times
-  const GLASS = Array.from({ length: 46 }, () => ({ t: H[2] + 0.4 + R0() * 1.6, g: 0.02 + R0() * 0.05, f: 2500 + R0() * 5000 }));
-  const GLASS4 = Array.from({ length: 70 }, () => ({ t: H[4] + 0.6 + R0() * 1.4, g: 0.02 + R0() * 0.05, f: 2500 + R0() * 5000 }));
-  const GLASS5 = Array.from({ length: 90 }, () => ({ t: H[5] + 0.3 + R0() * 1.7, g: 0.03 + R0() * 0.06, f: 1800 + R0() * 5000 }));
-  const TICKS = Array.from({ length: 40 }, () => ({ t: H[1] + 0.15 + R0() * 1.6, g: 0.02 + R0() * 0.04, f: 1500 + R0() * 3000 }));
+  const GLASS = Array.from({ length: 46 }, () => ({ t: H[2] + 0.3 + R0() * 1.5, g: 0.02 + R0() * 0.05, f: 2500 + R0() * 5000 }));
+  const GLASS4 = Array.from({ length: 70 }, () => ({ t: H[4] + 0.3 + R0() * 1.4, g: 0.02 + R0() * 0.05, f: 2500 + R0() * 5000 }));
+  const GLASS5 = Array.from({ length: 90 }, () => ({ t: H[5] + 0.2 + R0() * 1.6, g: 0.03 + R0() * 0.06, f: 1800 + R0() * 5000 }));
+  const TICKS = Array.from({ length: 40 }, () => ({ t: H[1] + 0.1 + R0() * 1.5, g: 0.02 + R0() * 0.04, f: 1500 + R0() * 3000 }));
+  const GLASS8 = Array.from({ length: 110 }, () => ({ t: H[7] + 0.05 + R0() * 0.8, g: 0.03 + R0() * 0.07, f: 1800 + R0() * 5000 }));
   const hitsAt = (list, v, fl, dur = 0.05) => { let s = 0; for (const e of list) { const d = v - e.t; if (d < 0 || d > dur * 4) continue; s += white() * env(d, 0.002, dur) * e.g; } return s; };
 
   for (let n = 0; n < N; n++) {
@@ -99,6 +107,18 @@ export function makeSoundtrack(outFile) {
         dl += wh + th; dr += wh * 0.9 + th; wet += wh * 0.3;
       }
     }
+    // ---- the SNAP back to real speed: a bright zip across the last stretch of the lane, brighter and longer at each pitch (the picture's streak)
+    for (let i = 1; i < 7; i++) {
+      const st = STOPS[i], d = v - (st.tl - 0.012);
+      const dur = 0.05 + 0.012 * i;
+      if (d > 0 && d < dur + 0.12) {
+        const e = Math.min(d / 0.004, 1) * Math.exp(-Math.max(d - dur, 0) / 0.03);
+        const u = Math.min(d / dur, 1);
+        ph[21] += (900 + (5000 + 900 * i) * u * u) / SR;
+        const zz = Math.sin(TAU * ph[21]) * 0.12 * e + whineF.run(white(), 1800 + 8000 * u, 0.4).bp * (0.14 + 0.03 * i) * e;
+        dl += zz; dr += zz * 0.95; wet += zz * 0.2;
+      }
+    }
     // ---- stop 1: the pitch's whoosh and the crack of the bat (real speed)
     {
       const st = STOPS[0];
@@ -117,7 +137,7 @@ export function makeSoundtrack(outFile) {
     // ---- stop 2: a rising sonic whine, the crack, the bat snapping, splinters, then a hush and a ringing
     {
       const st = STOPS[1];
-      const a = smooth(st.rel, st.hit, v) * (1 - smooth(st.hit, st.hit + 0.04, v));
+      const a = smooth(st.rel, st.tl, v) * (1 - smooth(st.tl, st.tl + 0.015, v));
       if (a > 0.001) {
         ph[1] += (250 + 1600 * a * a) / SR;
         const w = whooshF.run(white(), 600 + 5000 * a, 0.4).bp * 0.07 * a + Math.sin(TAU * ph[1]) * 0.05 * a;
@@ -138,7 +158,7 @@ export function makeSoundtrack(outFile) {
     // ---- stop 3: a sizzle that climbs as it ignites, a boom as it passes, glass, fire
     {
       const st = STOPS[2];
-      const k = smooth(st.rel, st.hit, v) * (1 - smooth(st.hit, st.hit + 0.1, v));
+      const k = smooth(st.rel, st.tl, v) * (1 - smooth(st.tl, st.tl + 0.015, v));
       if (k > 0.001) { const sz = sizzF[0].run(white(), 800 + 5000 * k, 0.3).bp * 0.16 * k + sizzF[1].run(white(), 2000 + 4000 * k, 0.5).hp * 0.04 * k * k; dl += sz; dr += sz * 0.95; wet += sz * 0.3; }
       const d = v - st.hit;
       if (d > -0.003 && d < 3) {
@@ -157,7 +177,7 @@ export function makeSoundtrack(outFile) {
     // ---- stop 4: a bright zip that climbs, then the line of fire roaring along the lane
     {
       const st = STOPS[3];
-      const z = smooth(st.rel, st.hit, v) * (1 - smooth(st.hit, st.hit + 0.02, v));
+      const z = smooth(st.rel, st.tl, v) * (1 - smooth(st.tl, st.tl + 0.015, v));
       if (z > 0.001) { ph[5] += (500 + 6500 * z * z) / SR; const zv = Math.sin(TAU * ph[5]) * 0.1 * z + whineF.run(white(), 2000 + 6000 * z, 0.4).bp * 0.05 * z; dl += zv; dr += zv; }
       const d = v - st.hit;
       if (d > -0.003 && d < 3) {
@@ -167,13 +187,13 @@ export function makeSoundtrack(outFile) {
         const cr = crackF[1].run(white(), 3000, 0.4).bp * env(d + 0.003, 0.002, 0.14) * 1.1;
         dl += sub + cr; dr += sub + cr; wet += cr * 0.4;
       }
-      const fk = smooth(st.rel + 0.6, st.hit + 0.3, v) * (1 - smooth(STOPS[4].t0 - 0.4, STOPS[4].t0 - 0.1, v));
+      const fk = smooth(st.tl - 0.3, st.hit + 0.3, v) * (1 - smooth(STOPS[4].t0 - 0.4, STOPS[4].t0 - 0.1, v));
       if (fk > 0.001) { const f = fireLP.run(white()) * 0.8 + (R0() < 0.014 ? white() * 0.6 : 0); dl += f * 0.12 * fk; dr += f * 0.12 * fk; }
     }
     // ---- stop 5: a rising zip, a huge boom, the wall rolling out, the stands tearing
     {
       const st = STOPS[4];
-      const z = smooth(st.rel, st.hit, v) * (1 - smooth(st.hit, st.hit + 0.01, v));
+      const z = smooth(st.rel, st.tl, v) * (1 - smooth(st.tl, st.tl + 0.015, v));
       if (z > 0.001) { ph[7] += (1500 + 7000 * z * z) / SR; const zv = Math.sin(TAU * ph[7]) * 0.15 * z; dl += zv; dr += zv; }
       const d = v - st.hit;
       if (d > -0.002 && d < 3.5) {
@@ -194,7 +214,7 @@ export function makeSoundtrack(outFile) {
     // ---- stop 6: a deep swell that climbs, then the biggest boom, the stands coming down, a tower falling
     {
       const st = STOPS[5];
-      const z = smooth(st.rel, st.hit, v) * (1 - smooth(st.hit, st.hit + 0.01, v));
+      const z = smooth(st.rel, st.tl, v) * (1 - smooth(st.tl, st.tl + 0.015, v));
       if (z > 0.001) {
         ph[9] += (30 + 70 * z * z) / SR; ph[10] += (800 + 5000 * z * z * z) / SR;
         const zv = Math.sin(TAU * ph[9]) * 0.35 * z + Math.sin(TAU * ph[10]) * 0.07 * z * z; dl += zv; dr += zv;
@@ -219,10 +239,10 @@ export function makeSoundtrack(outFile) {
     // ---- stop 7: a rising whine, then a roar that swells, rolls and cools
     {
       const st = STOPS[6];
-      const t = v - st.rel;
-      const wz = smooth(0, 1.6, t) * (1 - smooth(2.4, 2.9, t));
+      const t = v - st.rel, tq = v - st.hit;
+      const wz = smooth(0, st.L, t) * (1 - smooth(st.L, st.L + 0.015, t));
       if (wz > 0.001) { ph[12] += (150 + 2200 * wz * wz) / SR; const wv = Math.sin(TAU * ph[12]) * 0.12 * wz; dl += wv; dr += wv; }
-      const rk = smooth(0.8, 3.2, t) * (1 - smooth(5, 8.0, t) * 0.7) * (v < STOPS[7].t0 - 0.1 ? 1 : 0);
+      const rk = smooth(-0.05, 0.4, tq) * (1 - smooth(1.2, 2.0, tq) * 0.7) * (v < STOPS[7].t0 - 0.1 ? 1 : 0);
       if (rk > 0.001) {
         const a = rumLP2[1].run(white()) * 9 * rk, b = rumLP[0].run(white()) * 6 * rk;
         ph[13] += (27 + 6 * rk) / SR;
@@ -230,24 +250,35 @@ export function makeSoundtrack(outFile) {
         dl += a + b + sb; dr += a * 0.9 + b + sb; wet += a * 0.2;
         const f = fireLP.run(white()) * 0.8 + (R0() < 0.014 ? white() * 0.6 : 0); dl += f * 0.1 * rk; dr += f * 0.1 * rk;
       }
-      const bo = env(t - 2.4, 0.05, 1.0) * smooth(2.4, 2.6, t);
-      ph[14] += (50 - 20 * Math.min(Math.max(t - 2.4, 0), 2) / 2) / SR;
-      if (t > 2.4 && t < 6) { const bm = Math.sin(TAU * ph[14]) * bo * 0.9; dl += bm; dr += bm; }
+      const bo = env(tq, 0.01, 0.6) * smooth(-0.003, 0.003, tq);
+      ph[14] += (50 - 20 * Math.min(Math.max(tq, 0), 2) / 2) / SR;
+      if (tq > -0.003 && tq < 3) { const bm = Math.sin(TAU * ph[14]) * bo * 0.9; dl += bm; dr += bm; }
     }
-    // ---- stop 8: a shriek that climbs for the whole slowed-down approach, then a hush and a thin ringing
+    // ---- stop 8: a shriek that climbs through the lead-in, the snap, the biggest boom, the stands crashing down, a thin ringing in the white
     {
       const st = STOPS[7];
-      const t = v - st.rel;
-      if (t > -0.2 && v < T_SWITCH + 0.05) {
-        const k = smooth(0, st.A, t);
+      const t = v - st.rel, tq = v - st.hit;
+      if (t > -0.2 && tq < 0.02) {
+        const k = smooth(0, st.L, t), cut = 1 - smooth(st.hit - 0.004, st.hit + 0.016, v);
         ph[15] += (300 * Math.pow(40, k)) / SR;
-        const sh = Math.sin(TAU * ph[15]) * (0.06 + 0.3 * k * k) * smooth(-0.2, 0.3, t);
+        const sh = Math.sin(TAU * ph[15]) * (0.06 + 0.3 * k * k) * smooth(-0.2, 0.3, t) * cut;
         ph[17] += (300 * Math.pow(40, k) * 1.5) / SR;
-        const sh2 = Math.sin(TAU * ph[17]) * 0.1 * k;
-        const wh = whineF.run(white(), 1500 + 9000 * k, 0.4).bp * 0.14 * k;
-        ph[19] += (24 + 50 * k) / SR; const sw8 = Math.sin(TAU * ph[19]) * 0.5 * k * k; dl += sw8; dr += sw8;
+        const sh2 = Math.sin(TAU * ph[17]) * 0.1 * k * cut;
+        const wh = whineF.run(white(), 1500 + 9000 * k, 0.4).bp * 0.14 * k * cut;
+        ph[19] += (24 + 50 * k) / SR; const sw8 = Math.sin(TAU * ph[19]) * 0.5 * k * k * cut; dl += sw8; dr += sw8;
         dl += sh + sh2 + wh; dr += sh + sh2 * 0.9 + wh; wet += (sh + wh) * 0.4;
       }
+      if (tq > -0.003 && tq < 1.4) {
+        const e = env(tq + 0.003, 0.004, 0.5);
+        ph[20] += (30 - 8 * Math.min(tq, 1)) / SR;
+        const sub = Math.sin(TAU * ph[20]) * e * 1.7 + subLP.run(white()) * 6 * env(tq + 0.003, 0.005, 0.5);
+        const rm = rumLP[0].run(white()) * 6 * env(tq - 0.03, 0.15, 0.7), rm2 = rumLP[1].run(white()) * 6 * env(tq - 0.03, 0.15, 0.7);
+        const cr = crackF[1].run(white(), 2200, 0.4).bp * env(tq + 0.003, 0.002, 0.2) * 1.5;
+        dl += sub + rm + cr; dr += sub + rm2 + cr; wet += cr * 0.4;
+      }
+      const gl8 = hitsAt(GLASS8, v, 0, 0.08);
+      const gv8 = glassF.run(gl8 * 6, 3400, 0.25).bp;
+      dl += gv8; dr += gv8 * 0.85;
       if (v > END_WHITE[0]) { ph[18] += 6200 / SR; const rg = Math.sin(TAU * ph[18]) * 0.05 * (1 - smooth(END_WHITE[1] + 0.5, T_SWITCH + 1.6, v)) * smooth(END_WHITE[0], END_WHITE[1], v); dl += rg; dr += rg; }
     }
     // ---- the white between pitches: a short airy swell
@@ -280,7 +311,7 @@ export function makeSoundtrack(outFile) {
     console.log(`audio: ${name} at ${at}s, gain ${g.toFixed(2)}`);
   };
   clip('scream.mp3', 0.08, 2.2, S.p10k.hit + 0.35, 0.55, S.p10k.hit + 0.3, S.p10k.hit + 2.0);
-  clip('gasp.mp3', 0.23, 0.42, S.p1m.rel + 1.3, 0.5, S.p1m.rel + 1.2, S.p1m.rel + 1.8);
+  clip('gasp.mp3', 0.23, 0.42, S.p1m.rel + 0.32, 0.5, S.p1m.rel + 0.3, S.p1m.rel + 0.8);
 
   // the video's track: [0, T_SWITCH) as made; from T_SWITCH on it fades over into the run's own lead-in to frame 0
   const M = Math.round(VIDEO_DURATION * SR), o0 = Math.round(-T0 * SR), sw = Math.round(T_SWITCH * SR), xf = Math.round(0.3 * SR);

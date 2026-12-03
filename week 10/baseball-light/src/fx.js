@@ -3,9 +3,9 @@
 //   shock wall, flying seats, the suite glass bursting, the fireball and the flash front, embers and smoke.
 import * as THREE from 'three';
 import { FXU } from './fxfield.js';
-import { STOPS, S, BALL, stopAt, ballS } from './timeline.js';
-import { blastR, tOfR, blast6R, tOfR6, fireR, fireC, fireK, flashR, flashWash, laneBurn, ballPos, s1BallPos, S1_LAND, MOUND } from './events.js';
-import { pitcherHand } from './people.js';
+import { STOPS, S, BALL, stopAt, ballS, laneF, tPass } from './timeline.js';
+import { blastR, tOfR, blast6R, tOfR6, K6, K8, fireR, fireC, fireK, flashR, flashWash, laneBurn, ballPos, s1BallPos, S1_LAND, MOUND } from './events.js';
+import { pitcherHand, trw } from './people.js';
 import { smooth, clamp, lerp } from './util.js';
 import { GLASS, SEATS, MOUND_Z, CAM, fenceR, standH, P } from './layout.js';
 
@@ -104,6 +104,57 @@ function makeRing(scene) {
   return { mesh, mat, set(a, b, R, w, amp) { mat.uniforms.uA.value.set(a[0], a[1]); mat.uniforms.uB.value.set(b[0], b[1]); mat.uniforms.uR.value = R; mat.uniforms.uW.value = w; mat.uniforms.uAmp.value = amp; mesh.visible = amp > 0.004; } };
 }
 
+// the speed streak: a flat ribbon along the lane from a tail point to the pitch (always turned toward the lens), thin at the tail and
+// bright at the head. Its length and brightness grow with every pitch, so even a still frame tells you which pitch is faster.
+function makeStreak(scene) {
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { uP0: { value: new THREE.Vector3() }, uP1: { value: new THREE.Vector3() }, uW0: { value: 0.01 }, uW1: { value: 0.1 }, uCol: { value: new THREE.Color(1, 1, 1) }, uAmp: { value: 0 } },
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      uniform vec3 uP0; uniform vec3 uP1; uniform float uW0; uniform float uW1; varying vec2 vQ;
+      void main() {
+        float y = position.y + 0.5;
+        vec3 c = mix(uP0, uP1, y);
+        vec3 ax = normalize(uP1 - uP0);
+        vec3 side = normalize(cross(ax, c - cameraPosition));
+        float wmin = length(c - cameraPosition) * 0.0035 * (0.3 + 0.7 * y);        // (never thinner than a few pixels)
+        vec3 w = c + side * position.x * max(mix(uW0, uW1, y), wmin);
+        vQ = vec2(position.x * 2.0, y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(w, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uCol; uniform float uAmp; varying vec2 vQ;
+      void main() {
+        float across = exp(-vQ.x * vQ.x * 4.0), core = exp(-vQ.x * vQ.x * 26.0);
+        float along = pow(clamp(vQ.y, 0.0, 1.0), 1.5);
+        vec3 c = uCol * across * 0.8 + vec3(1.0) * core * 1.1;
+        gl_FragColor = vec4(c * along * uAmp, 1.0);
+      }`,
+  });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  mesh.frustumCulled = false; mesh.renderOrder = 8; mesh.visible = false;
+  scene.add(mesh);
+  return {
+    mesh, mat,
+    set(p0, p1, w0, w1, col, amp) {
+      mat.uniforms.uP0.value.copy(p0); mat.uniforms.uP1.value.copy(p1); mat.uniforms.uW0.value = w0; mat.uniforms.uW1.value = w1;
+      mat.uniforms.uCol.value.setRGB(col[0], col[1], col[2]); mat.uniforms.uAmp.value = amp; mesh.visible = amp > 0.01;
+    },
+    hide() { mesh.visible = false; },
+  };
+}
+// per pitch: the streak's length behind the pitch (m), its brightness, its colour, the width at its head, the camera kick on the hit frame (degrees)
+const STREAK = [
+  { len: 1.0, amp: 0.7, col: [1.0, 0.95, 0.85], w: 0.09, kick: 0.5 },
+  { len: 3.5, amp: 1.5, col: [0.7, 0.85, 1.0], w: 0.12, kick: 1.5 },
+  { len: 5.0, amp: 2.2, col: [1.0, 0.65, 0.3], w: 0.15, kick: 2.0 },
+  { len: 7.5, amp: 3.0, col: [1.0, 0.8, 0.4], w: 0.18, kick: 2.6 },
+  { len: 10, amp: 3.8, col: [0.75, 0.5, 1.0], w: 0.21, kick: 3.2 },
+  { len: 13, amp: 4.6, col: [0.5, 0.7, 1.0], w: 0.24, kick: 3.8 },
+  { len: 16, amp: 5.5, col: [1.0, 0.75, 0.45], w: 0.28, kick: 4.4 },
+  { len: 0, amp: 0, col: [0.5, 0.7, 1.0], w: 0, kick: 5.0 },
+];
+
 export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0, stadium, you }) {
   // everything that gets drawn near the lens is capped by its distance from it (a glow, a flame or a puff right at the lens
   // would otherwise be half the frame: that was the white / orange haze)
@@ -125,6 +176,8 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
   }));
   tube.visible = false; scene.add(tube);
   const fireOrb = makeOrb(scene, 0), flashOrb = makeOrb(scene, 1);
+  const streak = makeStreak(scene);
+  const sP0 = new THREE.Vector3(), sP1 = new THREE.Vector3();
   const ringA = makeRing(scene), ringB = makeRing(scene);
   const bp = { x: 0, y: 0, z: 0 }, hp = { x: 0, y: 0, z: 0 }, hq = { x: 0, y: 0, z: 0 };
   const dirv = new THREE.Vector3(), Yv = new THREE.Vector3(0, 1, 0);
@@ -133,7 +186,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
   const LL = B.clone().sub(A).length();                      // the visible length of the path (about the lane)
   const at = (f, out) => { out.x = lerp(BALL.x0, BALL.x1, f); out.y = lerp(BALL.y0, BALL.y1, f); out.z = lerp(BALL.z0, BALL.z1, f); return out; };
 
-  const acc = { shake: 0, blind: 0, haze: 0, ab: 0, bloom: 0.32, kick: { p: 0, y: 0 } };
+  const acc = { shake: 0, blind: 0, haze: 0, ab: 0, bloom: 0.32, kick: { p: 0, y: 0, r: 0, f: 0 } };
   const nf = (x, y, z) => smooth(14, 48, Math.hypot(x - CAM.x, y - CAM.y, z - CAM.z));      // things right at the lens fade out (no brown fog on the camera)
 
   function glassTimes(i) {
@@ -151,7 +204,8 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
   // ---- the release: the throw looks violent from 1,000 mph up (arm a blur, a shock ring off his hand, dirt blown off the mound)
   function release(i, v, tr) {
     const st = STOPS[i];
-    if (tr > -0.14 && tr < 0.06) {                       // the arm: a fan of glows along where the hand has just been
+    const trk = trw(i, tr);                              // (the wind-up plays faster at each pitch: the whip is in wind-up time)
+    if (trk > -0.14 && trk < 0.06) {                     // the arm: a fan of glows along where the hand has just been
       for (let k = 0; k < 9; k++) { pitcherHand(i, v - k * 0.011, hq); const f = 1 - k / 9; glows.add(hq.x, hq.y, hq.z, 0.55 * f + 0.15, 1.7 * f, 1.7 * f, 1.9 * f); }
     }
     if (tr > -0.03 && tr < 1.7) {
@@ -184,19 +238,20 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
   function frame(v) {
     const i = stopAt(v), st = STOPS[i];
     const tr = v - st.rel, ta = v - st.hit;
-    acc.shake = 0; acc.blind = 0; acc.haze = 0; acc.ab = 0; acc.bloom = 0.32; acc.kick.p = 0; acc.kick.y = 0;
+    acc.shake = 0; acc.blind = 0; acc.haze = 0; acc.ab = 0; acc.bloom = 0.32; acc.kick.p = 0; acc.kick.y = 0; acc.kick.r = 0; acc.kick.f = 0;
     parts.begin(); smoke.begin(); fire.begin();
+    smoke.mat.uniforms.uLight.value.set(1, 1, 1);
     // reset the shared fields (each stop turns on only its own)
     FXU.uBlast.value.set(0, 0, 0, 10); FXU.uFire.value.w = 0; FXU.uFlash.value.w = 0; FXU.uFlashI.value = 0; FXU.uChar.value = 0; FXU.uFlashW.value = 0;
     FXU.uBlastCol.value.set(3.4, 1.3, 0.3); FXU.uCollapse.value.set(0, 0);
     stadium.ground.mat.uniforms.uLine.value = 0;
     for (let k = 0; k < stadium.towers.length; k++) if (stadium.towers[k].fall !== 0) stadium.fallTower(k, 0);
-    ball.visible = false; cone.visible = false; tube.visible = false; fireOrb.mesh.visible = false; flashOrb.mesh.visible = false;
+    ball.visible = false; cone.visible = false; tube.visible = false; fireOrb.mesh.visible = false; flashOrb.mesh.visible = false; streak.hide();
     ringA.set([0, 0], [0, 0], 0, 1, 0); ringB.set([0, 0], [0, 0], 0, 1, 0);
     let lampK = 1;
     const sw = you.out;     // the batter's bat points (contact, barrel...)
     ballMat.emissive.setRGB(0.13, 0.13, 0.13); ballMat.emissiveIntensity = 1; ball.scale.setScalar(1);
-    fire0.mat.uniforms.uGain.value = i === 3 ? 0.45 : 1;
+    fire0.mat.uniforms.uGain.value = i === 3 ? 0.3 : 1;
     if (i >= 1) release(i, v, tr);
 
     // ================= stop 1: 100 mph, a hit (real speed: 0.38 s from his hand to you) =================
@@ -248,7 +303,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         trail(s / 0.982, 18, 0.16 + 0.1 * s, 0.32, 0.95, 0.0, 17);
       }
       const t = v - st.hit;
-      if (t > -0.03) {
+      if (t > -1e-4) {
         const k = imp(v, st.hit, 1, 0.09);
         glows.add(sw.contact.x, sw.contact.y, sw.contact.z, 0.35 * k + 0.05, 5 * k, 4.6 * k, 4 * k);
         acc.blind = Math.max(acc.blind, 0.3 * Math.exp(-Math.max(t, 0) / 0.04) * smooth(-0.03, 0.0, t));
@@ -259,8 +314,8 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         const R = 30 * (1 - Math.exp(-Math.max(t, 0) / 0.5));
         ringA.set([0.0, 0.0], [0.0, 0.0], R, 1.6 + R * 0.07, 1.6 * Math.exp(-Math.max(t, 0) / 1.4));
         ringA.mat.uniforms.uCol.value.setRGB(1.3, 1.3, 1.4);
-        for (let c = 0; c < 22; c++) { const a = (-70 + 140 * (c + hash(c, 5)) / 22) * Math.PI / 180; const rr = R * 0.9; smoke.puff(Math.sin(a) * rr, 0.6 + 0.9 * Math.min(t, 1.5) + hash(c, 6), -Math.cos(a) * rr, 0.9 + R * 0.1, 0.16 * Math.exp(-Math.max(t, 0) / 1.2), 0.7, 0, c); }
-        for (let c = 0; c < 8; c++) smoke.puff(-1.5 + 3.4 * hash(c, 7), 0.5 + 0.7 * t + 0.6 * hash(c, 8), -2.5 + 1.0 * hash(c, 9) * 4 - 1.5, 0.7 + 0.8 * Math.min(t, 1.5), 0.22 * Math.exp(-Math.max(t - 0.2, 0) / 1.0), 0.75, 0, c + 30);
+        for (let c = 0; c < 22; c++) { const a = (-70 + 140 * (c + hash(c, 5)) / 22) * Math.PI / 180; const rr = R * 0.9; smoke.puff(Math.sin(a) * rr, 0.6 + 0.9 * Math.min(t, 1.5) + hash(c, 6), -Math.cos(a) * rr, 0.9 + R * 0.1, 0.16 * Math.exp(-Math.max(t, 0) / 1.2) * smooth(0, 0.14, t), 0.7, 0, c); }
+        for (let c = 0; c < 8; c++) smoke.puff(-1.5 + 3.4 * hash(c, 7), 0.5 + 0.7 * t + 0.6 * hash(c, 8), -2.5 + 1.0 * hash(c, 9) * 4 - 1.5, 0.7 + 0.8 * Math.min(t, 1.5), 0.22 * Math.exp(-Math.max(t - 0.2, 0) / 1.0) * smooth(0, 0.16, t), 0.75, 0, c + 30);
         // splinters of the barrel, thrown toward the lens
         for (let c = 0; c < 46; c++) {
           const sp = 2 + hash(c, 1) * 7, ang = hash(c, 2) * 6.28, up = hash(c, 3) * 4 - 1;
@@ -286,7 +341,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         }
         // glowing flakes shed along the lane, falling
         for (let c = 0; c < 36; c++) {
-          const d = hash(c, 1) * back, age = (back - d) / LL * (st.hit - st.rel);
+          const d = hash(c, 1) * back, age = v - tPass(st, Math.max(0, s / 0.982 - d / LL));
           if (age < 0) continue;
           const px = bp.x - lane.x * d + (hash(c, 2) - 0.5) * 0.5, py = bp.y - lane.y * d - 4.9 * age * age * 0.5 - age * 0.3, pz = bp.z - lane.z * d + (hash(c, 3) - 0.5) * 0.5;
           if (py > 0.04) parts.add(px, py, pz, 0.09, 0, 0, 0, 3, 5, 2.0, 0.5, Math.max(0, 1 - age * 0.9), c);
@@ -295,13 +350,13 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
       stadium.ground.mat.uniforms.uLine.value = laneBurn(v, st);
       // sparks and a thin smoke where the strip has been scorched
       for (let k = 0; k < 10; k++) {
-        const zk = -16.4 + k * 1.1, tk = st.rel + (zk + 17) / 17 * (pass - st.rel) + 0.05, age = v - tk;
+        const zk = -16.4 + k * 1.1, tk = tPass(st, (zk + 17) / 17) + 0.05, age = v - tk;
         if (age < 0) continue;
         smoke.puff((hash(k, 31) - 0.5) * 1.4, 0.6 + age * 0.55, zk, 0.5 + age * 0.22, 0.32 * Math.min(1, age * 1.5), 0.05, 0.4, hash(k, 32));
         if (age < 0.8) glows.add(0, 0.4, zk, 1.1, 1.3 * (1 - age / 0.8), 0.45 * (1 - age / 0.8), 0.1);
       }
       const t = v - pass;
-      if (t > -0.03) {
+      if (t > -1e-4) {
         const k = imp(v, pass, 1, 0.11);
         acc.blind = 0.5 * Math.exp(-Math.max(t, 0) / 0.07) * smooth(-0.03, 0.0, t);
         acc.shake = imp(v, pass, 1.6, 0.5) + 0.42 * smooth(0.2, 0.8, t) * (1 - smooth(1.8, 2.6, t));
@@ -337,7 +392,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
       // flames erupt along both edges of the lane behind the bolt: a corridor of fire running toward you (seen head-on, flames down
       // the middle would stack into one white column, so they stand to the sides)
       for (let k = 0; k < 16; k++) {
-        const zk = -17.0 + k * 1.06, tk = st.rel + (zk + 17) / 17 * (hit - st.rel) + 0.05, age = v - tk;
+        const zk = -17.0 + k * 1.06, tk = tPass(st, (zk + 17) / 17) + 0.05, age = v - tk;
         if (age < 0) continue;
         const gr = smooth(0, 0.4, age), nearK = 1 + 0.5 * (zk + 17) / 17;
         for (let c = 0; c < 2; c++) {
@@ -347,7 +402,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         smoke.puff((hash(k, 31) - 0.5) * 3.0, 1.4 + age * 0.9, zk, 0.55 + age * 0.2, 0.16 * Math.min(1, age * 2), 0.0, 0.1, hash(k, 32));
       }
       const t = v - hit;
-      if (t > -0.03) {
+      if (t > -1e-4) {
         const k = imp(v, hit, 1, 0.12);
         acc.blind = 0.35 * Math.exp(-Math.max(t, 0) / 0.09) * smooth(-0.03, 0.0, t);
         acc.shake = imp(v, hit, 1.5, 0.45) + 0.35 * smooth(0.1, 0.6, t) * (1 - smooth(1.6, 2.4, t));
@@ -371,9 +426,9 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
       const hit = st.hit, t = v - hit;
       // the plasma line, hand toward you, swelling into a column
       if (tr > 0 && t < 1.3) {
-        const grow = Math.min(1, tr / (hit - st.rel));
+        const grow = laneF(st, v);
         const L = LL * grow, mid = A.clone().addScaledVector(lane, L / 2);
-        const rad = 0.1 + 1.3 * smooth(0, 1, grow) * grow + (t > 0 ? 5 * (1 - Math.exp(-t / 0.18)) : 0);
+        const rad = (0.1 + 1.3 * smooth(0, 1, grow) * grow + (t > 0 ? 5 * (1 - Math.exp(-t / 0.18)) : 0)) * (t > -1e-4 && t < 0.008 ? 0.5 : 1);
         tube.visible = true; tube.position.copy(mid); tube.scale.set(rad, Math.max(L, 0.01), rad);
         tube.quaternion.setFromUnitVectors(Yv, lane);
         tube.material.uniforms.uAmp.value = (t < 0 ? 1.1 * (1 - 0.7 * smooth(0.85, 1, grow)) : 0.3 * Math.exp(-t / 0.25)); tube.material.uniforms.uCool.value = 0;
@@ -383,7 +438,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
           glows.add(0, 1.2, -9, 10 * (0.2 + grow), 2.0, 0.8, 0.3);
         }
       }
-      if (t > -0.02) {
+      if (t > -1e-4) {
         acc.blind = Math.min(1, 1.15 * Math.exp(-Math.max(t, 0) / 0.2)) * smooth(-0.02, 0.0, t);
         acc.shake = imp(v, hit, 2.2, 0.55) + 0.9 * smooth(0, 0.6, t) * (1 - smooth(1.4, 2.4, t)) + 0.25;
         acc.ab = imp(v, hit, 2.0, 0.5); acc.bloom = 0.32 + 0.35 * Math.exp(-t / 0.5);
@@ -434,9 +489,9 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
     if (i === 5) {
       const hit = st.hit, t = v - hit;
       if (tr > 0 && t < 1.3) {
-        const grow = Math.min(1, tr / (hit - st.rel));
+        const grow = laneF(st, v);
         const L = LL * grow, mid = A.clone().addScaledVector(lane, L / 2);
-        const rad = 0.2 + 1.7 * smooth(0, 1, grow) * grow + (t > 0 ? 6 * (1 - Math.exp(-t / 0.15)) : 0);
+        const rad = (0.2 + 1.7 * smooth(0, 1, grow) * grow + (t > 0 ? 6 * (1 - Math.exp(-t / 0.15)) : 0)) * (t > -1e-4 && t < 0.008 ? 0.5 : 1);
         tube.visible = true; tube.position.copy(mid); tube.scale.set(rad, Math.max(L, 0.01), rad);
         tube.quaternion.setFromUnitVectors(Yv, lane);
         tube.material.uniforms.uAmp.value = (t < 0 ? 1.2 * (1 - 0.7 * smooth(0.85, 1, grow)) : 0.3 * Math.exp(-t / 0.25)); tube.material.uniforms.uCool.value = 1;
@@ -446,7 +501,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
           glows.add(0, 1.2, -9, 12 * (0.2 + grow), 1.0, 1.2, 2.4);
         }
       }
-      if (t > -0.02) {
+      if (t > -1e-4) {
         acc.blind = Math.min(1, 1.1 * Math.exp(-Math.max(t, 0) / 0.16)) * smooth(-0.02, 0.0, t);
         acc.shake = imp(v, hit, 2.6, 0.6) + 1.0 * smooth(0, 0.5, t) * (1 - smooth(1.5, 2.4, t)) + 0.25;
         acc.ab = imp(v, hit, 2.2, 0.5); acc.bloom = 0.32 + 0.35 * Math.exp(-t / 0.5);
@@ -455,7 +510,7 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         FXU.uBlast.value.set(0, 0, R, 18);
         FXU.uBlastCol.value.set(3.4, 2.7, 1.9);
         FXU.uChar.value = smooth(0.3, 2.5, t);
-        FXU.uCollapse.value.set(t, 1);
+        FXU.uCollapse.value.set(t * K6, 1);
         ringA.set([0, 0], [0, 0], Math.min(R, 200), 4 + R * 0.05, 1.5 * Math.exp(-t / 1.4));
         ringA.mat.uniforms.uCol.value.setRGB(2.0, 1.7, 1.3);
         // the wall: pale dust and smoke, fire at its foot; bigger, whiter and faster than the last blast
@@ -494,77 +549,131 @@ export function makeFX(scene, { parts, smoke: smoke0, fire: fire0, glows: glows0
         }
         // two light towers come down toward the field
         for (const k of [1, 2]) {
-          const u = clamp((t - 0.35 - 0.12 * k) / 1.3);
+          const u = clamp((t - 0.2 - 0.1 * k) / 0.95);
           stadium.fallTower(k, 1.5 * Math.pow(u, 2.0));
         }
       }
     }
 
-    // ================= stop 7: 100,000,000 mph, a fireball: it leaves his hand and swells toward you =================
+    // ================= stop 7: 100,000,000 mph, a fireball: a spark at his hand rides the pitch and swells; the snap; it engulfs the stadium =================
     if (i === 6) {
-      const t = v - S.p100m.rel;
+      const t = v - st.rel, tq = v - st.hit;
       const R = fireR(v), fc = fireC(v, hp), cy = fc.y;
       if (R > 0) {
         fireOrb.mesh.visible = true;
         fireOrb.mat.uniforms.uC.value.set(0, cy, fc.z); fireOrb.mat.uniforms.uR.value = R; fireOrb.mat.uniforms.uT.value = v; fireOrb.mat.uniforms.uK.value = fireK(v);
         const inside = smooth(2.4, 4.2, R);
-        fireOrb.mat.uniforms.uA.value = 0.95 - 0.82 * inside + 0.3 * smooth(30, 60, R) * (1 - smooth(120, 200, R));
+        fireOrb.mat.uniforms.uA.value = 0.95 - 0.82 * inside + 0.12 * smooth(30, 60, R) * (1 - smooth(60, 120, R));
         FXU.uFire.value.set(0, cy, fc.z, R);
-        FXU.uChar.value = smooth(4.6, 8.5, t);
+        FXU.uChar.value = smooth(0.9, 2.1, tq);
         glows.add(0, cy, fc.z, R * 0.5 + 1.5, 2.4, 0.9, 0.2);
-        acc.haze = 0.16 * smooth(4, 40, R) * (1 - 0.35 * smooth(4, 8, t));
+        acc.haze = 0.16 * smooth(4, 40, R) * (1 - 0.35 * smooth(0.4, 1.2, tq));
         acc.blind = 0.35 * smooth(3.5, 6, R) * (1 - smooth(6, 26, R));
         // dark billows of smoke in the fireball's hot air, lit from inside, so it has depth and structure
-        if (t > 3.2) for (let c = 0; c < 34; c++) {
+        if (tq > 0.25) for (let c = 0; c < 34; c++) {
           const age = (v * 0.12 + hash(c, 301)) % 1;
-          smoke.puff(-26 + 52 * hash(c, 302) + 4 * Math.sin(v + c), 2 + 26 * hash(c, 303) + age * 5, -14 - 80 * hash(c, 304), 8 + 9 * hash(c, 305), 0.3 * smooth(3.2, 4.6, t), 0.04, 0.35 * fireK(v), c + 400);
+          smoke.puff(-26 + 52 * hash(c, 302) + 4 * Math.sin(v + c), 2 + 26 * hash(c, 303) + age * 5, -14 - 80 * hash(c, 304), 8 + 9 * hash(c, 305), 0.3 * smooth(0.25, 0.7, tq), 0.04, 0.35 * fireK(v), c + 400);
         }
-        acc.shake = 0.3 + 0.8 * smooth(1.5, 3.4, t) * (1 - 0.5 * smooth(5, 8, t));
-        acc.bloom = 0.32 + 0.1 * smooth(0, 1.5, t);
+        acc.shake = 0.3 + 0.8 * smooth(-0.1, 0.8, tq) * (1 - 0.5 * smooth(1.1, 2.1, tq));
+        acc.bloom = 0.32 + 0.1 * smooth(0, 0.5, t);
         // the ring of fire running ahead of it along the ground, the shock
-        ringB.set([0, fc.z], [0, fc.z], R * 1.12, 2 + R * 0.06, 0.7 * (1 - smooth(3.2, 5.4, t)) * smooth(0.3, 1.0, t));
+        ringB.set([0, fc.z], [0, fc.z], R * 1.12, 2 + R * 0.06, 0.7 * (1 - smooth(0.7, 1.6, tq)) * smooth(0.1, 0.4, t));
         ringB.mat.uniforms.uCol.value.setRGB(1.6, 0.7, 0.2);
         // flames and sparks along the lane where it has been
-        if (t < 3.6) for (let k = 0; k < 8; k++) { const zk = lerp(MOUND_Z, fc.z, (k + 1) / 9); fire.add((hash(k, 505) - 0.5) * 1.6, 0, zk, 1.0, 1.4 + hash(k, 506), 0.6 * smooth(0.4, 1.0, t), k + 510); }
+        if (tq < 0.9) for (let k = 0; k < 8; k++) { const zk = lerp(MOUND_Z, fc.z, (k + 1) / 9); fire.add((hash(k, 505) - 0.5) * 1.6, 0, zk, 1.0, 1.4 + hash(k, 506), 0.6 * smooth(0.1, 0.4, t), k + 510); }
       }
-      if (t > 3.1) for (let c = 0; c < 44; c++) {
+      if (tq > 0.2) for (let c = 0; c < 44; c++) {
         const sj = SEATS[Math.floor(hash(c, 401) * SEATS.length)];
-        const age = t - (3.5 + sj.r / 90 * 1.0 + hash(c, 402) * 0.7);
+        const age = tq - (0.3 + sj.r / 90 * 0.45 + hash(c, 402) * 0.35);
         if (age < 0) continue;
         fire.add(sj.x, sj.y, sj.z, 3 + 4 * hash(c, 403), 5 + 8 * hash(c, 404), Math.min(1, age * 1.5) * (0.35 + 0.65 * fireK(v)), c + 410);
       }
-      lampK = 1 - 0.7 * smooth(3.0, 5.0, t);
+      lampK = 1 - 0.7 * smooth(0.3, 1.2, tq);
     }
 
-    // ================= stop 8: 99% of light, a white-blue front leaves the mound and eats the field toward you =================
+    // ================= stop 8: 99% of light: a white-blue dome grows at the mound (slow lead-in), the snap sweeps the whole picture, the stadium breaks =================
     if (i === 7) {
-      const t = v - st.rel, R = flashR(v), u = clamp(t / st.A);
-      const wash = flashWash(v);
-      // a point of blue-white light at his hand, then the front
-      if (t > -0.05 && R < 6) glows.add(MOUND[0], MOUND[1], MOUND[2], 0.5 + 1.5 * smooth(0, 1.5, t), 2.5, 3, 6 + 2 * smooth(0, 2, t));
-      if (R > 0) {
-        flashOrb.mesh.visible = R > 0.9;
-        flashOrb.mat.uniforms.uC.value.set(0, MOUND[1], MOUND_Z); flashOrb.mat.uniforms.uR.value = R; flashOrb.mat.uniforms.uT.value = v; flashOrb.mat.uniforms.uK.value = 1;
-        flashOrb.mat.uniforms.uA.value = 0.7 - 0.45 * smooth(10, 20, R);
-        FXU.uFlash.value.set(0, MOUND[1], MOUND_Z, R); FXU.uFlashI.value = 0.3 + 0.4 * smooth(0, 4, t);
-        FXU.uFlashW.value = wash;
-        acc.shake = 0.1 + 0.5 * smooth(2.0, 5.5, t);
-        acc.bloom = 0.1 + 0.1 * smooth(0.5, 1, u);
-        ringB.set([0, MOUND_Z], [0, MOUND_Z], R * 1.0, 1.4 + R * 0.06, 0.9 * smooth(0.6, 1.8, t));
-        ringB.mat.uniforms.uCol.value.setRGB(2.4, 2.8, 4.2);
-        // the front's glare lights the near air: soft blue-white blooms along the ground in front of it
+      const t = v - st.rel, tq = v - st.hit, R = flashR(v);
+      FXU.uFlashW.value = flashWash(v);                                    // 0 in the lead-in; across the two snap frames it sweeps far to near
+      if (tq < -1e-4) {
+        // a point of blue-white light at his hand, then a hard-edged dome that eats him
+        glows.add(MOUND[0], MOUND[1], MOUND[2], 0.5 + 1.5 * smooth(0, 1.2, t), 2.5, 3, 6 + 2 * smooth(0, 1.5, t));
+        if (R > 0) {
+          flashOrb.mesh.visible = R > 0.9;
+          flashOrb.mat.uniforms.uC.value.set(0, MOUND[1], MOUND_Z); flashOrb.mat.uniforms.uR.value = R; flashOrb.mat.uniforms.uT.value = v; flashOrb.mat.uniforms.uK.value = 1;
+          flashOrb.mat.uniforms.uA.value = 0.7 * (1 - smooth(3, 6, R));
+          FXU.uFlash.value.set(0, MOUND[1], MOUND_Z, R); FXU.uFlashI.value = 0.3 + 0.25 * smooth(0, 1.2, t);
+        }
+        acc.shake = 0.1 + 0.3 * smooth(0.5, 1.5, t);
+        acc.bloom = 0.1 + 0.08 * smooth(0, 1.5, t);
+      } else {
+        // after the snap: everything is inside the white-blue light, and the stadium breaks (the same collapse as pitch 6, 2.6x faster)
+        const te = tq * K8;
+        FXU.uCollapse.value.set(te, 1);
+        smoke.mat.uniforms.uLight.value.set(0.9, 1.15, 1.7);
+        acc.shake = 0.35 + 0.8 * Math.exp(-tq / 0.45);
+        acc.bloom = 0.12;
+        acc.blind = 0.4 * Math.exp(-tq / 0.05);
+        acc.ab = 1.0 * Math.exp(-tq / 0.2);
+        // chunks of concrete and seats thrown out as the stands slump
+        for (let c = 0; c < 320; c++) {
+          const sj = SEATS[Math.floor(hash(c, 191) * SEATS.length)];
+          const age = tq - (tOfR6(sj.r - 2) / K8 + hash(c, 192) * 0.05);
+          if (age < 0 || age > 1.2) continue;
+          const ox = Math.sin(sj.th), oz = -Math.cos(sj.th), sp = (4 + 10 * hash(c, 193)) * 1.5;
+          const px = sj.x + ox * sp * age * 0.6 + (hash(c, 194) - 0.5) * 6 * age, py = sj.y + 1 + (8 + 16 * hash(c, 195)) * age - 7 * age * age, pz = sj.z + oz * sp * age * 0.6 + (hash(c, 196) - 0.5) * 6 * age;
+          const col = hash(c, 197) < 0.5 ? [0.5, 0.8, 2.0] : [1.2, 1.5, 2.2];
+          parts.add(px, py, pz, 1.1 + 2.6 * hash(c, 198), 0, 0, 0, 4, col[0], col[1], col[2], 1 - age / 1.3, hash(c, 199));
+        }
+        // dust columns where the stands have come down
+        for (let c = 0; c < 50; c++) {
+          const sj = SEATS[Math.floor(hash(c, 201) * SEATS.length)];
+          const age = tq - tOfR6(sj.r - 2) / K8;
+          if (age < 0) continue;
+          smoke.puff(sj.x, sj.y + 3 + age * 9, sj.z, 5 + age * 4 + 3 * hash(c, 202), 0.2 * Math.min(1, age * 3) * (1 - 0.5 * smooth(0.5, 1.0, age)), 0.45, 0.0, c + 220);
+        }
+        // every light tower comes down toward the field
+        for (let k = 0; k < stadium.towers.length; k++) {
+          const u = clamp((tq * 1.8 - 0.05 - 0.08 * k) / 0.9);
+          stadium.fallTower(k, 1.5 * u * u);
+        }
       }
-      lampK = 1 + 1.5 * smooth(0, 3, t);
+      // the ring of light running out across the field and into the stands
+      ringB.set([0, MOUND_Z], [0, MOUND_Z], R, 1.4 + R * 0.06, 0.9 * smooth(0.3, 1.0, t) * (1 - smooth(0.1, 0.8, tq)));
+      ringB.mat.uniforms.uCol.value.setRGB(2.4, 2.8, 4.2);
+      lampK = 1 + 0.25 * smooth(0, 1.5, t) - 0.5 * smooth(0, 0.3, tq);
     }
 
     // embers in the air from the first fire on
-    const emb = i === 2 ? smooth(S.p10k.hit, S.p10k.hit + 1, v) * 0.5 : i === 3 ? smooth(S.p100k.rel + 1.2, S.p100k.hit + 0.5, v) * 0.7 : i === 4 ? smooth(S.p1m.hit, S.p1m.hit + 1, v) : i === 5 ? smooth(S.p10m.hit, S.p10m.hit + 0.6, v) : i === 6 ? smooth(S.p100m.rel + 0.5, S.p100m.rel + 1.5, v) : 0;
+    const emb = i === 2 ? smooth(S.p10k.hit, S.p10k.hit + 1, v) * 0.5 : i === 3 ? smooth(S.p100k.tl - 0.3, S.p100k.hit + 0.4, v) * 0.7 : i === 4 ? smooth(S.p1m.hit, S.p1m.hit + 1, v) : i === 5 ? smooth(S.p10m.hit, S.p10m.hit + 0.6, v) : i === 6 ? smooth(S.p100m.rel + 0.3, S.p100m.rel + 0.9, v) : 0;
     if (emb > 0.02) {
       for (let c = 0; c < (i === 2 ? 220 : 110); c++) {
         if (hash(c, 200) > emb) continue;
         const age = (v * 0.35 + hash(c, 201) * 7) % 3.5;
         const x = (hash(c, 202) - 0.5) * 14 + 0.5, y = 1 + 7 * hash(c, 203) + age * 1.2, z = 1.0 - 6 - 30 * hash(c, 204);
         parts.add(x + Math.sin(age * 2 + c) * 0.6, y, z, 0.05 + 0.1 * hash(c, 205), 0, 0, 0, 3, 3.2, 1.3, 0.3, 0.9 * (1 - age / 3.5));
+      }
+    }
+
+    if (i >= 1 && i <= 5 && v - st.hit > -1e-4 && v - st.hit < 0.008) acc.blind *= (i >= 4 ? 0.25 : 0.45);      // (the hit frame: streak + kick; the white builds on the next frames)
+    // ---- the speed streak: a ribbon behind the pitch, longer and brighter every pitch; across the snap it is one long line to the plate
+    {
+      const sk = STREAK[i];
+      if (sk.len > 0 && v > st.rel + 1e-4 && v < st.hit + 0.07) {
+        const f1 = laneF(st, v), fprev = laneF(st, v - 1 / 60);
+        const f0 = Math.max(0, Math.min(f1 - sk.len / LL, fprev));
+        const fade = v < st.hit ? 1 : Math.exp(-(v - st.hit) / 0.03);
+        at(f1 * 0.982, sP1); at(f0 * 0.982, sP0);
+        streak.set(sP0, sP1, 0.012, sk.w * (1 + 0.5 * f1), sk.col, sk.amp * 1.8 * fade * (1 + 0.4 * smooth(0.3, 1, f1)));
+      }
+    }
+    // ---- the hard kick on the hit frame: pitch, yaw, roll and a zoom punch, biggest on the hit frame itself and gone in ~8 frames
+    {
+      const t = v - st.hit, m = STREAK[i].kick;
+      if (t > -1e-4 && t < 0.6) {
+        const e = Math.exp(-t / 0.075);
+        acc.kick.p = m * e * Math.cos(t * 42); acc.kick.y = 0.6 * m * e * Math.cos(t * 35 + 1.0); acc.kick.r = 0.9 * m * e * Math.cos(t * 38 + 2.0);
+        acc.kick.f = (0.02 + 0.012 * i) * Math.exp(-t / 0.06);
       }
     }
 

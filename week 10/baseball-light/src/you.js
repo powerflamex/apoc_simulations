@@ -35,16 +35,18 @@ function swingPose(u, grip, dir) {
   for (let j = 0; j < 3; j++) { _g.setComponent(j, cr(a[1][j], b[1][j], c[1][j], d[1][j], t)); _d.setComponent(j, cr(a[2][j], b[2][j], c[2][j], d[2][j], t)); }
   grip.copy(_g); dir.copy(_d).normalize();
 }
-// stop 1 is real speed: a quick swing (0.28 s from the load to contact at u = 0.82). Every later pitch is slowed down, so the swing
-// is slow too: it starts 0.15 s after the release and reaches contact (u = 0.82) exactly when the pitch reaches you.
+// stop 1 is real speed: a quick swing (0.28 s from the load to contact at u = 0.82). Every later pitch has a slow lead-in, so the swing
+// is slow too: it starts just after the release, is at u = 0.72 when the lead-in ends, and the snap whips the bat through contact
+// (u = 0.82) in the last 1-2 frames, exactly when the pitch reaches you.
 const SWING_REAL = 2.9;
-export function swingTimes(i) {
+export function swingU(i, v) {
   const st = STOPS[i];
-  if (i === 0) return { start: st.hit - 0.82 / SWING_REAL, rate: SWING_REAL };
-  const start = st.rel + 0.15;
-  return { start, rate: 0.82 / (st.hit - start) };
+  if (i === 0) return (v - (st.hit - 0.82 / SWING_REAL)) * SWING_REAL;
+  const start = st.rel + 0.12, ls = Math.max(st.tl - start, 0.15);
+  if (v <= st.tl) return 0.72 * (v - start) / ls;
+  if (v <= st.hit) return 0.72 + 0.10 * (v - st.tl) / (st.hit - st.tl);
+  return 0.82 + (v - st.hit) * (0.72 / ls);
 }
-export function swingU(i, v) { const { start, rate } = swingTimes(i); return (v - start) * rate; }
 
 // two-bone IK: the middle joint for a limb from s to h with the given bone lengths, bending toward pole
 const _a = V(), _b = V(), _c = V();
@@ -144,21 +146,22 @@ export function makeYou(scene) {
       s.u = uraw; s.bd = smooth(td, td + 0.35, v);
       s.dive = smooth(td, td + 0.5, v);
     } else if (i === 4) {
-      const tb = hit - 0.95;                                          // turns his shoulder, arms over his face
+      const tb = rel + 0.05;                                          // turns his shoulder, arms over his face
       s.u = uraw; s.bd = smooth(tb, tb + 0.35, v);
       s.brace = smooth(tb, tb + 0.55, v);
       s.back = smooth(hit, hit + 0.5, v);                             // the wall knocks him back a step
     } else if (i === 5) {
-      const tb = hit - 0.7;
+      const tb = rel;
       s.u = uraw; s.bd = smooth(tb, tb + 0.35, v);
       s.brace = smooth(tb, tb + 0.5, v);
       s.lift = smooth(hit, hit + 0.6, v);                             // lifted off his feet and flung back toward the lens, into the white
       s.vis = v < hit + 0.75;
     } else if (i === 6) {
-      s.cower = smooth(rel + 0.2, rel + 0.85, v); s.bd = smooth(rel + 0.2, rel + 0.55, v);
-      s.vis = v < rel + 3.05;                                         // the fireball reaches him
+      s.cower = smooth(rel, rel + 0.4, v); s.bd = smooth(rel, rel + 0.28, v);
+      s.vis = v < hit + 0.3;                                          // the fireball reaches him
     } else {
       s.shield = smooth(rel + 0.15, rel + 0.7, v); s.hang = s.shield;
+      s.back = smooth(hit, hit + 0.4, v);                             // the front knocks him back toward the lens
     }
     return s;
   }

@@ -968,6 +968,108 @@ Would you stay and watch, or run? 👇
 
 Cover: `week 5/moon-explodes/out/moon-explodes_v4_cover.png` (`node render.mjs --cover 33`: the meteor rain pouring down over the lit skyline and the glowing rubble band, a tower burning on the right, the crowd close to you with arms up; "WHAT IF THE / Moon / exploded?" at the top)
 
+---
+
+## Next Short. What if a metal rod as tall as a skyscraper fell on your city? — `week 5/metal-rod/out/metal-rod_v4_1080x1920_60fps_tiktok.mp4`
+
+48.7 s (reworked Nov 5: a much bigger rod that comes down close in front of the towers, the near crowd really runs, a
+counter that never stalls, a still camera). A packed avenue
+in daylight (a generic city, big LED screens on the corners, no real brands); you stand on the scramble crossing in
+the crowd and never leave it. Frame 0: the title, the counter racing (IMPACT IN · TIME-LAPSE, 8m 00s, 490 MPH climbing),
+a thick metal spear already hanging over the far end of the avenue, tip down, about 430 px long, people right by you
+with their phones up, the owner's scream in the first second. A time-lapse jump every 3 s (a hit in the sound, the
+camera jolts, the rod about 17% bigger each time, its top leaving the frame by ~0:09). 0:06 every phone flashes the
+same alert (the alert tone from every pocket) and the big screens switch to EMERGENCY ALERT; 0:12 traffic jams up the
+avenue with horns and hazard lights, you look down to the street and stay there, and the people round you turn and
+sprint past you on both sides, most of the street behind them; from here the camera holds still and the tip drives down
+the frame toward the street; 0:18 (25 s left, 100 km up: it enters the air) the tip starts to glow; 0:24 the air
+round it catches fire and a second wave of people breaks for it, gets as far as the middle of the frame and gives
+up; 0:27 the label changes to REAL TIME (the counter really is seconds from here), tenths from 10 s down; 0:30 the fire lights the whole
+street, everyone's shadow swings toward it ("You never hear it coming": it is 12x faster than sound); 0:36 the molten
+rod runs off the top of the screen, a quarter of the frame wide, and everyone left drops to the ground, arms over their
+heads; 0:39 the last 1.2 s stretch over 3 s (SLOW MOTION), "You have 1 second left." at 0:39.9 as the counter reads
+0m 01.0s; 0:42 it hits the avenue: a silent flash (the counter fades out under it), then a fireball dome rising over the towers; 0:44-0:47 the blast wall (torn-up
+ground and dust, the buildings nearest the hit crumpling, every window it passes bursting, cars and then people flung
+at you) races down the avenue and reaches you: white, loop (the white clears onto frame 0).
+Numbers (`src/timeline.js`): a solid tungsten rod (19,300 kg/m^3), 300 m long (1,000 ft, as tall as a skyscraper),
+25 m wide: 2.84 million tonnes (3.1 million US tons: "3 million tons"); dropped from rest 1,000 km up (620 miles,
+twice the height of the space station); the fall integrated from G M_earth: 8 min 29 s, entering the air (100 km)
+25 s before impact at 3.9 km/s and hitting at 4.12 km/s = 9,200 mph = Mach 12 (air drag left out: at that speed and
+mass it loses under 0.1% of its speed, 0.9 m/s^2 against gravity's 9.8); energy 1/2 m v^2 = 2.4e16 J = 5.8 million
+tons of TNT = 384 Hiroshima bombs ("380"); the air at its nose: the ideal-gas stagnation temperature at Mach 12 is
+8,600 K, real (dissociating) air nearer 6,000-7,000 K, so "over 10,000 °F"; its own sound can't reach you first (12x
+faster than sound; the shock of its entry at 100 km would take 5 minutes to come down), so the 0:30 beat is the
+silence, not a boom, and the hit is a silent flash followed by the ground shock and then the air blast with the wall.
+Picture vs numbers: every number on screen comes from the real 300 m rod's fall. The rod you see is NOT to scale: it is
+drawn 1.75x bigger than real, same shape (525 m long, 44 m wide), so it just fits between the building fronts and no
+building ever crosses in front of it, on a made-up path that brings it nearer by the same factor every 3 s (`ROD_DRAW`,
+`P0`, `tipAt`). The real rod would be a dot 1,000 km up at 8 minutes out. It is drawn coming down about 160 m from you; the
+fireball and blast wall start 500 m away, and the white flash of the hit hides that jump. The labels are true to the
+counter: faster than real time until 0:27, exact real time to 0:39, slower after.
+
+**YouTube title (95 chars)**
+What if a metal rod as tall as a skyscraper fell on your city? You never hear it coming #whatif
+
+**YouTube description**
+A solid tungsten rod 1,000 ft long and 80 ft wide (3 million tons), dropped from space 620 miles up, onto a city avenue. A time-lapse of its last 8 minutes, from the crowd on the crossing.
+
+8 minutes out: it's already doing 490 mph, and nothing can stop it.
+25 seconds out: it hits the air at 8,700 mph. The tip starts to glow, then the air around it catches fire.
+It's 12 times faster than its own sound: you never hear it coming.
+It hits at 9,200 mph with the energy of 5.8 million tons of TNT: 380 Hiroshima bombs.
+Then the blast wall comes down the street.
+
+Where would you run with 3 seconds left? 👇
+
+#whatif #space #tungsten #physics #shorts
+
+Cover: `week 5/metal-rod/out/metal-rod_v4_cover.png` (`node render.mjs --cover 38.5`: the molten rod huge in front of the towers, its white-hot point coming down the avenue, the EMERGENCY ALERT board beside it, people down on the street below; "WHAT IF A SKYSCRAPER-SIZED / metal rod / fell on your city?")
+
+## Next Short. What if you jumped off the space station? — `week 5/iss-jump/out/iss-jump_v4_1080x1920_60fps_tiktok.mp4`
+
+48.5 s (built Nov 4, reworked Nov 5 after the owner's note that the opening and the time-lapse were hard to follow). Frame 0: you
+stand on the end of the station's robot arm like a diving board, right under the Cupola, the Earth filling the bottom
+of the frame; two of the crew are at the window above you, banging on the glass; the title, HEIGHT 420 km with 17,138
+MPH under it, and OXYGEN LEFT 7:59:59 ticking; the owner's scream in the first second. 0:02 you crouch and swing your
+arms back, 0:03 you leap off the end, and the camera stays with the station so you see the board left behind. The
+twist: "YOU DON'T FALL". You sail on in a dead straight line with no arc, arms and legs going, the Earth no closer,
+because you're flying 17,140 mph just like the station; the station slides away. 0:08 TIME-LAPSE, one locked shot
+over your shoulder: the whole station shrinks to a dot straight ahead, night falls with the city lights below, and
+the Sun comes up over the horizon in front of you. 0:12 a second locked shot from the front, you alone above the Earth, the
+alarm going, the counter racing to 0:00:00 at 0:14 ("YOUR AIR IS GONE", a close shot of the gold visor; the heartbeat
+and the alarm stop). 0:17 the body goes limp and the second counter becomes SINCE YOU JUMPED (8 hours, 2 days...). 0:20 "THE AIR DRAGS YOU
+DOWN": the long drop, the counter finally falling (400 km after 167 days, 300 km after 1 year 90 days...) with the
+Earth growing under you until 120 km at 1 YEAR, 166 DAYS. 0:28 "THE AIR STARTS TO GLOW": a pink sheath, then a
+streaming plasma trail; 0:35 "THE SUIT COMES APART": close on the suit glowing orange, the visor cracking, the arms,
+legs and backpack torn off and flung back into the trail, over a sunset rim. 0:42 one 1.5-s cutaway: two people on a
+dark hill at dusk look up at the shooting star ("SOMEONE MAKES A WISH"). 0:43.5 back to the fireball over the dusk
+Earth ("That shooting star was you"), 0:46.6 it bursts into white, loop (the white clears onto frame 0).
+Physics (`src/timeline.js`, from a full orbit simulation with Vallado's exponential atmosphere at moderate solar
+activity): 420 km up you do 7,661 m/s (17,138 mph), one orbit every 92.8 min; a 207 kg person-plus-suit tumbling
+with 0.8 m² facing the air (Cd 2.2) takes 531 days (1 year 166 days) to come down to 120 km (at solar maximum about
+half that, at solar minimum twice); the last 120 km take half an hour; at 100 km you are doing 17,500 mph; the suit
+breaks up around 70-80 km. A real EVA suit carries about 8 hours of oxygen. (Reality check: SuitSat-1, an empty
+Orlan suit thrown off the station in Feb 2006 from a lower orbit, came down after 7 months.) The clocks on screen are
+the true ones. Two drawn liberties in the time-lapses: the picture shows 3 sunrises in the 8 hours (really 5) and the
+ground slides slowly, so each can be seen; and the station's drift is steered to straight ahead of you (its distance
+is the real one, about 20 km after 8 hours).
+
+**YouTube title (96 chars, emoji counted as 2)**
+What if you jumped off the space station? You don’t fall. You burn up 1.5 years later 🚀 #whatif
+
+**YouTube description**
+You push off the space station, 420 km up. And nothing happens: you're still doing 17,140 mph, exactly like the station, so you just float beside it.
+A new sunrise every 93 minutes. Your suit has 8 hours of oxygen. Nobody is coming to get you.
+Then the wisp of air up there starts dragging you down. From 420 km it takes 1 year and 166 days to reach the top of the atmosphere (worked out for a real person in a real suit; an empty suit tossed off the station in 2006 took 7 months from a lower orbit).
+100 km up, at 17,500 mph, the air around you starts to glow. Around 80 km the suit comes apart at over 2,000°C. Nothing of you reaches the ground.
+Somebody down there sees a shooting star and makes a wish.
+
+Would you jump? 👇
+
+#whatif #space #physics #science #shorts
+
+Cover: `week 5/iss-jump/out/iss-jump_v4_cover.png` (`node render.mjs --cover 33.5`: the whole suit tumbling head-down in the first fire, 95 km up, the air glowing orange round it and the white-hot plasma trail streaming off behind, the Earth's pale haze below; "WHAT IF YOU / jumped / off the space station?" over it)
+
 ## Next Short. What if a tornado was 10 miles wide? — `week 5/giant-tornado/out/giant-tornado_v4_1080x1920_60fps_tiktok.mp4`
 
 48.1 s (reworked Nov 5 after the owner checked the first cut: a real tornado shape, a lit street, the crowd running past
@@ -1026,108 +1128,6 @@ Where would you hide? 👇
 #whatif #tornado #weather #storm #shorts
 
 Cover: `week 5/giant-tornado/out/giant-tornado_v4_cover.png` (`node render.mjs --cover 10.4`: the funnel with both edges showing against the green sky, dust boiling at its foot, the crowd close to you with arms up; "WHAT IF A / tornado / was 10 miles wide?")
-
----
-
-## Next Short. What if you jumped off the space station? — `week 5/iss-jump/out/iss-jump_v4_1080x1920_60fps_tiktok.mp4`
-
-48.5 s (built Nov 4, reworked Nov 5 after the owner's note that the opening and the time-lapse were hard to follow). Frame 0: you
-stand on the end of the station's robot arm like a diving board, right under the Cupola, the Earth filling the bottom
-of the frame; two of the crew are at the window above you, banging on the glass; the title, HEIGHT 420 km with 17,138
-MPH under it, and OXYGEN LEFT 7:59:59 ticking; the owner's scream in the first second. 0:02 you crouch and swing your
-arms back, 0:03 you leap off the end, and the camera stays with the station so you see the board left behind. The
-twist: "YOU DON'T FALL". You sail on in a dead straight line with no arc, arms and legs going, the Earth no closer,
-because you're flying 17,140 mph just like the station; the station slides away. 0:08 TIME-LAPSE, one locked shot
-over your shoulder: the whole station shrinks to a dot straight ahead, night falls with the city lights below, and
-the Sun comes up over the horizon in front of you. 0:12 a second locked shot from the front, you alone above the Earth, the
-alarm going, the counter racing to 0:00:00 at 0:14 ("YOUR AIR IS GONE", a close shot of the gold visor; the heartbeat
-and the alarm stop). 0:17 the body goes limp and the second counter becomes SINCE YOU JUMPED (8 hours, 2 days...). 0:20 "THE AIR DRAGS YOU
-DOWN": the long drop, the counter finally falling (400 km after 167 days, 300 km after 1 year 90 days...) with the
-Earth growing under you until 120 km at 1 YEAR, 166 DAYS. 0:28 "THE AIR STARTS TO GLOW": a pink sheath, then a
-streaming plasma trail; 0:35 "THE SUIT COMES APART": close on the suit glowing orange, the visor cracking, the arms,
-legs and backpack torn off and flung back into the trail, over a sunset rim. 0:42 one 1.5-s cutaway: two people on a
-dark hill at dusk look up at the shooting star ("SOMEONE MAKES A WISH"). 0:43.5 back to the fireball over the dusk
-Earth ("That shooting star was you"), 0:46.6 it bursts into white, loop (the white clears onto frame 0).
-Physics (`src/timeline.js`, from a full orbit simulation with Vallado's exponential atmosphere at moderate solar
-activity): 420 km up you do 7,661 m/s (17,138 mph), one orbit every 92.8 min; a 207 kg person-plus-suit tumbling
-with 0.8 m² facing the air (Cd 2.2) takes 531 days (1 year 166 days) to come down to 120 km (at solar maximum about
-half that, at solar minimum twice); the last 120 km take half an hour; at 100 km you are doing 17,500 mph; the suit
-breaks up around 70-80 km. A real EVA suit carries about 8 hours of oxygen. (Reality check: SuitSat-1, an empty
-Orlan suit thrown off the station in Feb 2006 from a lower orbit, came down after 7 months.) The clocks on screen are
-the true ones. Two drawn liberties in the time-lapses: the picture shows 3 sunrises in the 8 hours (really 5) and the
-ground slides slowly, so each can be seen; and the station's drift is steered to straight ahead of you (its distance
-is the real one, about 20 km after 8 hours).
-
-**YouTube title (96 chars, emoji counted as 2)**
-What if you jumped off the space station? You don’t fall. You burn up 1.5 years later 🚀 #whatif
-
-**YouTube description**
-You push off the space station, 420 km up. And nothing happens: you're still doing 17,140 mph, exactly like the station, so you just float beside it.
-A new sunrise every 93 minutes. Your suit has 8 hours of oxygen. Nobody is coming to get you.
-Then the wisp of air up there starts dragging you down. From 420 km it takes 1 year and 166 days to reach the top of the atmosphere (worked out for a real person in a real suit; an empty suit tossed off the station in 2006 took 7 months from a lower orbit).
-100 km up, at 17,500 mph, the air around you starts to glow. Around 80 km the suit comes apart at over 2,000°C. Nothing of you reaches the ground.
-Somebody down there sees a shooting star and makes a wish.
-
-Would you jump? 👇
-
-#whatif #space #physics #science #shorts
-
-Cover: `week 5/iss-jump/out/iss-jump_v4_cover.png` (`node render.mjs --cover 33.5`: the whole suit tumbling head-down in the first fire, 95 km up, the air glowing orange round it and the white-hot plasma trail streaming off behind, the Earth's pale haze below; "WHAT IF YOU / jumped / off the space station?" over it)
-
-## Next Short. What if a metal rod as tall as a skyscraper fell on your city? — `week 5/metal-rod/out/metal-rod_v4_1080x1920_60fps_tiktok.mp4`
-
-48.7 s (reworked Nov 5: a much bigger rod that comes down close in front of the towers, the near crowd really runs, a
-counter that never stalls, a still camera). A packed avenue
-in daylight (a generic city, big LED screens on the corners, no real brands); you stand on the scramble crossing in
-the crowd and never leave it. Frame 0: the title, the counter racing (IMPACT IN · TIME-LAPSE, 8m 00s, 490 MPH climbing),
-a thick metal spear already hanging over the far end of the avenue, tip down, about 430 px long, people right by you
-with their phones up, the owner's scream in the first second. A time-lapse jump every 3 s (a hit in the sound, the
-camera jolts, the rod about 17% bigger each time, its top leaving the frame by ~0:09). 0:06 every phone flashes the
-same alert (the alert tone from every pocket) and the big screens switch to EMERGENCY ALERT; 0:12 traffic jams up the
-avenue with horns and hazard lights, you look down to the street and stay there, and the people round you turn and
-sprint past you on both sides, most of the street behind them; from here the camera holds still and the tip drives down
-the frame toward the street; 0:18 (25 s left, 100 km up: it enters the air) the tip starts to glow; 0:24 the air
-round it catches fire and a second wave of people breaks for it, gets as far as the middle of the frame and gives
-up; 0:27 the label changes to REAL TIME (the counter really is seconds from here), tenths from 10 s down; 0:30 the fire lights the whole
-street, everyone's shadow swings toward it ("You never hear it coming": it is 12x faster than sound); 0:36 the molten
-rod runs off the top of the screen, a quarter of the frame wide, and everyone left drops to the ground, arms over their
-heads; 0:39 the last 1.2 s stretch over 3 s (SLOW MOTION), "You have 1 second left." at 0:39.9 as the counter reads
-0m 01.0s; 0:42 it hits the avenue: a silent flash (the counter fades out under it), then a fireball dome rising over the towers; 0:44-0:47 the blast wall (torn-up
-ground and dust, the buildings nearest the hit crumpling, every window it passes bursting, cars and then people flung
-at you) races down the avenue and reaches you: white, loop (the white clears onto frame 0).
-Numbers (`src/timeline.js`): a solid tungsten rod (19,300 kg/m^3), 300 m long (1,000 ft, as tall as a skyscraper),
-25 m wide: 2.84 million tonnes (3.1 million US tons: "3 million tons"); dropped from rest 1,000 km up (620 miles,
-twice the height of the space station); the fall integrated from G M_earth: 8 min 29 s, entering the air (100 km)
-25 s before impact at 3.9 km/s and hitting at 4.12 km/s = 9,200 mph = Mach 12 (air drag left out: at that speed and
-mass it loses under 0.1% of its speed, 0.9 m/s^2 against gravity's 9.8); energy 1/2 m v^2 = 2.4e16 J = 5.8 million
-tons of TNT = 384 Hiroshima bombs ("380"); the air at its nose: the ideal-gas stagnation temperature at Mach 12 is
-8,600 K, real (dissociating) air nearer 6,000-7,000 K, so "over 10,000 °F"; its own sound can't reach you first (12x
-faster than sound; the shock of its entry at 100 km would take 5 minutes to come down), so the 0:30 beat is the
-silence, not a boom, and the hit is a silent flash followed by the ground shock and then the air blast with the wall.
-Picture vs numbers: every number on screen comes from the real 300 m rod's fall. The rod you see is NOT to scale: it is
-drawn 1.75x bigger than real, same shape (525 m long, 44 m wide), so it just fits between the building fronts and no
-building ever crosses in front of it, on a made-up path that brings it nearer by the same factor every 3 s (`ROD_DRAW`,
-`P0`, `tipAt`). The real rod would be a dot 1,000 km up at 8 minutes out. It is drawn coming down about 160 m from you; the
-fireball and blast wall start 500 m away, and the white flash of the hit hides that jump. The labels are true to the
-counter: faster than real time until 0:27, exact real time to 0:39, slower after.
-
-**YouTube title (95 chars)**
-What if a metal rod as tall as a skyscraper fell on your city? You never hear it coming #whatif
-
-**YouTube description**
-A solid tungsten rod 1,000 ft long and 80 ft wide (3 million tons), dropped from space 620 miles up, onto a city avenue. A time-lapse of its last 8 minutes, from the crowd on the crossing.
-
-8 minutes out: it's already doing 490 mph, and nothing can stop it.
-25 seconds out: it hits the air at 8,700 mph. The tip starts to glow, then the air around it catches fire.
-It's 12 times faster than its own sound: you never hear it coming.
-It hits at 9,200 mph with the energy of 5.8 million tons of TNT: 380 Hiroshima bombs.
-Then the blast wall comes down the street.
-
-Where would you run with 3 seconds left? 👇
-
-#whatif #space #tungsten #physics #shorts
-
-Cover: `week 5/metal-rod/out/metal-rod_v4_cover.png` (`node render.mjs --cover 38.5`: the molten rod huge in front of the towers, its white-hot point coming down the avenue, the EMERGENCY ALERT board beside it, people down on the street below; "WHAT IF A SKYSCRAPER-SIZED / metal rod / fell on your city?")
 
 ---
 
@@ -1251,61 +1251,6 @@ At which grain would you start running? 👇
 #space #physics #science #whatif #shorts
 ```
 
-## Next Short. What if the world froze to absolute zero? — `week 6/world-freezes/out/world-freezes_v4_1080x1920_60fps_tiktok.mp4`
-
-48.0 s. A new scene, blue and white, bright: a busy made-up harbour town on a sunny day. You stand up on a bench in the paved
-plaza of an avenue that runs downhill to the sea, a fountain just ahead on the right, people all round you, traffic both ways.
-Frame 0: the title, the counter already racing (TEMPERATURE 68.00°F, ABSOLUTE ZERO: −459.67°F as the finish line under it), and a
-white wall of frost rising out of the harbour and rolling up the street at you (90 mph), pigeons bursting up; the owner's gasp
-(sounds/gasp.mp3, at -25 dB, no scream). One visible step every 3 s:
-0:02 the rime races up the street to your feet; 0:03 the wall passes you in a white-out of crystals: "THE FROST REACHES YOU", 32°F,
-everyone's breath fogs, they hug themselves and slow to a shuffle. 0:06 −40°F "FROZEN MID-SPLASH": the fountain stops in the air and
-turns to ice. 0:09 −80°F "BIRDS DROP OUT OF THE SKY". 0:12 −129°F "EVERY CAR STALLS": lights and exhaust die, the screens go dark.
-0:15 −170°F "PEOPLE FREEZE MID-STEP" and turn to ice; the street goes silent. 0:18 −226°F "DRY ICE SNOWS DOWN". 0:21 −313°F "THE AIR
-TURNS TO RAIN". 0:24 −320°F "PUDDLES OF LIQUID AIR", boiling. 0:27 −346°F "THE AIR FREEZES SOLID": it snows frozen air.
-0:30 −362°F "THE SKY TURNS BLACK": stars at noon over the white city. 0:33 −388°F "THE SEA FREEZES SOLID" (zoom to the bay: the ice
-splits and heaves into ridges, "As cold as Pluto."). 0:36 −420°F "THE TOWERS CRACK". 0:39 −445°F "STEEL SHATTERS LIKE GLASS": the
-tower on the pier breaks and its top goes into the bay. 0:42 −455°F "YOUR CAMERA FREEZES OVER": frost grows over the lens; at 0:46.5
-it reads −459.67°F and the lens is solid ice. Loop: the cut sits inside the solid lens ice, which clears onto frame 0.
-Numbers (`src/timeline.js`): water freezes at 32°F; −40° is the same in °F and °C (a North Pole winter); a South Pole winter averages
-about −76°F; the coldest ever measured on Earth's surface is −128.6°F (Vostok, 1983). The air's CO2 (0.04%, 0.4 mbar) freezes out near
-−226°F (Clausius-Clapeyron from dry ice's −109°F at full pressure). Air starts to turn liquid at its dew point, 81.6 K = −312.8°F, and is
-all liquid at 78.8 K = −317.8°F (the temperature barely falls while it condenses, so the counter crawls from −313 to −320). Nitrogen
-freezes at −346.0°F, oxygen at −361.8°F; by then about 1% of the air is left as gas (a sky that thin is black). Pluto's surface is about
-40 K = −388°F. Absolute zero is 0 K = −459.67°F.
-What is drawn, not measured: the fall to absolute zero is a what-if, squeezed into 46 s; the frost front is drawn as a wall of mist.
-Liquid air would really pile up about 40 ft deep (the air weighs 10.3 t per m²) and run downhill into the sea, so the puddles are drawn
-shallow. The sea's surface freezes at 28°F, but the deep sea would take far longer. Steel really does turn brittle in deep cold; a
-tower shattering by itself is drawn, not computed. People are never shown hurt, they just stop.
-Sound: the street and the frost wall's icy roar, the gasp, a rush of crystals as it passes, a deep hit on every step over a cold
-drone, the fountain ringing as it freezes, wings and soft thuds, the engines dying, crackles, then silence; dry-ice fizz, liquid-air
-rain and boiling, the hush of snow, a thin high tone once the air is gone, the sea ice's boom and singing zings, groans and glass,
-a riser to the last hit at zero.
-Cover: `week 6/world-freezes/out/world-freezes_v4_cover.png` (`node render.mjs --cover 39.6`: the cracked tower with its glass gone under a black, starry sky at noon, the frozen fountain and the ice people in front; "WHAT IF THE WORLD / froze / to absolute zero?")
-
-**YouTube title** (78 characters, emoji counted as 2):
-```
-What if the world froze to absolute zero? The air itself rains down ❄️ #whatif
-```
-
-**YouTube description:**
-```
-Absolute zero is −459.67°F. Nothing can ever be colder.
-
-32°F: water freezes.
-−129°F: colder than anywhere on Earth has ever been.
-−226°F: the carbon dioxide in the air freezes into dry ice.
-−313°F: the air itself turns to liquid and rains down.
-−346°F: the nitrogen freezes, and the air snows down as solid air.
-With almost no air left, the sky turns black, even at noon.
-
-The freezing points are real; the 46-second plunge is the what-if.
-
-At which temperature would you stop moving? 👇
-
-#science #physics #whatif #shorts
-```
-
 ## Next Short. What if you fell into a volcano? — `week 6/volcano-fall/out/volcano-fall_v4_1080x1920_60fps_tiktok.mp4`
 
 46.2 s. A new scene: a made-up crater with Nyiragongo's numbers (Congo): a lava lake 300 m wide about 400 m below the rim, at
@@ -1361,6 +1306,61 @@ Every number is real (a volcano like Nyiragongo in Congo). The eruption at the e
 How long do you think you'd last down there? 👇
 
 #volcano #lava #science #whatif #shorts
+```
+
+## Next Short. What if the world froze to absolute zero? — `week 6/world-freezes/out/world-freezes_v4_1080x1920_60fps_tiktok.mp4`
+
+48.0 s. A new scene, blue and white, bright: a busy made-up harbour town on a sunny day. You stand up on a bench in the paved
+plaza of an avenue that runs downhill to the sea, a fountain just ahead on the right, people all round you, traffic both ways.
+Frame 0: the title, the counter already racing (TEMPERATURE 68.00°F, ABSOLUTE ZERO: −459.67°F as the finish line under it), and a
+white wall of frost rising out of the harbour and rolling up the street at you (90 mph), pigeons bursting up; the owner's gasp
+(sounds/gasp.mp3, at -25 dB, no scream). One visible step every 3 s:
+0:02 the rime races up the street to your feet; 0:03 the wall passes you in a white-out of crystals: "THE FROST REACHES YOU", 32°F,
+everyone's breath fogs, they hug themselves and slow to a shuffle. 0:06 −40°F "FROZEN MID-SPLASH": the fountain stops in the air and
+turns to ice. 0:09 −80°F "BIRDS DROP OUT OF THE SKY". 0:12 −129°F "EVERY CAR STALLS": lights and exhaust die, the screens go dark.
+0:15 −170°F "PEOPLE FREEZE MID-STEP" and turn to ice; the street goes silent. 0:18 −226°F "DRY ICE SNOWS DOWN". 0:21 −313°F "THE AIR
+TURNS TO RAIN". 0:24 −320°F "PUDDLES OF LIQUID AIR", boiling. 0:27 −346°F "THE AIR FREEZES SOLID": it snows frozen air.
+0:30 −362°F "THE SKY TURNS BLACK": stars at noon over the white city. 0:33 −388°F "THE SEA FREEZES SOLID" (zoom to the bay: the ice
+splits and heaves into ridges, "As cold as Pluto."). 0:36 −420°F "THE TOWERS CRACK". 0:39 −445°F "STEEL SHATTERS LIKE GLASS": the
+tower on the pier breaks and its top goes into the bay. 0:42 −455°F "YOUR CAMERA FREEZES OVER": frost grows over the lens; at 0:46.5
+it reads −459.67°F and the lens is solid ice. Loop: the cut sits inside the solid lens ice, which clears onto frame 0.
+Numbers (`src/timeline.js`): water freezes at 32°F; −40° is the same in °F and °C (a North Pole winter); a South Pole winter averages
+about −76°F; the coldest ever measured on Earth's surface is −128.6°F (Vostok, 1983). The air's CO2 (0.04%, 0.4 mbar) freezes out near
+−226°F (Clausius-Clapeyron from dry ice's −109°F at full pressure). Air starts to turn liquid at its dew point, 81.6 K = −312.8°F, and is
+all liquid at 78.8 K = −317.8°F (the temperature barely falls while it condenses, so the counter crawls from −313 to −320). Nitrogen
+freezes at −346.0°F, oxygen at −361.8°F; by then about 1% of the air is left as gas (a sky that thin is black). Pluto's surface is about
+40 K = −388°F. Absolute zero is 0 K = −459.67°F.
+What is drawn, not measured: the fall to absolute zero is a what-if, squeezed into 46 s; the frost front is drawn as a wall of mist.
+Liquid air would really pile up about 40 ft deep (the air weighs 10.3 t per m²) and run downhill into the sea, so the puddles are drawn
+shallow. The sea's surface freezes at 28°F, but the deep sea would take far longer. Steel really does turn brittle in deep cold; a
+tower shattering by itself is drawn, not computed. People are never shown hurt, they just stop.
+Sound: the street and the frost wall's icy roar, the gasp, a rush of crystals as it passes, a deep hit on every step over a cold
+drone, the fountain ringing as it freezes, wings and soft thuds, the engines dying, crackles, then silence; dry-ice fizz, liquid-air
+rain and boiling, the hush of snow, a thin high tone once the air is gone, the sea ice's boom and singing zings, groans and glass,
+a riser to the last hit at zero.
+Cover: `week 6/world-freezes/out/world-freezes_v4_cover.png` (`node render.mjs --cover 39.6`: the cracked tower with its glass gone under a black, starry sky at noon, the frozen fountain and the ice people in front; "WHAT IF THE WORLD / froze / to absolute zero?")
+
+**YouTube title** (78 characters, emoji counted as 2):
+```
+What if the world froze to absolute zero? The air itself rains down ❄️ #whatif
+```
+
+**YouTube description:**
+```
+Absolute zero is −459.67°F. Nothing can ever be colder.
+
+32°F: water freezes.
+−129°F: colder than anywhere on Earth has ever been.
+−226°F: the carbon dioxide in the air freezes into dry ice.
+−313°F: the air itself turns to liquid and rains down.
+−346°F: the nitrogen freezes, and the air snows down as solid air.
+With almost no air left, the sky turns black, even at noon.
+
+The freezing points are real; the 46-second plunge is the what-if.
+
+At which temperature would you stop moving? 👇
+
+#science #physics #whatif #shorts
 ```
 
 ## Next Short. What if the Sun turned into a black hole? — `week 7/sun-black-hole/out/sun-black-hole_v4_1080x1920_60fps_tiktok.mp4`
@@ -2452,8 +2452,12 @@ beach; 0:16.3 with a boom the sea boils off, its level falling, and a wall of st
 orange haze, -290°F, slow methane drops; a freeze front races in from the horizon across the sea, wave by wave through the
 surf (0:22.6 it hits the shore with a boom); the crowd runs and is frozen mid-stride into white statues as it catches them,
 then you; 0:23.6 your frozen umbrella cracks and shatters like glass, the shards raining onto the frozen sand. 0:25 Saturn: a
-pale gold sky streaming sideways, 1,100 mph winds; at once your umbrella snaps inside out and the whole crowd is knocked flat
-(by 0:27) and slides and rolls along the sand; 0:27.9 the umbrella is torn out of your hand and gone. 0:32 Neptune, the
+dark gold-brown sky streaming sideways and, from the moment the wipe lands, Saturn's rings in it: a huge arch of thin bands
+from horizon to horizon behind the pier and the Ferris wheel, the dark Cassini gap near its top; 1,100 mph winds; at once your
+umbrella snaps inside out and the whole crowd is knocked flat (by 0:27) and slides along the sand; 0:27.5 the second, bigger
+gust: a wall of sand sweeps across the beach from the left, 0:27.7 it tears the umbrella out of your hand and throws you to
+your knees, dragging you downwind, arms over your head; the crowd is bowled along the sand and a second wave of beach
+umbrellas, chairs and towels tears loose and flies past; the sand settles and the rings come back. 0:32 Neptune, the
 finale: a deep blue sky, white methane-ice streaks, a double sonic boom; at once your umbrella shreds to bare ribs; 0:33-0:35
 everyone is knocked down and blown away tumbling (FASTER THAN SOUND); 0:37 the Ferris wheel and the pier are torn off; 0:39
 the bare umbrella yanks you off your feet and carries you away to the right ("It takes you with it"); 0:41 the empty, frozen
@@ -2468,12 +2472,19 @@ photographed frost on the ground. Venus: "hot enough to melt lead" (NASA; lead m
 yellow" (NASA, from the Venera landers). Titan: methane rain (NASA); drops up to ~9.5 mm falling ~1.6 m/s against ~9.2 m/s for
 rain on Earth: about 6x slower (Lorenz 1993, "The life, death and afterlife of a raindrop on Titan"). At -290°F rubber and most
 plastics are far below their glass transition and go glass-brittle (the liquid-nitrogen demo, -321°F, shatters rubber tubing
-"like glass": U. Michigan Materials Science). Saturn: winds of 500 m/s (~1,100 mph) at the equator (NASA). Neptune: "our solar
+"like glass": U. Michigan Materials Science). Saturn: winds of 500 m/s (~1,100 mph) at the equator (NASA); ring radii from NASA's Saturnian Rings Fact Sheet (C ~74,700-
+92,000 km, B to ~117,500, the Cassini Division to ~122,300, A to ~136,800 with the Encke gap at ~133,400, F ~140,000; Saturn's
+radius 60,268 km at the equator, 54,364 at the poles). Neptune: "our solar
 system's windiest world", winds "more than 1,200 miles per hour" (NASA); on Earth that is faster than sound (767 mph at sea level).
 Honest notes: everything is sped up to seconds (the sea would take far longer to boil off or freeze; the dust wall and the frost
 move far faster than on Mars). Real 1,100-1,200 mph winds would strip the beach at once; Saturn is drawn milder (everyone flat
 and sliding) than Neptune (everything gone) so the finale builds. The storm wall is coloured like Jupiter's cloud bands (its real
-storms are far bigger than this wall). Titan's daylight is ~100x fainter than ours, drawn as a dim dusk. Woven nylon might only
+storms are far bigger than this wall). Titan's daylight is ~100x fainter than ours, drawn as a dim dusk. Saturn's rings are not weather: they're
+what Saturn's sky looks like. They're drawn as seen from its cloud tops at 55° north, by tracing each pixel down to the ring
+plane at the real radii: there they stand as an arch ~100° wide from horizon to horizon and ~12° high, the bright B ring
+low, the Cassini gap, then the A ring. The phone-shaped view is only 37° wide, so the arch is squeezed sideways (~2.8x) to fit
+both ends in; its height and bands are true. The sky is darkened so the rings show (Saturn's real daytime sky would be a
+paler haze). Woven nylon might only
 go stiff at -290°F rather than shatter; the umbrella here is iced over (frost from the air), and it's the frozen shell that
 shatters. Venus's sulfuric acid rain evaporates ~30 km up, so none is shown landing. "Diamond rain" on Saturn is left out: it's a
 2013 conference idea about its deep interior, not its weather. About 9 in 10 people hit by lightning survive. NASA's own Venus
@@ -2489,15 +2500,14 @@ Jupiter: storms bigger than Earth. Lightning hits your umbrella.
 Mars: a dust storm swallows the beach, then everything freezes at -85°F.
 Venus: 867°F, hot enough to melt lead. Your umbrella bursts into flames and the sea boils away.
 Titan: -290°F. The sea freezes solid, people freeze mid-step, and your umbrella shatters like glass.
-Saturn: 1,100 mph winds knock everyone flat. Your umbrella is gone.
+Saturn: its rings arch across the sky while 1,100 mph winds knock everyone flat and rip your umbrella away.
 Neptune: winds over 1,200 mph, faster than sound. It takes you with it.
 
 Which planet's weather would you last longest in? 👇
 
 #whatif #space #planets #weather #simulation
 
-Cover: `week 9/planet-weather/out/planet-weather_v4_cover.png` (`node render.mjs --cover 7.65`: the red Mars dust wall filling the sky right behind the packed, colourful crowd at the water, you with the blue-and-white umbrella in front; "WHAT IF EARTH HAD / Mars / weather?")
-
+Cover: `week 9/planet-weather/out/planet-weather_v4_cover.png` (`node render.mjs --cover 26.4`: Saturn's rings arching across a dark sky behind the pier and the Ferris wheel, the crowd being blown off its feet, your umbrella inside out in front; "WHAT IF EARTH HAD / Saturn / weather?")
 
 ## Next Short. What if asteroids of every size hit your city? — `week 9/asteroid-sizes/out/asteroid-sizes_v4_1080x1920_60fps_tiktok.mp4`
 
@@ -3672,15 +3682,13 @@ pinned flat; "WHAT IF / a black hole / replaced the Moon?"). The watermark comes
 
 ## Next Short. What if a baseball was pitched at you at the speed of light? — `week 10/baseball-light/out/baseball-light_v4_1080x1920_60fps_tiktok.mp4`
 
-45.1 s, loops (built Dec 2, reworked Dec 3 after the owner's notes: every pitch seen coming, 8 pitches, a tighter lens). One viewpoint the whole video:
-you are the batter (lower right, "YOU" tag on frame 0, YOU on your jersey), the camera is behind you at home plate with a tight lens (the
-pitcher is ~235 px tall: a person in a wind-up, not a dot), a packed night-game bowl behind him (5,600 fans, suites, light towers, a city
-skyline). Eight pitches, each ~10x faster. Pitch 1 is REAL speed (a green REAL SPEED tag; 0.38 s from his hand to you = 23 frames). Every
-later pitch: his wind-up and release at normal speed (from 1,000 mph up the throw is violent: arm a blur, a shock ring off his hand, dirt
-blown off the mound), then the picture slows so the pitch (or what it has become) takes 2.5 s to cross from the mound to you, growing the
-whole way, with you in frame reacting. A gold tag says how much it is slowed (SLOWED 66x ... 120 MILLION x) and the line under the counter
-is the REAL time left (0.38 s down to 57 ns), which disappears the moment it reaches zero. Aftermath is 2 s at most, with a slow push-in so
-no shot sits still; the white between pitches is under 0.3 s and puts the stadium back, the crowd already reacting to the last one.
+29.1 s, loops (built Dec 2, reworked Dec 3; second Dec 3 pass after the owner's note "everything's slow mo, it's not faster and faster"). Pitch 1 is
+real speed (23 frames). Pitches 2-7: wind-up at normal speed (0.9 s down to 0.45 s, faster and more violent each time), a SHORT slow-motion
+lead-in (1.6, 1.3, 1.0, 0.8, 0.6, 0.45 s; SLOWED tag only here: 60x ... 2.0 million x), then a SNAP to real speed: the rest of the lane in 1-2
+frames as one long streak (longer and brighter each pitch), a hard camera kick on the hit frame, ~2 s aftermath. Stops: 4.6, 4.2, 3.8, 3.5,
+3.1, 3.0, 2.9 s (pitch 1: 3.0 s on screen). Finale: 1.5 s lead-in (a dome at the mound), the snap sweeps the picture in 2 frames, ~0.8 s of the
+stadium breaking in blue-white light, then white, onto frame 0. Ball's biggest move in one frame before the hit: 67 px (pitch 1), 180 (2),
+302 (4), 337 (7). Hits: 0.68, 5.53, 9.77, 13.58, 17.05, 20.22, 23.13, 27.17 s.
 In order:
 0:00 100 MPH (real speed): the pitcher already in his wind-up, release at 0.3 s, the ball is a blur, the smack at 0.68 s, a line drive
 into the stands; you flip the bat and throw your arms up, the crowd erupts. No caption: the title (two lines, over a dimmed, softened
@@ -3744,13 +3752,13 @@ Every pitch is faster. Every one reaches you sooner.
 100,000,000 mph: a 35 kiloton fireball. More than two Hiroshimas.
 99% of light speed: 19 megatons. The air has no time to get out of the way.
 
-Every pitch after the first is slowed down (the tag says how much). The countdown is the real time left, from 0.38 seconds down to 57 billionths of a second.
+Every pitch after the first starts in slow motion, then snaps back to real speed (the tag says how much it was slowed). The countdown is the real time left, from 0.38 seconds down to 57 billionths of a second.
 
 Which pitch would you have swung at? 👇
 
 #whatif #science #physics #baseball #simulation
 
-Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 32.6`: the 100,000,000 mph fireball swelling down the lane in front of the packed stands, you crouched in the foreground; "WHAT IF A BASEBALL WAS PITCHED AT YOU / at the speed of light? / from 100 mph to 99% of light")
+Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 23.1`: the 100,000,000 mph fireball riding down the lane onto you, crouched, the packed stands behind)
 
 ## Next Short. What if every natural disaster hit your city, weakest to strongest? — `week 10/disaster-ladder/out/disaster-ladder_v4_1080x1920_60fps_tiktok.mp4`
 

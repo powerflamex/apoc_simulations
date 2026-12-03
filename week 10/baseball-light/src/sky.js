@@ -36,7 +36,7 @@ export function makeSky(scene) {
           col += vec3(2.4, 0.85, 0.2) * g * 0.5 + vec3(1.0, 0.3, 0.05) * min(uFire.w / 60.0, 1.0) * 0.35 * smoothstep(-0.1, 0.6, e + 0.2);
         }
         if (uFlash.w > 0.0) col += vec3(0.5, 0.6, 0.9) * uFlashI * 0.25 * (0.4 + 0.6 * (1.0 - e));
-        if (uFlashW > 0.0) col = mix(col, vec3(1.0, 1.15, 1.7), smoothstep(0.08, 0.32, uFlashW) * 0.95);
+        if (uFlashW > 0.0) col = mix(col, vec3(0.6, 0.8, 1.4), smoothstep(0.08, 0.32, uFlashW) * 0.95);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });

@@ -91,11 +91,11 @@ function placeCamera(v, o) {
     x += wobble(v * 31, 1) * 0.035 * sh; y += wobble(v * 27, 4) * 0.035 * sh; z += wobble(v * 23, 9) * 0.03 * sh;
     p += wobble(v * 29, 6) * 1.1 * DEG * sh; roll += wobble(v * 19, 8) * 1.4 * DEG * sh; yaw += wobble(v * 25, 2) * 0.8 * DEG * sh;
   }
-  if (o && o.kick) { p += o.kick.p * DEG; yaw += o.kick.y * DEG; }
+  if (o && o.kick) { p += o.kick.p * DEG; yaw += o.kick.y * DEG; roll += (o.kick.r || 0) * DEG; }
   // a slow push-in through the aftermath, so no shot is ever held still (it resets inside the white between pitches)
   const si = stopAt(v), sst = STOPS[si];
   const push = si < STOPS.length - 1 && !cov ? smooth(sst.hit, sst.hit + 2.0, v) : 0;
-  const fov = CAM.fov * (1 - 0.06 * push);
+  const fov = CAM.fov * (1 - 0.06 * push) * (1 - (o && o.kick && !cov ? o.kick.f || 0 : 0));   // (the kick on the hit frame also punches the zoom in)
   if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.position.set(x, y, z);
   camera.rotation.set(p, yaw, roll);

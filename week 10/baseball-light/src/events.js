@@ -1,19 +1,20 @@
 // What the pitches do, as functions of video time: the radii every module reads (people, shaders, effects), so one clock
 // drives the picture. All distances are metres from the named centre; all times are video seconds.
-import { S, BALL, ballS } from './timeline.js';
+import { S, BALL, ballS, laneF } from './timeline.js';
 import { keys, clamp, smooth, lerp } from './util.js';
 import { MOUND_Z } from './layout.js';
 
 export const MOUND = [0, 1.9, MOUND_Z];                  // the pitcher's hand (fireball / flash centre)
 
-// stop 5 (1,000,000 mph): the shock wall from the plate, a slowed-down 3.5 t blast: reaches the lower stands ~1.9 s after
+// stop 5 (1,000,000 mph): the shock wall from the plate, a 3.5 t blast: reaches the lower stands ~0.3 s after, the back of the bowl in ~2 s
+const TAU5 = 1.5;
 export function blastR(v) {
   const t = v - S.p1m.hit;
   if (t < 0) return 0;
-  return 175 * (1 - Math.exp(-t / 2.1)) + 0.5;
+  return 175 * (1 - Math.exp(-t / TAU5)) + 0.5;
 }
 // time (after the hit) the stop-5 wall reaches radius R
-export const tOfR = (R) => -2.1 * Math.log(Math.max(1e-4, 1 - (R - 0.5) / 175));
+export const tOfR = (R) => -TAU5 * Math.log(Math.max(1e-4, 1 - (R - 0.5) / 175));
 // stop 6 (10,000,000 mph): the bigger blast (350 t): out to the back of the bowl in ~1.2 s
 export function blast6R(v) {
   const t = v - S.p10m.hit;
@@ -21,44 +22,53 @@ export function blast6R(v) {
   return 300 * (1 - Math.exp(-t / 0.9)) + 0.5;
 }
 export const tOfR6 = (R) => -0.9 * Math.log(Math.max(1e-4, 1 - (R - 0.5) / 300));
-// stop 6: how far the stands have come down (0 standing .. 1 down) for a point at distance r from the plate
+// stop 6: how far the stands have come down (0 standing .. 1 down) for a point at distance r from the plate (the stands' own shader
+// runs the same curve: it is given K6 x the seconds since the blast). The finale runs the same collapse K8 times faster.
+export const K6 = 1.3, K8 = 2.6;
 export function collapseAt(v, r, j = 0) {
-  const t = v - S.p10m.hit - tOfR6(Math.max(r - 8, 0)) - j * 0.25;
+  const t = (v - S.p10m.hit) * K6 - tOfR6(Math.max(r - 8, 0)) - j * 0.25;
   return smooth(0, 1.5, t);
 }
-// stop 7 (100,000,000 mph): the pitch is a fireball: it leaves his hand, swells as it comes down the lane (centre follows the pitch), is the
-// size of the picture when it reaches you (the hit), and then engulfs the stadium
+export function collapse8At(v, r, j = 0) {
+  const t = Math.max(0, v - S.c99.hit) * K8 - tOfR6(Math.max(r - 8, 0)) - j * 0.25;
+  return smooth(0, 1.5, t);
+}
+// stop 7 (100,000,000 mph): the pitch is a fireball: a spark at his hand swells as it rides the pitch down the lane (the slow lead-in),
+// is the size of the picture when it reaches you (the hit: the snap), and then engulfs the stadium (in about 2 s)
 export function fireR(v) {
   const t = v - S.p100m.rel;
   if (t < 0) return 0;
-  return keys([[0, 0.25], [0.5, 0.8], [1.2, 1.5], [1.9, 2.4], [2.5, 4.0], [3.0, 9], [3.5, 22], [4.0, 42], [4.6, 80], [5.4, 140], [6.4, 205], [8, 245]], t);
+  const th = S.p100m.hit - S.p100m.rel;
+  return keys([[0, 0.25], [0.15, 0.5], [0.3, 1.0], [th - 0.0167, 1.8], [th, 3.0], [th + 0.15, 9], [th + 0.35, 22], [th + 0.55, 42], [th + 0.85, 80], [th + 1.2, 140], [th + 1.6, 205], [th + 2.15, 245]], t);
 }
 // where the fireball is centred: at his hand, then riding the pitch to the plate (and staying there)
 export function fireC(v, out) {
-  const t = v - S.p100m.rel, u = clamp(t / S.p100m.A);
+  const u = laneF(S.p100m, v);
   out.x = 0; out.z = lerp(MOUND_Z, -0.6, u); out.y = Math.max(lerp(MOUND[1], 1.2, u), fireR(v) * 0.3);
   return out;
 }
 // how hot the fireball still is (1 -> 0.2: it cools into a charred, glowing ruin)
 export function fireK(v) {
-  const t = v - S.p100m.rel;
-  return 1 - 0.8 * smooth(4.6, 8.5, t);
+  const t = v - S.p100m.hit;
+  return 1 - 0.8 * smooth(0.9, 2.1, t);
 }
-// stop 8: the flash front, centred on the mound, eating the field toward you (reaches the lens at the hit)
+// stop 8: the flash front, centred on the mound: a hard-edged dome growing slowly (the lead-in), then the snap: it crosses the lens
+// at the hit and runs on out over the stands
 export function flashR(v) {
-  const t = v - S.c99.rel;
-  if (t < 0) return 0;
-  const u = clamp(t / S.c99.A);
-  return 0.3 + 23.5 * Math.pow(u, 1.25) + (t > S.c99.A ? (t - S.c99.A) * 60 : 0);
+  const st = S.c99;
+  if (v < st.rel) return 0;
+  const f = laneF(st, v), a = st.a;
+  const R = f <= a ? 0.3 + 11.75 * Math.pow(f / a, 1.6) : 12.05 + 11.75 * (f - a) / (1 - a);
+  return R + (v > st.hit ? (v - st.hit) * 120 : 0);
 }
-// stop 8: how far the flash has washed the whole stadium (0..1); the far stands go first, then the field
+// stop 8: how far the white-blue wash has swept the stadium (0..1; far things first): all of it inside the snap
 export function flashWash(v) {
-  const t = v - S.c99.rel;
-  return clamp((t / S.c99.A - 0.6) / 0.4);
+  const st = S.c99;
+  return v <= st.tl ? 0 : clamp((v - st.tl) / (st.hit - st.tl));
 }
 // stop 4: the strip the bolt burns along the lane (0 at the mound .. 1 at the plate)
 export function laneBurn(v, st) {
-  return clamp((v - st.rel) / (st.hit - st.rel), 0, 1);
+  return laneF(st, v);
 }
 // the pitch's position in the lane (world), and how far along it is
 export function ballPos(st, v, out) {

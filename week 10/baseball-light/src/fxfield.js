@@ -40,18 +40,18 @@ vec3 applyFX(vec3 col, vec3 wp, float soot) {
     float n = fxN(wp * 0.2 + vec3(0.0, -uT * 0.9, 0.0));
     float inside = 1.0 - smoothstep(uFire.w * 0.8, uFire.w, d);
     vec3 fireCol = mix(vec3(1.3, 0.28, 0.04), vec3(2.2, 1.1, 0.35), n);
-    col = mix(col, col * 0.6 + fireCol * (0.07 + 0.2 * n), inside * 0.8);
+    col = mix(col, col * vec3(1.05, 0.7, 0.42) + fireCol * (0.02 + 0.11 * n), inside * 0.8);
     float outer = exp(-max(d - uFire.w, 0.0) / (uFire.w * 0.45 + 10.0)) * (1.0 - inside) * min(uFire.w / 12.0, 1.0);
     col += vec3(1.3, 0.44, 0.08) * outer * 0.6 * (soot * 0.8 + 0.2);
     col = mix(col, col * vec3(0.5, 0.42, 0.38), uChar * soot * (1.0 - inside));
   }
   if (uFlash.w > 0.0) {
     float d = length(wp - uFlash.xyz);
-    float ew = max(uFlash.w * 0.22, 0.5);
+    float ew = clamp(uFlash.w * 0.045, 0.3, 3.0);
     float inside = 1.0 - smoothstep(uFlash.w - ew, uFlash.w, d);
     float amp = 1.0 + 3.0 * smoothstep(60.0, 220.0, uFlash.w);
     col = mix(col, col * 0.45 + vec3(0.6, 0.75, 1.05) * min(amp, 1.6) * (0.65 + 0.35 * fxN(wp * 0.5)), inside * 0.9);
-    col += vec3(3.0, 3.5, 6.0) * exp(-pow((d - uFlash.w) / ew, 2.0));
+    col += vec3(2.4, 2.9, 5.0) * exp(-pow((d - uFlash.w) / ew, 2.0));
     float lk = uFlashI * exp(-max(d - uFlash.w, 0.0) / 140.0) * (1.0 - inside) * (0.3 + 0.7 * soot);
     col = col * mix(vec3(1.0), vec3(0.78, 0.94, 1.55), lk) * (1.0 + 0.25 * lk);
   }
@@ -62,8 +62,10 @@ vec3 applyFX(vec3 col, vec3 wp, float soot) {
     float T = 0.15 + 0.8 * (1.0 - clamp(dc / 150.0, 0.0, 1.0));
     float b = smoothstep(T - 0.004, T + 0.014, uFlashW);
     float n = fxN(wp * 0.35);
-    col = mix(col, col * 0.5 + vec3(0.55, 0.68, 0.95) * (0.85 + 0.25 * n), b * 0.9);
-    col += vec3(2.4, 3.0, 4.8) * exp(-pow((uFlashW - T - 0.006) / 0.012, 2.0)) * (0.7 + 0.5 * n);
+    // behind the edge everything is lit by a blue-white flash: brighter and bluer, with the shapes and shadows still reading (no pale veil)
+    vec3 lit = col * vec3(1.25, 1.55, 2.4); lit = lit * lit * 1.15 + vec3(0.02, 0.05, 0.13) * (0.7 + 0.3 * n);
+    col = mix(col, lit, b * 0.95);
+    col += vec3(2.4, 3.0, 4.8) * exp(-pow((uFlashW - T - 0.006) / 0.02, 2.0)) * (0.7 + 0.5 * n);
   }
   return col;
 }

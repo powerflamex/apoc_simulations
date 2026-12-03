@@ -14,7 +14,7 @@ import { patchPeople } from './fxfield.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 import { SEATS, LOWER, UPPER, MOUND_Z, fenceR } from './layout.js';
 import { STOPS, S, stopAt } from './timeline.js';
-import { blastR, blast6R, collapseAt, fireR, fireC, flashR } from './events.js';
+import { blastR, blast6R, collapseAt, collapse8At, fireR, fireC, flashR } from './events.js';
 
 // piecewise linear through [t, value] keys (constant speed between keys: a throw is not eased)
 const lin = (list, t) => {
@@ -36,7 +36,10 @@ const slope = [LOWER.rise / LOWER.run, UPPER.rise / UPPER.run];
 const capD = [20.4, 37.6];                       // the back of each deck (where the concourse is)
 
 
-// the throwing arm (his right hand, on the left of the picture: arm param armL) and the glove arm, by time since release
+// the wind-up is laid out for a 0.9 s wind-up: a shorter wind-up (the later pitches: 0.8 s down to 0.4 s) plays the same motion faster,
+// so the throw gets quicker and more violent every pitch
+export const trw = (i, tr) => (i > 0 ? tr * (0.9 / STOPS[i].W) : tr);
+// the throwing arm (his right hand, on the left of the picture: arm param armL) and the glove arm, by time since release (as laid out)
 function pitcherArms(i, tr, o) {
   const w0 = i > 0 ? 0.075 : 0.2;
   o.armL = lin([[-0.9, 1.0], [-0.55, 1.6], [-0.36, -0.9], [-w0 - 0.02, -1.45], [0.0, 1.85], [0.12, 1.2], [0.4, 0.3], [0.8, 0.15]], tr);
@@ -45,7 +48,7 @@ function pitcherArms(i, tr, o) {
 const _po = { armL: 0, armR: 0 };
 // where the pitcher's throwing hand is (world), at video time v of stop i: the ball starts here and the arm blur follows it
 export function pitcherHand(i, v, out) {
-  const tr = v - STOPS[i].rel;
+  const tr = trw(i, v - STOPS[i].rel);
   pitcherArms(i, tr, _po);
   const lean = lin([[-0.9, 0.0], [-0.55, -0.28], [-0.3, -0.34], [-(i > 0 ? 0.075 : 0.2), -0.1], [0.0, 0.62], [0.3, 0.9], [0.8, 0.9]], tr);
   const a = 1.45 * _po.armL;
@@ -170,10 +173,16 @@ export function makePeople(scene) {
       if (F > 0 && Math.hypot(p.x - fc.x, p.z - fc.z) < F * 0.92) o.visible = false;   // the fireball reaches them
       return o;
     }
-    // 99% of light: frozen, staring at the mound, holding on to each other
+    // 99% of light: frozen, staring at the mound, holding on to each other; then the snap: the stands come down under them
     {
       const c = smooth(0.1, 0.5 + 0.5 * g1, tt);
       o.armL = (g1 < 0.4 ? 0.95 : 0.1) * c; o.armR = (g1 < 0.4 ? 0.95 : g2 < 0.3 ? 1.2 : 0.1) * c; o.look = 0.12; o.pitch = -0.05 * c;
+      const k = collapse8At(v, p.r, g1);
+      if (k > 0) {
+        o.y -= k * (p.deck === 1 ? 14 : 6) * (p.deck === 1 ? 0.55 : 0.4);
+        o.x -= p.ox * k * 6; o.z -= p.oz * k * 6;
+        o.pitch = lerp(o.pitch, 1.1, k); o.roll = 1.6 * k * (g3 - 0.5); o.armL = lerp(o.armL, 1.7, k); o.armR = lerp(o.armR, 1.5, k);
+      }
       return o;
     }
   }
@@ -181,7 +190,7 @@ export function makePeople(scene) {
   // the pitcher and fielders
   function field(k, f, W, o) {
     const { i, v } = W;
-    const st = STOPS[i], tr = v - st.rel;
+    const st = STOPS[i], tr = trw(i, v - st.rel);
     o.x = f.x; o.z = f.z; o.y = f.who === 'pitcher' ? 0.26 : 0; o.yaw = f.who === 'pitcher' ? 0 : Math.atan2(-f.x, -f.z) + Math.PI; o.s = 1; o.walk = 0; o.stride = 0; o.sit = 0; o.pitch = 0; o.roll = 0; o.armL = 0; o.armR = 0; o.look = 0; o.visible = true;
     if (f.who === 'pitcher') {
       o.s = PITCHER_SCALE;
