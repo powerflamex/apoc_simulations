@@ -3734,6 +3734,87 @@ Which pitch would you have swung at? 👇
 
 Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 27.05`: the 100,000,000 mph fireball swelling at the mound in front of the packed stands, you cowering in the foreground; "WHAT IF A BASEBALL WAS PITCHED AT YOU / faster and faster? / until it hits light speed")
 
+## Next Short. What if every natural disaster hit your city, weakest to strongest? — `week 10/disaster-ladder/out/disaster-ladder_v4_1080x1920_60fps_tiktok.mp4`
+
+47.95 s, loops (built Dec 2). One viewpoint the whole video, on dino-asteroid's waterfront avenue: you stand at the top of it, seen from
+behind in the lower middle of the frame (a red hoodie, 6.6 m ahead of the camera), a packed crowd all round you, the avenue running
+down to a quay and the sea. Six disasters hit that street, each stronger than the last and each landing nearer to you than the one
+before; a white of 0.3 s or less between them puts the street back (the crowd stands in the same places at the start of every stop and
+reacts differently each time). A six-slot bar under the title shows which one you are on; the counter is ENERGY in tons of TNT racing
+up at every stop; the line under it is how far the danger is from you. Title held 5 s, then the whole stack slides up. In order:
+0:00 THUNDERSTORM: black-blue sky, rain, hail bouncing off the road and cracking windscreens; a bolt is already hitting the pole in
+the middle of the street 59 m away (jagged channel with branches, sparks); 0:03 a second bolt splits a palm on the neutral ground
+(38 m, the crown burns), 0:05.6 a third hits the palm 15 m from you; the crowd runs for the shop doors with jackets over their heads,
+the rest huddle and flinch; you hunch with your arms over your head. Popup THUNDERSTORM (0:00.1), caption "The bolt is 50,000°F: five
+times hotter than the Sun's surface." (0:01.8).
+0:07 TORNADO: green-grey light; a wedge funnel already on the avenue 29 m from you with a dusty skirt and a cloud of boards, roof
+sheets and signs going round it; the streetcar goes up round it, four cars are thrown (one sails over the camera), palms and lamp
+posts bend toward it; it comes to 7 m from you; the crowd stares, then runs past you, leaning into the wind. Popup TORNADO (0:07.1),
+caption "Winds over 200 mph throw cars like toys." (0:08.8).
+0:15 EARTHQUAKE: back to a bright afternoon, the whole frame shaking from the first frame; at 1 s the road splits 3 m to your left, a
+black crack races away down the avenue to the quay and widens; asphalt flies out of it, the palms beside it go over into it, lamp
+posts fold, dust jets; the windows blow out and the tops of the buildings at the end of the avenue lean into the street and sink,
+dust rolls up it, last the waterfront tower's top goes; the crowd steps back from the edge and drops to a crouch. Popup EARTHQUAKE
+(0:15.1), caption "The ground shakes for up to a minute. Walls come down." (0:16.8).
+0:23 VOLCANO: the day goes dark; a volcano on an island 4.2 km across the bay is erupting (lava on its flanks, a black ash column and
+an ash roof over the sky, red-orange glow); glowing rocks arc down out of the column and land around you (the first 9 m away at 1.5 s,
+the last 2 m), palms and cars catch fire, grey ash falls and coats the street, a black wall of ash rolls over the bay and up the
+avenue; the crowd is lit from the front by the glow, hands over their mouths. Popup VOLCANO (0:23.1), caption "The blast cloud races at
+300 mph." (0:24.8).
+0:31.5 TSUNAMI: bright and clear again; the bay has pulled back, wet mud flats with boats on their sides and a white line on the
+horizon that rises into a wave 76 m (250 ft) high, taller than every building on the avenue, and comes over the quay and up the street;
+palms and lamp posts go over as the front passes, spray; the crowd runs up the street past you. Popup TSUNAMI (0:31.6), caption "A
+250-foot wave: taller than every building on your street." (0:33.3).
+0:40 ASTEROID: the evening; the dinosaur rock comes straight down the avenue out of the sea, burning; the palms smoke, burst into
+flame, the shop fronts and cars catch, the windows crack, embers fall, the sky goes red-hot; the crowd stares up, throws an arm over
+the eyes, turns away and crouches; it fills the frame and the white (0:47.55) clears onto frame 0. Popup ASTEROID (0:40.1), caption
+"A 6-mile rock hits at 45,000 mph." (0:41.8).
+Sound: rain and a patter of hail, thunder (crack and rolling boom) at each bolt; a roar with a siren and crashes as the cars go; a deep
+shaking rumble, the road tearing, walls falling, glass, alarms; a deep eruption roar, a whistle and a thump for every rock, the ash
+wall's rumble; the sea's hiss and the wave's growing roar; a rising shriek and a roar and fire's crackle under the rock; a whoosh and a
+boom into every white; the owner's scream (0:00.2), gasp (as the funnel shows, 0:07.5), "oh my god" (the wave, 0:33.4) and "nooo"
+(under the rock, 0:43.3).
+
+The counter's numbers (energy in tons of TNT, 1 ton = 4.184 GJ; also at the top of `src/timeline.js`):
+- Lightning bolt: 1 ton. A bolt carries 1-5 billion joules (NOAA, National Geographic) = 0.25-1.2 t; a whole thunderstorm is ~10 kt
+  (Britannica, ~10^7 kWh), shown in the video as the bolt because the bolt is what hits the pole.
+- EF5 tornado: 12 kilotons. Mean total kinetic energy of the EF5 tornadoes Fricker et al. (2014, Geophys. Res. Lett.) measured:
+  50.4 TJ = 12 kt (it depends on the assumed wind speed, 97 m/s).
+- Magnitude 7.5 earthquake: 2.7 megatons (log10 E = 1.5 M + 4.8 joules = 1.1e16 J; USGS: x32 per magnitude).
+- St. Helens 1980: 24 megatons of thermal energy (USGS Cascades Volcano Observatory; Wikipedia 26 Mt, ScienceBase 10-50 Mt).
+- Magnitude 9 quake: 480 megatons (2e18 J, the same formula). **Honest note:** this stop's counter shows the quake that lifts the
+  sea, not the wave's own energy (a big tsunami carries ~1e15-1e16 J, about 1 Mt, less than the quake behind it); the label says
+  "MAGNITUDE 9 QUAKE". Measured by the wave itself the tsunami would sit below the quake and the volcano, so by energy the true
+  order is bolt, tornado, tsunami, quake, volcano, asteroid; the video keeps the owner's order (each one nearer than the last).
+- Dinosaur asteroid: 100 teratons = 4e23 J (NSF; Collins et al.; a 10 km rock at 20 km/s: 6 miles, 45,000 mph, as in dino-asteroid).
+Other checks: the 250 ft (76 m) wave is bigger than any open-coast tsunami measured except Lituya Bay 1958 (524 m, a landslide): the
+2011 Japan tsunami reached 40.5 m (133 ft) up the land at its worst. It is drawn that tall so it clears the avenue's buildings (22-52 m).
+The 300 mph blast cloud is St. Helens' lateral blast (USGS: ~300 mph, 670 mph at first); the front here moves at 134 m/s as stated.
+Honest notes: the funnel is a wedge drawn 11 m wide at its foot and 25 m at 35 m up and moves ~4 m/s (art); the bay drains 14 m and
+the wave arrives faster than a real one (a real tsunami takes minutes; the counter's metres run at a film pace); the volcano's island
+is 4.2 km away, closer than real, so its rocks can reach the street; the rock is drawn far wider than it would look; the stops are
+cut with a white and the city is made up.
+
+**YouTube title (78 chars, emoji counted as 2)**
+What if every natural disaster hit your city, weakest to strongest? 🌪️ #whatif
+
+**YouTube description**
+One street. Six disasters, each stronger than the last, each one nearer to you.
+Thunderstorm: one bolt is 1 ton of TNT, 50,000°F.
+Tornado: 12 kilotons, winds over 200 mph.
+Earthquake: magnitude 7.5, 2.7 megatons. The road splits.
+Volcano: 24 megatons, the blast cloud at 300 mph.
+Tsunami: a 250-foot wave, the energy of a magnitude 9 quake, 480 megatons.
+The dinosaur asteroid: 100 teratons, 6 miles wide at 45,000 mph.
+
+Every energy is in tons of TNT. The video is sped up so each one fits in seven seconds.
+
+Which one would you have survived? 👇
+
+#whatif #science #disaster #simulation #tsunami
+
+Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.mjs --cover 26.0`: the volcano erupting at the end of the avenue, the crowd in silhouette against the glow; "WHAT IF EVERY / natural disaster / hit your city?").
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of

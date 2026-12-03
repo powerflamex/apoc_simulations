@@ -338,6 +338,17 @@
       "env": {
         "PORT": "5391"
       }
+    },
+    {
+      "name": "disaster-ladder",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week 10/disaster-ladder/server.mjs"
+      ],
+      "port": 5401,
+      "env": {
+        "PORT": "5401"
+      }
     }
   ]
 }
