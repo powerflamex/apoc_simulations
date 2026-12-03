@@ -3670,6 +3670,70 @@ Cover: `week 10/moon-monsters/out/moon-monsters_v4_cover.png` (`node render.mjs 
 night pier with its disc and the stream of sea rising into it, the utility pole toppled, the stalls caved in, the crowd
 pinned flat; "WHAT IF / a black hole / replaced the Moon?"). The watermark comes in at 5.4 s here (after the title).
 
+## Next Short. What if a baseball was pitched at you faster and faster? — `week 10/baseball-light/out/baseball-light_v4_1080x1920_60fps_tiktok.mp4`
+
+46.4 s, loops (built Dec 2). One viewpoint the whole video: you are the batter (lower right, "YOU" tag on frame 0, YOU on your
+jersey), the camera is over your shoulder at home plate, the pitcher down the middle, a packed night-game bowl behind him
+(5,600 fans, suites, light towers, a city skyline). Six pitches, each faster; each one is slowed down so it can be seen, and
+the line under the counter is the REAL time left (0.38 s down to 57 ns). The white between pitches is under 0.3 s and puts
+the stadium back, the crowd already reacting to the last one. In order:
+0:00 100 MPH: the ball already in the air at your eye line, the pitcher in his follow-through, the crowd on its feet with
+phones up; you swing, the crack, a line drive into the stands, the crowd erupts (no caption: the title is up for 5 s).
+0:03 1,000 MPH: a vapour cone round the ball; the bat snaps in your hands, a sonic ring and dust run over the field, wood
+flies at the lens, you stagger, a wave of fans ducks. Popup SONIC BOOM (0:05.2), caption "Mach 1.3. You're hit before
+you hear it." (0:06.6).
+0:09 10,000 MPH: fans with hands over their ears; a white-hot comet from the hand to you in 0.4 s, the bat bursts into
+flame, a strip of turf burns from the mound to the plate, the shock throws you, the suite glass bursts in a ripple, the
+crowd runs up the aisles. Popup A METEOR (0:10.3), caption "Mach 13. It burns like a meteor." (0:11.7).
+0:17 1,000,000 MPH: the crowd already running; a glowing line from hand to plate, a flash, you cower; a wall of dust and
+fire races out over the infield, the pitcher is gone, it reaches the stands: seats and panels thrown, fires, smoke.
+Popup NOT A BALL (0:18.0), caption "3.5 tons of TNT go off at the plate." (0:19.4).
+0:26 100,000,000 MPH: fans down on the floor; a spark at the mound swells into a fireball that swallows the infield and
+the stands, the stadium burns in its orange light. Popup A FIREBALL (0:27.0), caption "35 kilotons. More than two
+Hiroshimas." (0:28.4).
+0:35.5 99% LIGHT SPEED: fans frozen, staring at the mound; a blue-white point and a sphere of light; the field bleaches,
+then the stands and the skyline; popup ONE FLASH (0:37.0), caption "19 megatons. The air can't get out of the way."
+(0:38.4); full white at 0:45.1, which clears onto frame 0.
+Sound: the crowd's roar and the crack of the bat from the first second; a sonic crack and snapping wood; a sizzle as the
+ball ignites, a boom, glass, fire; a zip and a huge boom with a rolling rumble; a rising whine and a swelling roar; a shriek
+that climbs for seven seconds, then a hush and a thin ringing; the owner's scream (as the crowd runs from the meteor) and
+gasp (before the blast).
+
+Facts (checked Dec 2, 2026; also at the top of `src/timeline.js`): a baseball is 145 g and 7.4 cm across; the pitch is
+~17 m from the hand to you. Energy = 1/2 m v^2: 100 mph 145 J; 1,000 mph 14.5 kJ (a .50 cal bullet) and Mach 1.3 (it beats the
+sound of the throw, 17 m / 343 m/s = 50 ms, by 12 ms); 10,000 mph 1.45 MJ (a hand grenade), Mach 13, the shock layer is
+thousands of degrees; 1,000,000 mph (447 km/s) 14.5 GJ = 3.5 t of TNT, the ball stops in ~29 m of air (m / (rho x area)), so
+the energy goes into a line blast along the lane, ~3-5 psi at the stands (Hopkinson scaling); 100,000,000 mph (0.15 c)
+145 TJ = 35 kt (Hiroshima ~15 kt), all dumped in the first metres of air, a fireball ~350 m wide; 99% of light (relativistic,
+(gamma - 1) m c^2) 79 PJ = 19 Mt (Castle Bravo 15 Mt), 57 ns to reach you. Changes from the brief: the "through the catcher's
+mitt and the wall behind you" is not shown (it is behind the camera, and a soft ball would flatten against a wall rather
+than pass through); at 10,000 mph the grass burns from glowing flakes the ball sheds (its own heat is too short to light
+turf) and the suite glass bursts as the shock reaches it (at that distance this is only the near windows, ~0.1-0.5 psi);
+"the stands behind you torn open" is drawn as the stands in front of you, where the blast wall reaches them. Honest notes:
+every pitch is slowed down (the real time shows in the countdown); the ball is drawn twice life size so it reads on a phone;
+the fireball and the flash are drawn as billowing spheres, the blast wall as dust and fire; the ballpark, the people and the
+city are made up.
+
+**YouTube title (85 chars, emoji counted as 2)**
+What if a baseball was pitched at you faster and faster? Up to light speed ⚾ #whatif
+
+**YouTube description**
+Every pitch is faster. Every one reaches you sooner.
+100 mph: you hit it.
+1,000 mph (Mach 1.3): it beats the sound of the throw. The bat snaps.
+10,000 mph: it glows like a meteor and sets the turf on fire.
+1,000,000 mph: it never arrives as a ball. 3.5 tons of TNT go off at the plate.
+100,000,000 mph: a 35 kiloton fireball. More than two Hiroshimas.
+99% of light speed: 19 megatons. The air has no time to get out of the way.
+
+The countdown is the real time left, from 0.38 seconds down to 57 billionths of a second. The video is slowed down so you can see it.
+
+Which pitch would you have swung at? 👇
+
+#whatif #science #physics #baseball #simulation
+
+Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 26.75`: the 100,000,000 mph fireball swelling at the mound in front of the packed stands, you cowering in the foreground; "WHAT IF A BASEBALL WAS PITCHED AT YOU / faster and faster? / until it hits light speed")
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
