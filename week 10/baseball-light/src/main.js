@@ -6,9 +6,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { makeWorld } from './world.js';
 import { makeOverlay } from './overlay.js';
-import { state, VIDEO_DURATION, LOOP, WHITE_CLEAR } from './timeline.js';
+import { state, stopAt, STOPS, VIDEO_DURATION, LOOP, WHITE_CLEAR } from './timeline.js';
 import { CAM } from './layout.js';
-import { DEG, wobble } from './util.js';
+import { DEG, wobble, smooth } from './util.js';
 import { makeCompositor } from './compose.js';
 
 const W = 1080, H_ = 1920;
@@ -58,7 +58,16 @@ const finish = new ShaderPass({
       vec3 col = vec3(texture2D(tDiffuse, vUv + off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv - off).b);
       col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.12);
       col *= 1.0 - uVig * dot(c * vec2(1.0, 0.75), c * vec2(1.0, 0.75)) * 2.4;
-      col *= 1.0 - uTitle * 0.34 * exp(-pow((vUv.y - 0.86) / 0.1, 2.0));
+      // under the title: the crowd is dimmed, desaturated and softened so the letters read
+      if (uTitle > 0.001) {
+        float band = exp(-pow((vUv.y - 0.80) / 0.095, 2.0)) * uTitle;
+        vec3 bl = vec3(0.0);
+        for (int k = -3; k <= 3; k++) for (int j = -3; j <= 3; j++) bl += texture2D(tDiffuse, vUv + vec2(float(k) * 0.0065, float(j) * 0.0037)).rgb;
+        bl /= 49.0;
+        col = mix(col, bl, band * 0.85);
+        float lum = dot(col, vec3(0.3, 0.55, 0.15));
+        col = mix(col, vec3(lum), band * 0.45) * (1.0 - 0.58 * band);
+      }
       // inside the fireball: a hot, churning veil over everything
       if (uHaze > 0.0) {
         vec2 q = vec2(vUv.x * uAspect * 2.2, vUv.y * 2.2);
@@ -83,6 +92,11 @@ function placeCamera(v, o) {
     p += wobble(v * 29, 6) * 1.1 * DEG * sh; roll += wobble(v * 19, 8) * 1.4 * DEG * sh; yaw += wobble(v * 25, 2) * 0.8 * DEG * sh;
   }
   if (o && o.kick) { p += o.kick.p * DEG; yaw += o.kick.y * DEG; }
+  // a slow push-in through the aftermath, so no shot is ever held still (it resets inside the white between pitches)
+  const si = stopAt(v), sst = STOPS[si];
+  const push = si < STOPS.length - 1 && !cov ? smooth(sst.hit, sst.hit + 2.0, v) : 0;
+  const fov = CAM.fov * (1 - 0.06 * push);
+  if (Math.abs(camera.fov - fov) > 1e-4) { camera.fov = fov; camera.updateProjectionMatrix(); }
   camera.position.set(x, y, z);
   camera.rotation.set(p, yaw, roll);
   camera.updateMatrixWorld();

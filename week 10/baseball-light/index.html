@@ -22,34 +22,39 @@
   #stage canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
 
   .wide #stage, .wide #stage canvas { width: 1920px; height: 1080px; }
-  .clean #counter, .clean #caption, .clean #title, .clean #cover, .clean #you, .clean #line, .clean #popup { display: none !important; }
+  .clean #counter, .clean #caption, .clean #title, .clean #cover, .clean #you, .clean #line, .clean #popup, .clean #slowwrap { display: none !important; }
 
   .serif { font-family: 'Cormorant', Georgia, serif; color: #f4efe6; }
 
-  /* the title (up ~5 s), then the counter: 80+ px between them; popups and captions centred on 540, <= 700 px wide */
-  #title { position: absolute; left: 80px; right: 80px; top: 128px; text-align: center; opacity: 0;
-    text-shadow: 0 2px 30px rgba(0,0,0,.85), 0 1px 4px rgba(0,0,0,.9); }
-  #title .t { font: 600 84px/1.05 'Cormorant', serif; }
-  #counter { position: absolute; left: 0; right: 0; top: 484px; text-align: center;
+  /* the title (up ~4.5 s, over a dimmed, softened crowd), then the counter 80+ px below it; popups and captions centred on 540,
+     <= 700 px wide, heavy with a dark halo, all above ~1250 px */
+  #title { position: absolute; left: 12px; right: 12px; top: 275px; text-align: center; opacity: 0; }
+  #title .t { font: 700 84px/1.06 'Cormorant', serif; text-wrap: balance; color: #fff;
+    text-shadow: 1.5px 0 0 #fff, -1.5px 0 0 #fff, 0 1.5px 0 #fff, 0 -1.5px 0 #fff, 0 0 3px #000, 0 0 3px #000, 3px 3px 0 rgba(0,0,0,.9), -3px 3px 0 rgba(0,0,0,.9), 3px -3px 0 rgba(0,0,0,.9), -3px -3px 0 rgba(0,0,0,.9), 0 4px 26px rgba(0,0,0,.95); }
+  #counter { position: absolute; left: 0; right: 0; top: 548px; text-align: center;
     text-shadow: 0 0 3px rgba(0,0,0,1), 0 0 10px rgba(0,0,0,.9), 0 2px 22px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9); }
   #counter .label { font: 700 34px 'Cormorant', serif; letter-spacing: .2em; padding-left: .2em; color: #ffffff; white-space: nowrap; }
-  #counter .value { font: 600 124px/1 'Cormorant', serif; letter-spacing: .02em; margin-top: 4px; white-space: nowrap; color: #ffffff;
+  #counter .value { font: 700 124px/1 'Cormorant', serif; letter-spacing: .02em; margin-top: 4px; white-space: nowrap; color: #ffffff;
     font-variant-numeric: lining-nums tabular-nums; }
-  #line { position: absolute; left: 20px; right: 20px; top: 654px; text-align: center; opacity: 0;
+  #line { position: absolute; left: 20px; right: 20px; top: 722px; text-align: center; opacity: 0;
     font: 700 46px 'Cormorant', serif; color: #ffffff; letter-spacing: .05em; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums;
     text-shadow: 0 0 2px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,1), 0 0 7px rgba(0,0,0,.95), 0 2px 18px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.9); }
-  #popup { position: absolute; left: 170px; right: 170px; top: 800px; text-align: center; opacity: 0; white-space: nowrap;
-    font: italic 600 124px/1 'Cormorant', serif; color: #ffd98a; font-variant-numeric: lining-nums;
-    text-shadow: 0 0 3px rgba(0,0,0,1), 0 2px 8px rgba(0,0,0,.95), 0 0 26px rgba(0,0,0,.9); }
-  #caption { position: absolute; left: 190px; right: 190px; top: 806px; text-align: center; opacity: 0;
-    font: italic 600 62px/1.1 'Cormorant', serif;
-    text-shadow: 0 0 3px rgba(0,0,0,1), 0 2px 10px rgba(0,0,0,.95), 0 0 28px rgba(0,0,0,.85); }
+  #slowwrap { position: absolute; left: 0; right: 0; top: 790px; text-align: center; opacity: 0; }
+  #slow { display: inline-block; padding: 4px 26px 6px; background: rgba(8,8,12,.66); color: #ffd36b; white-space: nowrap;
+    font: 700 42px/1.1 'Cormorant', serif; letter-spacing: .12em; padding-left: calc(26px + .12em); font-variant-numeric: lining-nums tabular-nums;
+    text-shadow: 0 0 2px #000, 0 0 5px #000, 0 2px 12px rgba(0,0,0,.8); }
+  #popup { position: absolute; left: 170px; right: 170px; top: 896px; text-align: center; opacity: 0; white-space: nowrap;
+    font: 700 108px/1 'Cormorant', serif; color: #ffd98a; font-variant-numeric: lining-nums;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 3px 3px 0 rgba(0,0,0,.92), -3px 3px 0 rgba(0,0,0,.92), 3px -3px 0 rgba(0,0,0,.92), -3px -3px 0 rgba(0,0,0,.92), 0 3px 14px rgba(0,0,0,.95), 0 0 34px rgba(0,0,0,.9); }
+  #caption { position: absolute; left: 190px; right: 190px; top: 896px; text-align: center; opacity: 0; color: #fff;
+    font: 700 66px/1.08 'Cormorant', serif;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 2.5px 2.5px 0 rgba(0,0,0,.92), -2.5px 2.5px 0 rgba(0,0,0,.92), 2.5px -2.5px 0 rgba(0,0,0,.92), -2.5px -2.5px 0 rgba(0,0,0,.92), 0 3px 14px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.9); }
 
   #cover { position: absolute; left: 40px; right: 40px; top: 190px; text-align: center; opacity: 0;
     text-shadow: 0 4px 44px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.9); }
   #cover .k { font: 600 52px 'Cormorant', serif; letter-spacing: .14em; }
   #cover .w { font: italic 500 200px/1 'Cormorant', serif; color: #f1c978; margin: 10px 0 0; }
-  #cover .q { font: 600 96px/1.05 'Cormorant', serif; }
+  #cover .q { font: 600 80px/1.05 'Cormorant', serif; white-space: nowrap; }
 
   #you { position: absolute; left: 0; top: 0; width: 240px; text-align: center; opacity: 0;
     text-shadow: 0 2px 16px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9); }
@@ -74,16 +79,17 @@
     <div class="value">100 MPH</div>
   </div>
   <div id="line" class="serif"></div>
+  <div id="slowwrap" class="serif"><div id="slow"></div></div>
   <div id="popup" class="serif"></div>
   <div id="caption" class="serif"></div>
   <div id="you" class="serif"><div class="t">YOU</div><div class="ln"></div></div>
   <div id="title" class="serif">
-    <div class="t">What if a baseball was pitched at you faster and faster?</div>
+    <div class="t">What if a baseball was pitched at you at the speed of light?</div>
   </div>
   <div id="cover" class="serif">
     <div class="k">WHAT IF A BASEBALL WAS PITCHED AT YOU</div>
-    <div class="w">faster and faster?</div>
-    <div class="q">until it hits light speed</div>
+    <div class="w">at the speed of light?</div>
+    <div class="q">from 100 mph to 99% of light</div>
   </div>
   <div id="flash"></div>
 </div>

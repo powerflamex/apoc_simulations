@@ -1,10 +1,10 @@
 // The ballpark, in metres. Home plate is the origin, the pitcher's rubber is at z = -18.44, centre field is -z.
-// You (a left-handed batter) stand at x = +0.95; the camera is over your shoulder at CAM (2.25 m behind you).
+// You (a left-handed batter) stand at x = +0.95; the camera is behind you at CAM (5.6 m behind the plate, a tight lens so the pitcher reads).
 // Polar helpers: r from the plate, th (radians) from centre field toward +x; P(r, th, h) -> [x, y, z].
 import { rng, lerp } from './util.js';
 
 export const MOUND_Z = -18.44;
-export const CAM = { x: 0.62, y: 1.62, z: 2.25, pitch: 1.0, fov: 60 };
+export const CAM = { x: 0.5, y: 1.62, z: 5.6, pitch: 0.8, fov: 33 };
 export const BAT_X = 0.95;
 export const FENCE_CF = 100, FENCE_LN = 84;
 export const fenceR = (th) => FENCE_LN + (FENCE_CF - FENCE_LN) * Math.pow(Math.cos(2 * th), 2);

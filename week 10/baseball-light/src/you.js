@@ -35,9 +35,16 @@ function swingPose(u, grip, dir) {
   for (let j = 0; j < 3; j++) { _g.setComponent(j, cr(a[1][j], b[1][j], c[1][j], d[1][j], t)); _d.setComponent(j, cr(a[2][j], b[2][j], c[2][j], d[2][j], t)); }
   grip.copy(_g); dir.copy(_d).normalize();
 }
-export const SWING_RATE = 1.24;                     // u per video second; contact (u = 0.82) lands on the stop's hit
-export function swingStart(i) { const st = STOPS[i]; return Math.max(st.rel + 0.12, st.hit - 0.82 / SWING_RATE); }
-export function swingU(i, v) { return (v - swingStart(i)) * SWING_RATE; }
+// stop 1 is real speed: a quick swing (0.28 s from the load to contact at u = 0.82). Every later pitch is slowed down, so the swing
+// is slow too: it starts 0.15 s after the release and reaches contact (u = 0.82) exactly when the pitch reaches you.
+const SWING_REAL = 2.9;
+export function swingTimes(i) {
+  const st = STOPS[i];
+  if (i === 0) return { start: st.hit - 0.82 / SWING_REAL, rate: SWING_REAL };
+  const start = st.rel + 0.15;
+  return { start, rate: 0.82 / (st.hit - start) };
+}
+export function swingU(i, v) { const { start, rate } = swingTimes(i); return (v - start) * rate; }
 
 // two-bone IK: the middle joint for a limb from s to h with the given bone lengths, bending toward pole
 const _a = V(), _b = V(), _c = V();
@@ -109,20 +116,50 @@ export function makeYou(scene) {
 
   const P0 = V(), N = V(), SL = V(), SR = V(), E = V(), H = V(), HL = V(), HR = V(), tmp = V(), tmp2 = V();
   const Fh = V(), Rh = V(), Ft = V(), Rt = V(), Ut = V(), grip = V(), dir = V(), knob = V();
-  const out = { youAt: V(), grip: V(), dir: V(), tip: V(), knob: V(), contact: V(), vis: true, u: 0, hands: V() };
+  const out = { youAt: V(), grip: V(), dir: V(), tip: V(), knob: V(), contact: V(), pelvis: V(0.95, 0.86, 0), vis: true, u: 0, hands: V() };
 
-  // the batter's state at video time v: swing progress, knock-back, cower, what the bat is doing
+  // the batter's state at video time v: what he does at each pitch (swing and hit; the bat snaps; thrown onto his back; a dive;
+  // arms over his face and knocked back; flung sideways; a crouch; a forearm over his eyes)
   function stateAt(v) {
-    const i = stopAt(v), st = STOPS[i], tr = v - st.rel;
-    const s = { i, vis: true, u: -1, kb: 0, cower: 0, hang: 0, bat: 'whole', thrown: 0, tt: v - st.t0 };
-    if (i <= 2) {
-      s.u = swingU(i, v);
-      if (i === 1) { const k = smooth(S.p1k.hit, S.p1k.hit + 0.25, v); s.kb = 0.55 * k * (1 - 0.35 * smooth(S.p1k.hit + 1.0, S.p1k.hit + 2.6, v)); s.bat = v >= S.p1k.hit ? 'broken' : 'whole'; if (v > S.p1k.hit) s.u = Math.min(s.u, 1.0 + 0.0 * 0.4); }
-      if (i === 2) { s.bat = v >= S.p10k.hit ? 'burning' : 'whole'; s.thrown = smooth(S.p10k.hit, S.p10k.hit + 0.5, v); if (v >= S.p10k.hit) s.u = Math.min(s.u, 0.9); }
-      if (i === 0) s.kb = 0.12 * smooth(S.p100.hit, S.p100.hit + 0.3, v) * (1 - smooth(S.p100.hit + 0.5, S.p100.hit + 1.6, v));
-    } else if (i === 3) { s.vis = v < S.p1m.hit; s.cower = smooth(0, 0.3, s.tt); s.bat = 'dropped'; }
-    else if (i === 4) { s.cower = smooth(0, 0.35, s.tt); s.bat = 'dropped'; s.vis = v < S.p100m.rel + 3.0; }
-    else { s.hang = smooth(0, 0.5, s.tt); s.bat = 'hanging'; s.vis = v < S.c99.rel + 4.8; }
+    const i = stopAt(v), st = STOPS[i], hit = st.hit, rel = st.rel;
+    const s = { i, vis: true, u: -1, kb: 0, lean: 0, cower: 0, hang: 0, bat: 'whole', bd: 0, thrown: 0, lift: 0, cheer: 0, fall: 0, dive: 0, brace: 0, shield: 0, back: 0, tt: v - st.t0 };
+    const uraw = swingU(i, v);
+    const post = (r) => 0.82 + (v - hit) * r;                       // after contact the swing runs on faster
+    if (i === 0) {
+      s.u = v < hit ? uraw : post(SWING_REAL);
+      s.kb = 0.12 * smooth(hit, hit + 0.3, v) * (1 - smooth(hit + 0.5, hit + 1.6, v));
+      s.bd = smooth(hit + 0.55, hit + 0.9, v);                        // he flips the bat away and throws his arms up
+      s.cheer = smooth(hit + 0.6, hit + 0.95, v);
+    } else if (i === 1) {
+      s.u = v < hit ? uraw : Math.min(post(1.6), 1.0);
+      s.bat = v >= hit ? 'broken' : 'whole';
+      s.kb = 0.55 * smooth(hit, hit + 0.25, v) * (1 - 0.35 * smooth(hit + 1.0, hit + 2.0, v));
+    } else if (i === 2) {
+      s.u = v < hit ? uraw : Math.min(post(1.2), 0.9);
+      s.bat = v >= hit ? 'burning' : 'whole';
+      s.thrown = smooth(hit - 0.02, hit + 0.9, v);                   // the shock throws him sideways off his feet, tumbling, out of the frame
+      s.vis = v < hit + 1.3;
+    } else if (i === 3) {
+      const td = hit - 0.35;                                          // he sees the burning line coming: the bat drops, he dives
+      s.u = uraw; s.bd = smooth(td, td + 0.35, v);
+      s.dive = smooth(td, td + 0.5, v);
+    } else if (i === 4) {
+      const tb = hit - 0.95;                                          // turns his shoulder, arms over his face
+      s.u = uraw; s.bd = smooth(tb, tb + 0.35, v);
+      s.brace = smooth(tb, tb + 0.55, v);
+      s.back = smooth(hit, hit + 0.5, v);                             // the wall knocks him back a step
+    } else if (i === 5) {
+      const tb = hit - 0.7;
+      s.u = uraw; s.bd = smooth(tb, tb + 0.35, v);
+      s.brace = smooth(tb, tb + 0.5, v);
+      s.lift = smooth(hit, hit + 0.6, v);                             // lifted off his feet and flung back toward the lens, into the white
+      s.vis = v < hit + 0.75;
+    } else if (i === 6) {
+      s.cower = smooth(rel + 0.2, rel + 0.85, v); s.bd = smooth(rel + 0.2, rel + 0.55, v);
+      s.vis = v < rel + 3.05;                                         // the fireball reaches him
+    } else {
+      s.shield = smooth(rel + 0.15, rel + 0.7, v); s.hang = s.shield;
+    }
     return s;
   }
 
@@ -133,26 +170,32 @@ export function makeYou(scene) {
     g.visible = st.vis;
     if (!st.vis) return out;
     // ---- body
-    const swing = st.u >= -0.35 && st.bat !== 'dropped' && st.bat !== 'hanging';
+    const swing = st.u >= -0.35;
     const u = clamp(st.u, -0.35, 1.6);
     swingPose(swing ? u : -0.35, grip, dir);
-    // turn: hips lead the shoulders
-    const hipYaw = swing ? lerp(0.1, -1.45, smooth(0.05, 0.78, u)) + lerp(0, -0.2, smooth(1.0, 1.4, u)) : 0.1;
-    const shYaw = swing ? lerp(0.0, -1.65, smooth(0.15, 0.86, u)) + lerp(0, -0.3, smooth(1.0, 1.5, u)) : 0.0;
-    let px = BAT_X, py = 0.86, pz = 0.0;
-    px += st.kb * 0.55; pz += st.kb * 0.25;
-    // thrown (stop 3): the shock throws you away from the plate, spinning
-    if (st.thrown > 0) { px += 1.6 * st.thrown; py += 0.5 * Math.sin(Math.PI * Math.min(st.thrown, 1)); pz += 0.7 * st.thrown; }
-    let lean = 0.1 + (swing ? 0.18 * smooth(0.2, 0.7, u) : 0) - st.kb * 0.5 - st.thrown * 0.8;
-    // cower (stops 4, 5): down on the heels, arms over the head
-    py -= 0.35 * st.cower; lean += 0.7 * st.cower;
-    P0.set(px, py, pz);
+    // turn: hips lead the shoulders (the reactions turn him toward the camera, or flat to the ground)
+    let hipYaw = swing ? lerp(0.1, -1.45, smooth(0.05, 0.78, u)) + lerp(0, -0.2, smooth(1.0, 1.4, u)) : 0.1;
+    let shYaw = swing ? lerp(0.0, -1.65, smooth(0.15, 0.86, u)) + lerp(0, -0.3, smooth(1.0, 1.5, u)) : 0.0;
+    const faceCam = Math.max(st.brace, st.shield), prone = Math.max(st.dive, st.fall);
+    if (faceCam > 0) { hipYaw = lerp(hipYaw, 0.8, faceCam); shYaw = lerp(shYaw, 1.1, faceCam); }
+    if (prone > 0) { hipYaw = lerp(hipYaw, -1.45, prone); shYaw = lerp(shYaw, -1.65, prone); }
+    let px = BAT_X + st.kb * 0.55, py = 0.86, pz = st.kb * 0.25;
+    py += 0.14 * st.cheer * Math.abs(Math.sin(v * 9));                         // a little hop
+    px += 0.2 * st.back; pz += 1.3 * st.back;                                  // the wall knocks him back toward the lens
+    if (st.thrown > 0) { const t = st.thrown; px += 3.2 * t; py += 1.3 * Math.sin(Math.PI * Math.min(t, 1) * 0.8); pz += 1.4 * t; }
+    if (st.lift > 0) { const t = st.lift; px += 0.5 * t; py += 1.1 * Math.sin(Math.PI * Math.min(t, 1) * 0.7); pz += 3.6 * t; }
+    px += 0.25 * st.dive; py -= 0.58 * st.dive; pz -= 1.6 * st.dive;           // the dive: flat on his front, sliding toward the mound
+    px += 0.4 * st.fall; py -= 0.62 * st.fall; pz += 0.95 * st.fall;           // the fall: flat on his back, head toward the lens
+    let lean = 0.1 + (swing ? 0.18 * smooth(0.2, 0.7, u) : 0) - st.kb * 0.5 - st.thrown * 0.8 - st.lift * 0.9 - st.back * 0.55 + 0.7 * st.cower + 3.6 * st.dive - 4.2 * st.fall + 0.25 * st.brace;
+    py -= 0.35 * st.cower;
+    P0.set(px, py, pz); out.pelvis.copy(P0);
     Fh.set(-Math.cos(hipYaw), 0, Math.sin(hipYaw)); Rh.set(-Math.sin(hipYaw), 0, -Math.cos(hipYaw));
     Ft.set(-Math.cos(shYaw), 0, Math.sin(shYaw)); Rt.set(-Math.sin(shYaw), 0, -Math.cos(shYaw));
     Ut.set(0, 1, 0).addScaledVector(Ft, lean).normalize();
-    // feet: planted
-    const fxo = st.kb * 0.35 + st.thrown * 1.0;
-    const footR = V(px - st.kb * 0.55 + fxo - 0.02 + 0.0, 0.05 + 0.25 * st.thrown, -0.34 + 0.2 * st.thrown), footL = V(px - st.kb * 0.55 + fxo, 0.05 + 0.2 * st.thrown, 0.34 + 0.25 * st.thrown);
+    // feet: planted (they slide a little with the knock-back); in the air when he is thrown
+    const air = clamp(Math.max(st.thrown, st.lift) * 3);
+    const footR = V(BAT_X + st.kb * 0.35 - 0.02 + 0.5 * st.dive, 0.05, -0.34 + 1.0 * st.back * 0 + 0.3 * st.back), footL = V(BAT_X + st.kb * 0.35 + 0.5 * st.dive, 0.05, 0.34 + 1.0 * st.back);
+    if (air > 0) { footR.lerp(V(px + 0.1, py - 0.7, pz - 0.2), air); footL.lerp(V(px - 0.1, py - 0.78, pz + 0.25), air); }
     // legs
     const hipR = tmp.copy(P0).addScaledVector(Rh, 0.1), hipL = tmp2.copy(P0).addScaledVector(Rh, -0.1);
     const kneeR = ik2(hipR, footR.clone().setY(footR.y + 0.09), 0.43, 0.43, Fh.clone().multiplyScalar(1).add(V(0, 0, 0)), V());
@@ -160,8 +203,8 @@ export function makeYou(scene) {
     const ankR = footR.clone().setY(footR.y + 0.09), ankL = footL.clone().setY(footL.y + 0.09);
     limb(thigh[1], hipR, kneeR); limb(shin[1], kneeR, ankR); limb(sock[1], kneeR.clone().lerp(ankR, 0.45), ankR);
     limb(thigh[0], hipL, kneeL); limb(shin[0], kneeL, ankL); limb(sock[0], kneeL.clone().lerp(ankL, 0.45), ankL);
-    cleat[1].position.copy(footR).setY(0.045); cleat[1].rotation.set(0, -1.5708, 0);
-    cleat[0].position.copy(footL).setY(0.045); cleat[0].rotation.set(0, -1.5708, 0);
+    cleat[1].position.copy(footR).setY(footR.y - 0.005); cleat[1].rotation.set(0, -1.5708, 0);
+    cleat[0].position.copy(footL).setY(footL.y - 0.005); cleat[0].rotation.set(0, -1.5708, 0);
     // pelvis + torso
     pelvis.position.copy(P0); basis(pelvis, Rh, Y, Fh.clone().negate());
     belt.position.copy(P0).setY(P0.y + 0.1); belt.quaternion.copy(pelvis.quaternion);
@@ -171,45 +214,57 @@ export function makeYou(scene) {
     const topC = V().copy(P0).addScaledVector(Ut, 0.6);                     // base of the neck
     SR.copy(topC).addScaledVector(Rt, 0.2); SL.copy(topC).addScaledVector(Rt, -0.2);
     shoulders[1].position.copy(SR); shoulders[0].position.copy(SL);
-    // ---- the bat and the hands
-    let batMode = st.bat;
-    if (batMode === 'dropped') { grip.set(BAT_X + 0.25, 0.1, 0.5); dir.set(-0.3, 0.05, 0.95).normalize(); }
-    else if (batMode === 'hanging') { grip.set(BAT_X - 0.1, 0.78, 0.05); dir.set(-0.1, -0.98, 0.1).normalize(); }
-    if (swing && st.kb > 0) { grip.x += st.kb * 0.35; }
-    if (st.thrown > 0) { grip.addScaledVector(V(1, 0.3, 0.3), 1.6 * st.thrown); }
-    knob.copy(grip).addScaledVector(dir, -0.16);
-    bat.position.copy(knob); bat.quaternion.copy(_q.setFromUnitVectors(Y, dir));
-    out.grip.copy(grip); out.dir.copy(dir); out.knob.copy(knob);
-    out.tip.copy(knob).addScaledVector(dir, BAT_LEN);
-    out.contact.copy(knob).addScaledVector(dir, 0.66);
-    // the hands: two grips a hand-width apart on the bat (cower / hang: hands go to the head / hang)
-    HL.copy(grip).addScaledVector(dir, -0.065); HR.copy(grip).addScaledVector(dir, 0.065);
-    if (st.cower > 0) {
-      const hd = V().copy(P0).addScaledVector(Ut, 0.88).addScaledVector(Ft, 0.12);
-      HL.lerp(V(hd.x, hd.y + 0.02, hd.z + 0.1), st.cower); HR.lerp(V(hd.x, hd.y + 0.02, hd.z - 0.1), st.cower);
-    }
-    if (st.hang > 0) {
-      HL.lerp(V(px - 0.05, 0.85, 0.12), st.hang); HR.lerp(V(px - 0.05, 0.85, -0.12), st.hang);
-    }
-    // arms: rear (left) arm bends with the elbow down/out, front (right) arm likewise
-    ik2(SL, HL, 0.3, 0.28, V(0.4, -1.0, 0.8), E); limb(upperArm[0], SL, E); limb(foreArm[0], E, HL); gloves[0].position.copy(HL);
-    ik2(SR, HR, 0.3, 0.28, V(0.6, -1.0, -0.4), E); limb(upperArm[1], SR, E); limb(foreArm[1], E, HR); gloves[1].position.copy(HR);
-    // head: looks at the pitcher (the ball), a little down; the helmet turns with it
+    // ---- the head: looks at the pitcher (the ball), a little down; the helmet turns with it
     const hc = V().copy(topC).addScaledVector(Ut, 0.22);
     limb(neck, topC, hc);
     head.position.copy(hc);
     const gz = V(0.0, -0.04, -1).normalize();
     if (st.cower > 0) gz.lerp(V(-0.3, -0.7, -0.4), st.cower).normalize();
     if (st.hang > 0) gz.lerp(V(-0.15, 0.1, -1), st.hang).normalize();
+    if (faceCam > 0) gz.lerp(V(0.15, -0.1, 1), faceCam).normalize();
+    if (st.dive > 0) gz.lerp(V(0, -0.35, -1), st.dive).normalize();
+    if (st.fall > 0) gz.lerp(V(0.1, 1, 0.1), st.fall).normalize();
     const hr = V().crossVectors(Y, gz).normalize();                       // head's local +x (its left when facing gz)
     basis(head, hr, V().crossVectors(gz, hr).normalize(), gz);
+    // ---- the bat and the hands
+    let batMode = st.bat;
+    if (st.bd > 0) {                                                        // the bat drops to the ground
+      grip.lerp(V(BAT_X + 0.3, 0.07, 0.35), st.bd); dir.lerp(V(-0.3, 0.05, 0.95).normalize(), st.bd).normalize();
+    }
+    if (st.hang > 0) { grip.lerp(V(BAT_X - 0.1, 0.78, 0.05), st.hang); dir.lerp(V(-0.1, -0.98, 0.1), st.hang).normalize(); }
+    if (swing && st.kb > 0) { grip.x += st.kb * 0.35; }
+    if (st.fall > 0) { grip.lerp(V(BAT_X + 1.0, 0.06, 0.6), smooth(0, 0.6, st.fall)); dir.lerp(V(0.2, 0.02, 1).normalize(), smooth(0, 0.6, st.fall)).normalize(); }
+    if (st.thrown > 0) { grip.addScaledVector(V(1, 0.3, 0.3), 1.6 * st.thrown); }
+    if (st.lift > 0) { grip.addScaledVector(V(0.2, 0.5, 1), 2.4 * st.lift); }
+    knob.copy(grip).addScaledVector(dir, -0.16);
+    bat.position.copy(knob); bat.quaternion.copy(_q.setFromUnitVectors(Y, dir));
+    out.grip.copy(grip); out.dir.copy(dir); out.knob.copy(knob);
+    out.tip.copy(knob).addScaledVector(dir, BAT_LEN);
+    out.contact.copy(knob).addScaledVector(dir, 0.66);
+    // the hands: two grips a hand-width apart on the bat, or wherever the reaction puts them
+    HL.copy(grip).addScaledVector(dir, -0.065); HR.copy(grip).addScaledVector(dir, 0.065);
+    const faceP = V().copy(hc).addScaledVector(gz, 0.14).add(V(0, -0.02, 0));
+    if (st.cower > 0) {
+      const hd = V().copy(P0).addScaledVector(Ut, 0.88).addScaledVector(Ft, 0.12);
+      HL.lerp(V(hd.x, hd.y + 0.02, hd.z + 0.1), st.cower); HR.lerp(V(hd.x, hd.y + 0.02, hd.z - 0.1), st.cower);
+    }
+    if (st.brace > 0) { HL.lerp(V(faceP.x + 0.05, faceP.y - 0.01, faceP.z), st.brace); HR.lerp(V(faceP.x - 0.05, faceP.y + 0.03, faceP.z + 0.02), st.brace); }
+    if (st.shield > 0) { HR.lerp(V(faceP.x, faceP.y + 0.02, faceP.z), st.shield); HL.lerp(V(px - 0.12, 0.8, pz + 0.1), st.shield); }
+    if (st.cheer > 0) { HL.lerp(V(SL.x - 0.12, SL.y + 0.6, SL.z + 0.05), st.cheer); HR.lerp(V(SR.x + 0.12, SR.y + 0.62, SR.z + 0.05), st.cheer); }
+    if (st.dive > 0) { const hb = V().copy(hc).add(V(0, 0.09, 0.15)); HL.lerp(V(hb.x + 0.08, hb.y, hb.z), st.dive); HR.lerp(V(hb.x - 0.08, hb.y, hb.z), st.dive); }
+    if (st.fall > 0) { HL.lerp(V(SL.x - 0.5, SL.y + 0.12, SL.z + 0.25), st.fall); HR.lerp(V(SR.x + 0.5, SR.y + 0.12, SR.z + 0.25), st.fall); }
+    const flung = Math.max(st.thrown, st.lift);
+    if (flung > 0) { HL.lerp(V(SL.x, SL.y + 0.5, SL.z + 0.35), clamp(flung * 2)); HR.lerp(V(SR.x, SR.y + 0.5, SR.z + 0.35), clamp(flung * 2)); }
+    // arms: rear (left) arm bends with the elbow down/out, front (right) arm likewise
+    ik2(SL, HL, 0.3, 0.28, V(0.4, -1.0, 0.8), E); limb(upperArm[0], SL, E); limb(foreArm[0], E, HL); gloves[0].position.copy(HL);
+    ik2(SR, HR, 0.3, 0.28, V(0.6, -1.0, -0.4), E); limb(upperArm[1], SR, E); limb(foreArm[1], E, HR); gloves[1].position.copy(HR);
     out.youAt.copy(hc).add(V(0, 0.14, 0));
     // ---- the bat's state: whole, broken (handle + a free barrel), burning
-    bat.visible = batMode === 'whole' || batMode === 'dropped' || batMode === 'hanging' || batMode === 'burning';
+    bat.visible = batMode === 'whole' || batMode === 'burning';
     handle.visible = barrel.visible = false;
     if (batMode === 'broken') {
       bat.visible = false;
-      const tb = v - S.p1k.hit;
+      const tb = v - STOPS[1].hit;
       handle.visible = true; handle.position.copy(knob); handle.quaternion.copy(bat.quaternion);
       barrel.visible = tb >= 0 && tb < 1.4;
       // the barrel is flung toward the lens, spinning (it clears the camera on its left)
@@ -221,7 +276,7 @@ export function makeYou(scene) {
     }
     if (batMode === 'burning') {
       bat.visible = true;
-      const tb = v - S.p10k.hit;
+      const tb = v - STOPS[2].hit;
       bat.material = charMat;
       bat.scale.set(1, 1 - 0.5 * smooth(0.2, 1.2, tb), 1);
     } else { bat.material = woodMat; bat.scale.set(1, 1, 1); }

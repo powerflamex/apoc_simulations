@@ -146,7 +146,21 @@ function makeStands() {
     side: THREE.DoubleSide,
     vertexShader: /* glsl */ `
       attribute vec4 aInf; varying vec4 vInf; varying vec3 vWp; varying vec3 vN;
-      void main() { vInf = aInf; vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      uniform vec2 uCollapse;
+      // stop 6: the stands sag and slump toward the field as the shock reaches them (people.js / events.js use the same curve)
+      void main() {
+        vInf = aInf; vN = normal;
+        vec3 pos = position;
+        if (uCollapse.y > 0.5) {
+          float r = length(position.xz);
+          float j = fract(sin(floor((aInf.x + 0.44) / 0.05) * 91.7) * 43758.5453);
+          float tr = -0.9 * log(max(1.0e-4, 1.0 - max(r - 8.0, 0.0) / 300.0));
+          float c = smoothstep(0.0, 1.5, uCollapse.x - tr - j * 0.25);
+          pos.y -= c * mix(2.4, 7.7, smoothstep(18.0, 26.0, position.y));
+          pos.xz -= normalize(position.xz) * c * 6.0;
+        }
+        vec4 w = modelMatrix * vec4(pos, 1.0); vWp = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
     fragmentShader: /* glsl */ `
       varying vec4 vInf; varying vec3 vWp; varying vec3 vN; uniform float uWindow;
       ${COMMON}
@@ -342,31 +356,42 @@ export function makeStadium(scene, glows) {
   const glass = makeGlass(scene);
   const skyline = makeSkyline(scene);
   const props = makeProps(scene);
-  // light towers: a pole and a bank of lamps, drawn as glows each frame (the lamps are the brightest things in the frame)
+  // light towers: a pole and a bank of lamps (the lamps are drawn as glows: the brightest things in the frame); stop 6 brings
+  // two of them down toward the field (a group per tower, turned about its foot)
   const poleMat = new THREE.MeshBasicMaterial({ color: 0x14161c });
   const bankMat = new THREE.MeshBasicMaterial({ color: 0x0c0d12 });
   const towers = TOWERS.map((t) => {
     const [x, , z] = P(t.r, t.th, 0);
+    const grp = new THREE.Group(); grp.position.set(x, 0, z);
+    const toward = new THREE.Vector3(-x, 0, -z).normalize();         // toward the plate: the way it falls
     const pole = new THREE.Mesh(new THREE.BoxGeometry(2.6, t.h, 2.6).translate(0, t.h / 2, 0), poleMat);
-    pole.position.set(x, 0, z);
     const bank = new THREE.Mesh(new THREE.BoxGeometry(19, 11, 1.2), bankMat);
-    bank.position.set(x, t.h + 4.5, z);
+    bank.position.set(0, t.h + 4.5, 0);
     bank.lookAt(0, t.h + 4.5, 0);
-    scene.add(pole, bank);
-    return { x, z, h: t.h + 4.5, th: t.th };
+    grp.add(pole, bank);
+    scene.add(grp);
+    return { x, z, h: t.h + 4.5, th: t.th, grp, toward, axis: new THREE.Vector3(toward.z, 0, -toward.x), fall: 0 };
   });
   const lamps = [];
   const L = new THREE.Vector3();
   for (const t of towers) {
-    const dir = new THREE.Vector3(-t.x, 0, -t.z).normalize();       // toward the plate
-    const side = new THREE.Vector3(dir.z, 0, -dir.x);
+    const side = new THREE.Vector3(t.toward.z, 0, -t.toward.x);
     for (let a = 0; a < 6; a++) for (let b = 0; b < 4; b++) {
-      L.set(t.x, t.h, t.z).addScaledVector(side, (a - 2.5) * 3.0).addScaledVector(dir, 0.9); L.y += (b - 1.5) * 2.4;
-      lamps.push([L.x, L.y, L.z]);
+      L.set(0, t.h, 0).addScaledVector(side, (a - 2.5) * 3.0).addScaledVector(t.toward, 0.9); L.y += (b - 1.5) * 2.4;
+      lamps.push({ t, local: L.clone() });
     }
   }
+  const _w = new THREE.Vector3(), _q = new THREE.Quaternion();
+  // tilt tower i by angle psi (radians) toward the field
+  function fallTower(i, psi) {
+    const t = towers[i];
+    t.fall = psi;
+    t.grp.quaternion.setFromAxisAngle(t.axis, psi);
+    t.grp.position.set(t.x, -Math.sin(Math.min(psi, 1.5)) * 0.0, t.z);
+    t.grp.updateMatrixWorld(true);
+  }
   return {
-    ground, stands, glass, skyline, props, towers, lamps,
-    tick(glowsApi, k = 1) { for (const [x, y, z] of lamps) glowsApi.add(x, y, z, 7, 1.3 * k, 1.25 * k, 1.1 * k); },
+    ground, stands, glass, skyline, props, towers, lamps, fallTower,
+    tick(glowsApi, k = 1) { for (const { t, local } of lamps) { _w.copy(local).applyQuaternion(t.grp.quaternion).add(t.grp.position); glowsApi.add(_w.x, _w.y, _w.z, 7, 1.3 * k, 1.25 * k, 1.1 * k); } },
   };
 }

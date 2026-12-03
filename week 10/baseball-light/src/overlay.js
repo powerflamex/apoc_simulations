@@ -1,12 +1,14 @@
 // The overlay: the opening title and the YOU tag, the counter (pitch speed) with its one line (the real time left before the
-// ball reaches you), the gold popup, one caption per stop, and the white.
-import { speedText, timeText, popupAt, captionAt } from './timeline.js';
+// pitch reaches you) and the tag that says how much the picture is slowed, the gold popup, one caption per stop, and the white.
+import { speedText, timeText, slowInfo, popupAt, captionAt } from './timeline.js';
 
 export function makeOverlay() {
   const title = document.getElementById('title');
   const flash = document.getElementById('flash');
   const cover = document.getElementById('cover');
   const line = document.getElementById('line');
+  const slow = document.getElementById('slow');
+  const slowWrap = document.getElementById('slowwrap');
   const caption = document.getElementById('caption');
   const popup = document.getElementById('popup');
   const counter = document.getElementById('counter');
@@ -17,7 +19,7 @@ export function makeOverlay() {
   return function update(v, s) {
     if (window.__cover) {
       cover.style.opacity = '1';
-      for (const el of [title, flash, line, counter, caption, popup, you]) el.style.opacity = '0';
+      for (const el of [title, flash, line, counter, caption, popup, you, slowWrap]) el.style.opacity = '0';
       return;
     }
     const hide = s.white || 0;
@@ -25,9 +27,15 @@ export function makeOverlay() {
     counter.style.opacity = show.toFixed(3);
     const sp = speedText(v);
     text(value, sp);
-    value.style.fontSize = `${Math.min(124, 920 / (sp.length * 0.56)).toFixed(1)}px`;
-    line.style.opacity = show.toFixed(3);
-    text(line, timeText(v));
+    value.style.fontSize = `${Math.min(124, 920 / (sp.length * 0.6)).toFixed(1)}px`;
+    const tt = timeText(v);
+    if (tt) { text(line, tt); line.style.opacity = show.toFixed(3); } else line.style.opacity = '0';
+    const si = slowInfo(v);
+    if (si) {
+      text(slow, si.text);
+      slow.style.color = si.real ? '#9ff2c0' : '#ffd36b';
+      slowWrap.style.opacity = (si.alpha * show).toFixed(3);
+    } else slowWrap.style.opacity = '0';
     const pp = popupAt(v);
     if (pp) {
       text(popup, pp.text);
@@ -41,12 +49,11 @@ export function makeOverlay() {
       caption.style.transform = `translateY(${cp.rise.toFixed(2)}px)`;
     } else caption.style.opacity = '0';
     title.style.opacity = (s.title || 0).toFixed(3);
-    title.style.transform = `translateY(${((1 - (s.title || 0)) * -10).toFixed(2)}px)`;
-    title.style.filter = (s.title || 0) < 1 ? `blur(${((1 - (s.title || 0)) * 8).toFixed(2)}px)` : 'none';
+    // the title leaves cleanly (a short fade, no blur drifting over the action)
     // the YOU tag over the batter's head, only while the title is up (frame 0 says who is in danger)
     if (s.you && s.title > 0.01) {
       you.style.opacity = (s.title * show).toFixed(3);
-      you.style.transform = `translate(${(Math.min(Math.max(s.you.x, 140), 880) - 120).toFixed(1)}px, ${(s.you.y - 80).toFixed(1)}px)`;
+      you.style.transform = `translate(${(Math.min(Math.max(s.you.x + 30, 140), 880) - 120).toFixed(1)}px, ${(s.you.y - 70).toFixed(1)}px)`;
     } else you.style.opacity = '0';
     flash.style.opacity = Math.pow(hide, 1.4).toFixed(3);
   };

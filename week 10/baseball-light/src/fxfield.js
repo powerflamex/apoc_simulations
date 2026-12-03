@@ -12,10 +12,13 @@ export const FXU = {
   uFlashI: { value: 0 },
   uChar: { value: 0 },
   uT: { value: 0 },
+  uFlashW: { value: 0 },                                  // stop 8: how far the white-blue wash has come (far things first)
+  uBlastCol: { value: new THREE.Vector3(3.4, 1.3, 0.3) }, // the colour of the shock wall's front
+  uCollapse: { value: new THREE.Vector2(0, 0) },          // stop 6: (seconds since the blast, active): the stands sag and slump
 };
 
 export const FX_GLSL = /* glsl */ `
-uniform vec4 uBlast; uniform vec4 uFire; uniform vec4 uFlash; uniform float uFlashI; uniform float uChar; uniform float uT;
+uniform vec4 uBlast; uniform vec4 uFire; uniform vec4 uFlash; uniform float uFlashI; uniform float uChar; uniform float uT; uniform float uFlashW; uniform vec3 uBlastCol;
 float fxH(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float fxN(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(fxH(i), fxH(i + vec3(1,0,0)), f.x), mix(fxH(i + vec3(0,1,0)), fxH(i + vec3(1,1,0)), f.x), f.y),
@@ -27,9 +30,9 @@ vec3 applyFX(vec3 col, vec3 wp, float soot) {
     float n = fxN(wp * 0.3);
     float inside = 1.0 - smoothstep(uBlast.z - uBlast.w, uBlast.z, d);
     vec3 burnt = vec3(0.03, 0.022, 0.018) * (0.5 + 1.1 * n) + col * 0.05 + vec3(1.6, 0.4, 0.05) * smoothstep(0.72, 0.9, fxN(wp * 1.3 + 7.0)) * exp(-(uBlast.z - d) / 25.0) * 0.8;
-    col = mix(col, burnt, inside * soot * 0.95);
+    col = mix(col, burnt * 1.8 + col * 0.12, inside * soot * 0.62);
     float fr = exp(-pow((d - uBlast.z) / (uBlast.w * 0.5), 2.0));
-    col += vec3(3.4, 1.3, 0.3) * fr * (0.55 + 0.9 * n) * (0.35 + 0.65 * step(wp.y, 4.0));
+    col += uBlastCol * fr * (0.55 + 0.9 * n) * (0.35 + 0.65 * step(wp.y, 4.0));
     col += vec3(0.55, 0.16, 0.03) * inside * exp(-(uBlast.z - d) / 20.0) * (0.4 + n);
   }
   if (uFire.w > 0.0) {
@@ -37,18 +40,30 @@ vec3 applyFX(vec3 col, vec3 wp, float soot) {
     float n = fxN(wp * 0.2 + vec3(0.0, -uT * 0.9, 0.0));
     float inside = 1.0 - smoothstep(uFire.w * 0.8, uFire.w, d);
     vec3 fireCol = mix(vec3(1.3, 0.28, 0.04), vec3(2.2, 1.1, 0.35), n);
-    col = mix(col, col * 0.55 + fireCol * (0.10 + 0.30 * n), inside * 0.9);
+    col = mix(col, col * 0.6 + fireCol * (0.07 + 0.2 * n), inside * 0.8);
     float outer = exp(-max(d - uFire.w, 0.0) / (uFire.w * 0.45 + 10.0)) * (1.0 - inside) * min(uFire.w / 12.0, 1.0);
     col += vec3(1.3, 0.44, 0.08) * outer * 0.6 * (soot * 0.8 + 0.2);
     col = mix(col, col * vec3(0.5, 0.42, 0.38), uChar * soot * (1.0 - inside));
   }
   if (uFlash.w > 0.0) {
     float d = length(wp - uFlash.xyz);
-    float inside = 1.0 - smoothstep(uFlash.w - 5.0, uFlash.w, d);
-    float amp = 0.3 + 3.5 * smoothstep(60.0, 220.0, uFlash.w);
-    col = mix(col, col * 0.6 + vec3(1.0, 1.15, 1.7) * amp * (0.6 + 0.6 * fxN(wp * 0.5)), inside * 0.9);
-    col += vec3(3.0, 3.5, 6.0) * exp(-pow((d - uFlash.w) / 5.0, 2.0));
-    col += vec3(0.25, 0.3, 0.45) * uFlashI * exp(-max(d - uFlash.w, 0.0) / 140.0) * (1.0 - inside) * (0.3 + 0.7 * soot);
+    float ew = max(uFlash.w * 0.22, 0.5);
+    float inside = 1.0 - smoothstep(uFlash.w - ew, uFlash.w, d);
+    float amp = 1.0 + 3.0 * smoothstep(60.0, 220.0, uFlash.w);
+    col = mix(col, col * 0.45 + vec3(0.6, 0.75, 1.05) * min(amp, 1.6) * (0.65 + 0.35 * fxN(wp * 0.5)), inside * 0.9);
+    col += vec3(3.0, 3.5, 6.0) * exp(-pow((d - uFlash.w) / ew, 2.0));
+    float lk = uFlashI * exp(-max(d - uFlash.w, 0.0) / 140.0) * (1.0 - inside) * (0.3 + 0.7 * soot);
+    col = col * mix(vec3(1.0), vec3(0.78, 0.94, 1.55), lk) * (1.0 + 0.25 * lk);
+  }
+  if (uFlashW > 0.0) {
+    // a hard white-blue edge sweeps from the far stands down the stands and then along the field toward the lens; behind it everything is
+    // overexposed to a glowing white-blue (the shapes still read through it), in front of it nothing has changed yet
+    float dc = length(wp - cameraPosition);
+    float T = 0.15 + 0.8 * (1.0 - clamp(dc / 150.0, 0.0, 1.0));
+    float b = smoothstep(T - 0.004, T + 0.014, uFlashW);
+    float n = fxN(wp * 0.35);
+    col = mix(col, col * 0.5 + vec3(0.55, 0.68, 0.95) * (0.85 + 0.25 * n), b * 0.9);
+    col += vec3(2.4, 3.0, 4.8) * exp(-pow((uFlashW - T - 0.006) / 0.012, 2.0)) * (0.7 + 0.5 * n);
   }
   return col;
 }

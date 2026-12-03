@@ -45,7 +45,7 @@ export function makeWorld(scene) {
     glows.end();
     blobs.begin();
     const yo = you.out;
-    if (yo.vis) { const kb = yo.state.kb * 0.55 + yo.state.thrown * 1.6; blobs.add(BAT_X + 0.15 + kb, -0.2 + yo.state.thrown * 0.7, 0.55, 0.95, 0.42 * (1 - 0.7 * yo.state.thrown)); }
+    if (yo.vis) { const p = yo.pelvis, lie = Math.max(yo.state.dive, yo.state.fall), air = Math.min(1, Math.max(yo.state.thrown, yo.state.lift) * 1.5); blobs.add(p.x + 0.15, p.z - 0.2 + 0.5 * yo.state.fall - 0.4 * yo.state.dive, 0.55 + 0.4 * lie, 0.95 + 0.3 * lie, 0.42 * (1 - 0.8 * air)); }
     people.players.pos.forEach((p) => { if (p.visible) blobs.add(p.x, p.z - 0.2, 0.55, 0.8, 0.4); });
     blobs.end();
     return { shake: Math.min(o.shake, 1.6), bloom: o.bloom, ab: o.ab, blind: o.blind, haze: o.haze, kick: o.kick, youAt: you.out.youAt };

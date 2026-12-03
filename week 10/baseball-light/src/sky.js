@@ -9,7 +9,7 @@ export function makeSky(scene) {
     side: THREE.BackSide, depthWrite: false,
     vertexShader: /* glsl */ `varying vec3 vDir; void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }`,
     fragmentShader: /* glsl */ `
-      varying vec3 vDir; uniform vec4 uFire; uniform vec4 uFlash; uniform float uFlashI; uniform float uT; uniform float uBurn;
+      varying vec3 vDir; uniform vec4 uFire; uniform vec4 uFlash; uniform float uFlashI; uniform float uT; uniform float uBurn; uniform float uFlashW;
       float h2(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(h2(i), h2(i + vec2(1, 0)), f.x), mix(h2(i + vec2(0, 1)), h2(i + vec2(1, 1)), f.x), f.y); }
@@ -36,6 +36,7 @@ export function makeSky(scene) {
           col += vec3(2.4, 0.85, 0.2) * g * 0.5 + vec3(1.0, 0.3, 0.05) * min(uFire.w / 60.0, 1.0) * 0.35 * smoothstep(-0.1, 0.6, e + 0.2);
         }
         if (uFlash.w > 0.0) col += vec3(0.5, 0.6, 0.9) * uFlashI * 0.25 * (0.4 + 0.6 * (1.0 - e));
+        if (uFlashW > 0.0) col = mix(col, vec3(1.0, 1.15, 1.7), smoothstep(0.08, 0.32, uFlashW) * 0.95);
         gl_FragColor = vec4(col, 1.0);
       }`,
   });
