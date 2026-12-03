@@ -121,8 +121,8 @@ export function makeYou(scene) {
       if (i === 2) { s.bat = v >= S.p10k.hit ? 'burning' : 'whole'; s.thrown = smooth(S.p10k.hit, S.p10k.hit + 0.5, v); if (v >= S.p10k.hit) s.u = Math.min(s.u, 0.9); }
       if (i === 0) s.kb = 0.12 * smooth(S.p100.hit, S.p100.hit + 0.3, v) * (1 - smooth(S.p100.hit + 0.5, S.p100.hit + 1.6, v));
     } else if (i === 3) { s.vis = v < S.p1m.hit; s.cower = smooth(0, 0.3, s.tt); s.bat = 'dropped'; }
-    else if (i === 4) { s.cower = smooth(0, 0.35, s.tt); s.bat = 'dropped'; s.vis = v < S.p100m.rel + 0.62; }
-    else { s.hang = smooth(0, 0.5, s.tt); s.bat = 'hanging'; s.vis = v < S.c99.rel + 3.3; }
+    else if (i === 4) { s.cower = smooth(0, 0.35, s.tt); s.bat = 'dropped'; s.vis = v < S.p100m.rel + 3.0; }
+    else { s.hang = smooth(0, 0.5, s.tt); s.bat = 'hanging'; s.vis = v < S.c99.rel + 4.8; }
     return s;
   }
 

@@ -45,8 +45,8 @@ vec3 applyFX(vec3 col, vec3 wp, float soot) {
   if (uFlash.w > 0.0) {
     float d = length(wp - uFlash.xyz);
     float inside = 1.0 - smoothstep(uFlash.w - 5.0, uFlash.w, d);
-    float amp = 0.5 + 4.0 * smoothstep(30.0, 200.0, uFlash.w);
-    col = mix(col, col * 0.45 + vec3(1.0, 1.15, 1.7) * amp * (0.7 + 0.5 * fxN(wp * 0.5)), inside);
+    float amp = 0.3 + 3.5 * smoothstep(60.0, 220.0, uFlash.w);
+    col = mix(col, col * 0.6 + vec3(1.0, 1.15, 1.7) * amp * (0.6 + 0.6 * fxN(wp * 0.5)), inside * 0.9);
     col += vec3(3.0, 3.5, 6.0) * exp(-pow((d - uFlash.w) / 5.0, 2.0));
     col += vec3(0.25, 0.3, 0.45) * uFlashI * exp(-max(d - uFlash.w, 0.0) / 140.0) * (1.0 - inside) * (0.3 + 0.7 * soot);
   }

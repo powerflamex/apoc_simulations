@@ -70,7 +70,7 @@ function makeOrb(scene, pal) {
       }`,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   });
-  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 5), mat);
+  const mesh = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 40), mat);
   mesh.frustumCulled = false; mesh.renderOrder = 9; mesh.visible = false;
   scene.add(mesh);
   return { mesh, mat };
@@ -125,6 +125,7 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
   const acc = { shake: 0, blind: 0, haze: 0, ab: 0, bloom: 0.32, kick: { p: 0, y: 0 } };
 
   // time (after the hit) the blast wall reaches radius R
+  const nf = (x, y, z) => smooth(14, 48, Math.hypot(x - 0.62, y - 1.6, z - 2.25));      // things right at the lens fade out (no brown fog on the camera)
   const tOfR = (R) => -2.1 * Math.log(Math.max(1e-4, 1 - (R - 0.5) / 175));
 
   function glassTimes(i) {
@@ -282,6 +283,8 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
         const R = blastR(v);
         FXU.uBlast.value.set(0, 0, R, 14);
         FXU.uChar.value = smooth(0.5, 5, t);
+        ringA.set([0, 0], [0, 0], Math.min(R, 120), 3 + R * 0.05, 1.3 * Math.exp(-t / 1.8));
+        ringA.mat.uniforms.uCol.value.setRGB(1.6, 0.8, 0.3);
         // the wall: dark dust and smoke towers with fire at the foot, climbing the stands as it goes
         if (R > 3) {
           const NP = 34, rp = clamp(0.09 * R + 3, 3.5, 15);
@@ -291,11 +294,11 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
             const x = Math.sin(a) * RR, z = -Math.cos(a) * RR;
             const base = Math.max(0, standH(RR - fenceR(a)));
             const y = base + rp * [0.6, 1.7, 3.0][L] * (0.8 + 0.5 * hash(k, L + 9));
-            smoke.puff(x, y, z, rp * (0.8 + 0.5 * hash(k, L + 13)) * (L === 1 ? 1.15 : 1), [0.85, 0.75, 0.6][L] * Math.min(1, R / 12), [0.38, 0.22, 0.12][L], L === 0 ? 0.3 : 0.1, hash(k, L + 60));
+            smoke.puff(x, y, z, rp * (0.8 + 0.5 * hash(k, L + 13)) * (L === 1 ? 1.15 : 1), [0.6, 0.45, 0.35][L] * Math.min(1, R / 12) * nf(x, y, z), [0.38, 0.22, 0.12][L], L === 0 ? 0.3 : 0.1, hash(k, L + 60));
           }
           for (let k = 0; k < 26; k++) {
             const a = (-27 + 54 * (k + hash(k, 77)) / 26) * Math.PI / 180, RR = R * 0.97;
-            fire.add(Math.sin(a) * RR, Math.max(0, standH(RR - fenceR(a))), -Math.cos(a) * RR, clamp(0.1 * R + 3, 4, 18), clamp(0.17 * R + 4, 6, 30), 0.95, hash(k, 88));
+            fire.add(Math.sin(a) * RR, Math.max(0, standH(RR - fenceR(a))), -Math.cos(a) * RR, clamp(0.1 * R + 3, 4, 18), clamp(0.17 * R + 4, 6, 30), 0.95 * nf(Math.sin(a) * RR, 2, -Math.cos(a) * RR), hash(k, 88));
           }
         }
         // seats and panels thrown out of the stands as the wall reaches them
@@ -330,14 +333,14 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
         const inside = smooth(14, 22, R);
         fireOrb.mat.uniforms.uA.value = 0.95 - 0.8 * inside + 0.4 * smooth(30, 60, R) * (1 - smooth(120, 200, R));
         FXU.uFire.value.set(0, cy, MOUND_Z, R);
-        FXU.uChar.value = smooth(2.0, 9.0, t);
+        FXU.uChar.value = smooth(4.0, 9.5, t);
         glows.add(0, cy, MOUND_Z, R * 0.5 + 3, 2.4, 0.9, 0.2);
         acc.haze = 0.32 * smooth(16, 70, R) * (1 - 0.35 * smooth(4, 9, t));
         acc.blind = 0.4 * smooth(14, 20, R) * (1 - smooth(20, 46, R));
         // dark billows of smoke in the fireball's hot air, lit from inside, so it has depth and structure
-        if (t > 0.9) for (let c = 0; c < 34; c++) {
+        if (t > 3.0) for (let c = 0; c < 34; c++) {
           const age = (v * 0.12 + hash(c, 301)) % 1;
-          smoke.puff(-26 + 52 * hash(c, 302) + 4 * Math.sin(v + c), 2 + 26 * hash(c, 303) + age * 5, -14 - 80 * hash(c, 304), 8 + 9 * hash(c, 305), 0.34 * smooth(0.9, 2.0, t), 0.04, 0.35 * fireK(v), c + 400);
+          smoke.puff(-26 + 52 * hash(c, 302) + 4 * Math.sin(v + c), 2 + 26 * hash(c, 303) + age * 5, -14 - 80 * hash(c, 304), 8 + 9 * hash(c, 305), 0.34 * smooth(3.0, 4.5, t), 0.04, 0.35 * fireK(v), c + 400);
         }
         acc.shake = 0.5 + 0.7 * smooth(0, 2.0, t) * (1 - 0.5 * smooth(5, 9, t));
         acc.bloom = 0.32 + 0.1 * smooth(0, 1.5, t);
@@ -345,15 +348,15 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
         ringB.set([0, MOUND_Z], [0, MOUND_Z], R * 1.12, 2 + R * 0.06, 0.8 * (1 - smooth(2.5, 5, t)));
         ringB.mat.uniforms.uCol.value.setRGB(1.6, 0.7, 0.2);
       }
-      if (t > 2.0) for (let c = 0; c < 44; c++) {
+      if (t > 3.2) for (let c = 0; c < 44; c++) {
         const sj = SEATS[Math.floor(hash(c, 401) * SEATS.length)];
-        const age = t - (1.6 + sj.r / 90 * 0.6 + hash(c, 402) * 0.8);
+        const age = t - (3.6 + sj.r / 90 * 1.1 + hash(c, 402) * 0.8);
         if (age < 0) continue;
         fire.add(sj.x, sj.y, sj.z, 3 + 4 * hash(c, 403), 5 + 8 * hash(c, 404), Math.min(1, age * 1.5) * (0.35 + 0.65 * fireK(v)), c + 410);
       }
       // a spark at the hand before it swells
       if (t > -0.1 && t < 0.4) glows.add(MOUND[0], MOUND[1], MOUND[2], 1.2 + 6 * t, 12, 10, 8);
-      lampK = 1 - 0.7 * smooth(1.5, 3.5, t);
+      lampK = 1 - 0.7 * smooth(3.0, 5.0, t);
     }
 
     // ================= stop 6: 99% of light, one flash =================
@@ -366,17 +369,17 @@ export function makeFX(scene, { parts, smoke, fire, glows, stadium, you }) {
         flashOrb.mat.uniforms.uC.value.set(0, MOUND[1], MOUND_Z); flashOrb.mat.uniforms.uR.value = R; flashOrb.mat.uniforms.uT.value = v; flashOrb.mat.uniforms.uK.value = 1;
         flashOrb.mat.uniforms.uA.value = 1 - 0.6 * smooth(14, 22, R);
         FXU.uFlash.value.set(0, MOUND[1], MOUND_Z, R); FXU.uFlashI.value = flashI(v);
-        acc.blind = 0.16 * smooth(39.4, 44.3, v) * smooth(14, 24, R);
+        acc.blind = 0.1 * smooth(40.8, 44.3, v) * smooth(14, 24, R);
         acc.shake = 0.18 + 0.6 * smooth(2.0, 5.4, t);
         acc.bloom = 0.32 + 0.12 * smooth(1, 5, t);
-        ringB.set([0, MOUND_Z], [0, MOUND_Z], R * 1.0, 2 + R * 0.05, 0.9 * smooth(2.5, 4.0, t) * (1 - smooth(6, 8, t)));
+        ringB.set([0, MOUND_Z], [0, MOUND_Z], R * 1.0, 2 + R * 0.05, 0.9 * smooth(1.0, 2.5, t) * (1 - smooth(5.5, 7.5, t)));
         ringB.mat.uniforms.uCol.value.setRGB(2.4, 2.8, 4.2);
       }
       lampK = 1 + 1.5 * smooth(0, 3, t);
     }
 
     // embers in the air from the first fire on
-    const emb = i === 2 ? smooth(S.p10k.hit, S.p10k.hit + 1, v) * 0.5 : i === 3 ? smooth(S.p1m.hit, S.p1m.hit + 1, v) : i === 4 ? smooth(S.p100m.rel + 1, S.p100m.rel + 2.5, v) : 0;
+    const emb = i === 2 ? smooth(S.p10k.hit, S.p10k.hit + 1, v) * 0.5 : i === 3 ? smooth(S.p1m.hit, S.p1m.hit + 1, v) : i === 4 ? smooth(S.p100m.rel + 0.5, S.p100m.rel + 1.5, v) : 0;
     if (emb > 0.02) {
       for (let c = 0; c < 110; c++) {
         if (hash(c, 200) > emb) continue;

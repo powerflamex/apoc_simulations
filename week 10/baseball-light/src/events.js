@@ -16,23 +16,23 @@ export function blastR(v) {
 export function fireR(v) {
   const t = v - S.p100m.rel;
   if (t < 0) return 0;
-  return keys([[0, 0.25], [0.3, 3], [0.62, 14], [1.0, 40], [1.6, 95], [2.3, 150], [3.2, 195], [5.0, 225], [9.5, 245]], t);
+  return keys([[0, 0.25], [0.3, 2], [0.8, 5], [1.5, 9], [2.4, 14], [3.0, 19], [3.6, 34], [4.4, 70], [5.2, 118], [6.0, 160], [7.0, 200], [9.5, 245]], t);
 }
 // how hot the fireball still is (1 -> 0.2: it cools into a charred, glowing ruin)
 export function fireK(v) {
   const t = v - S.p100m.rel;
-  return 1 - 0.8 * smooth(3.4, 8.8, t);
+  return 1 - 0.8 * smooth(5.0, 9.4, t);
 }
 // stop 6: the flash front at the mound
 export function flashR(v) {
   const t = v - EV.s6Flash;
   if (t < 0) return 0;
-  return keys([[0, 0.3], [1.0, 1.6], [2.0, 5], [3.2, 14], [4.8, 38], [6.6, 80], [7.8, 125], [8.4, 165], [8.9, 330], [9.3, 900]], t);
+  return keys([[0, 0.3], [1.0, 1.2], [2.2, 4], [3.6, 10], [4.6, 18], [5.6, 40], [6.6, 80], [7.4, 120], [8.0, 165], [8.5, 330], [8.9, 900]], t);
 }
 // stop 6: how hard the flash lights everything outside it
 export function flashI(v) {
   const t = v - EV.s6Flash;
-  return smooth(0.3, 3.0, t) * 1.2;
+  return smooth(0.3, 3.0, t) * 0.9;
 }
 // stop 3: the glowing strip along the lane (0 at the mound .. 1 at the plate), following the ball's burn
 export function laneBurn(v) {

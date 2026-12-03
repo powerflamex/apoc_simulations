@@ -90,7 +90,7 @@ export function makePeople(scene) {
       const moving = dist < cap - 0.05;
       o.stride = (moving ? 1.6 : 0) * (1 - k); o.walk = v * 11 + ph; o.armL = lerp(0.3, 1.7, k); o.armR = lerp(0.3, 1.5, k);
       o.pitch = 1.35 * k; o.roll = 2.2 * k * (g3 - 0.5);
-      if (B > p.r + 12) o.visible = false;                            // lost in the wall's dust
+      if (B > p.r + 30) o.visible = false;                            // lost in the wall's dust
       return o;
     }
     if (i === 4) {
@@ -105,7 +105,7 @@ export function makePeople(scene) {
       const c = smooth(0.1, 0.5 + 0.5 * g1, tt);
       o.armL = (g1 < 0.4 ? 0.95 : 0.1) * c; o.armR = (g1 < 0.4 ? 0.95 : g2 < 0.3 ? 1.2 : 0.1) * c; o.look = 0.12; o.pitch = -0.05 * c;
       const F = flashR(v);
-      if (F > 0 && p.dm < F * 0.96) o.visible = false;
+      if (F > 0 && p.dm < F * 0.85) o.visible = false;
       return o;
     }
   }

@@ -3688,8 +3688,8 @@ crowd runs up the aisles. Popup A METEOR (0:10.3), caption "Mach 13. It burns li
 0:17 1,000,000 MPH: the crowd already running; a glowing line from hand to plate, a flash, you cower; a wall of dust and
 fire races out over the infield, the pitcher is gone, it reaches the stands: seats and panels thrown, fires, smoke.
 Popup NOT A BALL (0:18.0), caption "3.5 tons of TNT go off at the plate." (0:19.4).
-0:26 100,000,000 MPH: fans down on the floor; a spark at the mound swells into a fireball that swallows the infield and
-the stands, the stadium burns in its orange light. Popup A FIREBALL (0:27.0), caption "35 kilotons. More than two
+0:26 100,000,000 MPH: fans down on the floor; a spark at the mound swells for ~3 s into a fireball in front of the stands,
+then swallows the infield, you and the stands; the stadium burns in its orange light. Popup A FIREBALL (0:27.0), caption "35 kilotons. More than two
 Hiroshimas." (0:28.4).
 0:35.5 99% LIGHT SPEED: fans frozen, staring at the mound; a blue-white point and a sphere of light; the field bleaches,
 then the stands and the skyline; popup ONE FLASH (0:37.0), caption "19 megatons. The air can't get out of the way."
@@ -3732,7 +3732,7 @@ Which pitch would you have swung at? 👇
 
 #whatif #science #physics #baseball #simulation
 
-Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 26.75`: the 100,000,000 mph fireball swelling at the mound in front of the packed stands, you cowering in the foreground; "WHAT IF A BASEBALL WAS PITCHED AT YOU / faster and faster? / until it hits light speed")
+Cover: `week 10/baseball-light/out/baseball-light_v4_cover.png` (`node render.mjs --cover 27.05`: the 100,000,000 mph fireball swelling at the mound in front of the packed stands, you cowering in the foreground; "WHAT IF A BASEBALL WAS PITCHED AT YOU / faster and faster? / until it hits light speed")
 
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
