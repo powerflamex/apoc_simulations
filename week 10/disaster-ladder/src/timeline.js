@@ -59,10 +59,13 @@ export function fmtTons(x) {
   return `${x >= 10 ? Math.round(x) : x >= 1 ? x.toFixed(1) : x >= 0.1 ? x.toFixed(2) : x.toFixed(3)} TONS`;
 }
 const RACE = 2.5;
+// the opening: frame 0 is the picture and the title only; the title fades out over 3.0-3.4 s and the bar, counter and line fade in
+export const TITLE_OUT = 3.0, STACK_IN = 3.1;
 export function energyAt(v) {
   const { k, lv } = stopOf(v);
   const E = STOPS[k].energy;
-  const u = clamp(lv / RACE);
+  // (the storm's counter is hidden under the title until ~3 s: it races from the moment it appears)
+  const u = clamp((k === 0 ? lv - STACK_IN : lv) / RACE);
   // from a thousandth of the stop's energy to all of it, racing through the decades
   return E * Math.pow(10, -2.6 * Math.pow(1 - smooth(0, 1, u), 1.5));
 }
@@ -84,7 +87,9 @@ export const tornadoD = (lv) => lerp(36, 14, smooth(0, 7.6, lv) * 0.8 + 0.2 * cl
 export const FAULT_D = 3;       // (m from you to the crack: set from the layout in meterAt)
 export const crackTip = (lv) => (lv < 0.95 ? 1e5 : lerp(20, -160, smooth(0.95, 2.0, lv)));       // world z of the tip of the crack (it races down the avenue)
 export const crackW = (lv) => (lv < 0.95 ? 0 : 0.2 + 1.7 * smooth(0.95, 3.0, lv) + 0.6 * smooth(3, 8, lv));   // its half-width (m)
-export const ashFront = (lv) => 1100 * Math.max(0, 1 - lv / 8.3);      // the blast cloud's front (m): 300 mph = 134 m/s over the stop's 8.3 s
+// the blast cloud's front (m): across the bay at 300 mph (134 m/s: 530 m out at the start, at the quay at 3 s), then slowed down to
+// film pace up the street so it is seen swallowing the far buildings, the near ones and the crowd (CAPTIONS.md says so): at you at 8.2 s
+export const ashFront = (lv) => (lv < 3 ? 128 + 134 * (3 - lv) : 128 * Math.max(0, 1 - (lv - 3) / 5.2));
 export const waveFront = (lv) => {
   // the wave reaches the quay (128 m) at lv 4.5 and you at lv 8.4: fast far out, slower near
   if (lv < 4.5) return lerp(640, 128, Math.pow(lv / 4.5, 0.75));
@@ -106,7 +111,8 @@ export function meterAt(v) {
 
 // ---- the gold popups: the name of the disaster in big words (one phrase, no number) ----
 export const POP = 1.55;
-export const POPS = T0.map((t, i) => [t + 0.12, ['THUNDERSTORM', 'TORNADO', 'EARTHQUAKE', 'VOLCANO', 'TSUNAMI', 'ASTEROID'][i]]);
+// (no popup on the storm: frame 0 is the title alone)
+export const POPS = T0.map((t, i) => [t + 0.12, ['THUNDERSTORM', 'TORNADO', 'EARTHQUAKE', 'VOLCANO', 'TSUNAMI', 'ASTEROID'][i]]).slice(1);
 export function popupAt(v) {
   for (const [t, text] of POPS) {
     if (v >= t && v < t + POP) {
@@ -119,7 +125,7 @@ export function popupAt(v) {
 
 // ---- one caption per stop, up within ~1 s after the popup goes: what it does to you, one hard number ----
 export const CAPTIONS = [
-  [T0[0] + 1.8, T0[0] + 5.6, 'The bolt is 50,000°F: five times hotter than the Sun’s surface.'],
+  [T0[0] + 3.75, T0[0] + 6.7, 'The bolt is 50,000°F: five times hotter than the Sun’s surface.'],
   [T0[1] + 1.8, T0[1] + 6.3, 'Winds over 200 mph throw cars like toys.'],
   [T0[2] + 1.8, T0[2] + 6.3, 'The ground shakes for up to a minute. Walls come down.'],
   [T0[3] + 1.8, T0[3] + 6.5, 'The blast cloud races at 300 mph.'],
@@ -142,8 +148,9 @@ export function state(v) {
   const { k, lv } = stopOf(v);
   const s = { v, k, lv, dur: DUR[k] };
   s.white = whiteAt(v);
-  s.title = 1 - smooth(4.75, 5.25, v);
-  s.up = smooth(5.0, 5.6, v);                    // the text stack slides up once the title has gone
+  s.title = 1 - smooth(TITLE_OUT, TITLE_OUT + 0.4, v);
+  s.stack = smooth(STACK_IN, STACK_IN + 0.4, v);   // the bar, the counter and its line fade in as the title goes
+  s.up = 1;                                        // (the stack sits in its high place from the start)
   s.cursor = k;
   s.snap = Math.exp(-lv / 0.25);
   return s;

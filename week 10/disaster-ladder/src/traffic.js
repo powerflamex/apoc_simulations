@@ -155,14 +155,14 @@ export function makeTraffic(scene, ctx) {
           const wf = hz.wave.zFront;                    // world z of the front (it moves toward +z)
           const dZ = z - wf;                            // < 0: the front has passed this car
           if (dZ < 0) {
-            const depth = Math.min(hz.wave.depthAt(z), 40), u = smooth(0, 2.4, -dZ / 14);
-            const age = Math.min(1, (-dZ) / 20);
-            const lift = Math.min(depth, 2.4) * 0.8 * age + depth * 0.15 * age;
-            const drift = Math.min(1, (-dZ) / 30) * Math.min(20, (-dZ) * 0.6);
-            z += drift; gy += lift;
-            ry += c.dir * 0.9 * age * Math.sin(c.ph + lv);
-            rz += age * 0.8 * Math.sin(c.ph * 2 + lv * 2.5);
-            rx += age * 0.5 * Math.cos(c.ph * 3 + lv * 2);
+            // picked up by the toe, carried up the wave's face tumbling end over end (seen in front of the water), then taken in
+            const W = hz.wave, rt = (-dZ) / 26;                   // ~seconds since the front reached it
+            const up = (0.05 + (0.18 + 0.3 * ((c.ph * 7.3) % 1)) * smooth(0.0, 1.3, rt)) * W.H;
+            const y = Math.max(groundY(z), W.sea) + up;
+            const zf = W.faceZ(up) + 2.2 - 16 * smooth(1.5, 2.4, rt);
+            z = Math.max(z, zf); gy = y;
+            const sp2 = 2.2 + 1.6 * ((c.ph * 3.1) % 1);
+            rx += sp2 * rt * (c.ph % 2 > 1 ? 1 : -1); rz += 1.4 * rt * Math.sin(c.ph * 5); ry += 0.8 * rt * Math.cos(c.ph * 2);
           }
         }
         if (!airborne) {

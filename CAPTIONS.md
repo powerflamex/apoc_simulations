@@ -3767,12 +3767,15 @@ behind in the lower middle of the frame (a red hoodie, 6.6 m ahead of the camera
 down to a quay and the sea. Six disasters hit that street, each stronger than the last and each landing nearer to you than the one
 before; a white of 0.3 s or less between them puts the street back (the crowd stands in the same places at the start of every stop and
 reacts differently each time). A six-slot bar under the title shows which one you are on; the counter is ENERGY in tons of TNT racing
-up at every stop; the line under it is how far the danger is from you. Title held 5 s, then the whole stack slides up. In order:
+up at every stop; the line under it is how far the danger is from you. Frame 0 is the picture and the big title only (no bar, counter
+or popup); at 3 s the title fades out and the bar and counter fade in (the counter races from then). Fix pass Dec 3 (owner's notes):
+opening text, heavier bigger captions, the asteroid on one line, the tsunami breaking things, the volcano's cloud seen coming, the
+tornado's near wall thinned. In order:
 0:00 THUNDERSTORM: black-blue sky, rain, hail bouncing off the road and cracking windscreens; a bolt is already hitting the pole in
 the middle of the street 59 m away (jagged channel with branches, sparks); 0:03 a second bolt splits a palm on the neutral ground
 (38 m, the crown burns), 0:05.6 a third hits the palm 15 m from you; the crowd runs for the shop doors with jackets over their heads,
-the rest huddle and flinch; you hunch with your arms over your head. Popup THUNDERSTORM (0:00.1), caption "The bolt is 50,000°F: five
-times hotter than the Sun's surface." (0:01.8).
+the rest huddle and flinch; you hunch with your arms over your head. No popup; caption "The bolt is 50,000°F: five times hotter than
+the Sun's surface." (0:03.75, once the counter is up).
 0:07 TORNADO: green-grey light; a wedge funnel already on the avenue 29 m from you with a dusty skirt and a cloud of boards, roof
 sheets and signs going round it; the streetcar goes up round it, four cars are thrown (one sails over the camera), palms and lamp
 posts bend toward it; it comes to 7 m from you; the crowd stares, then runs past you, leaning into the wind. Popup TORNADO (0:07.1),
@@ -3783,18 +3786,28 @@ posts fold, dust jets; the windows blow out and the tops of the buildings at the
 dust rolls up it, last the waterfront tower's top goes; the crowd steps back from the edge and drops to a crouch. Popup EARTHQUAKE
 (0:15.1), caption "The ground shakes for up to a minute. Walls come down." (0:16.8).
 0:23 VOLCANO: the day goes dark; a volcano on an island 4.2 km across the bay is erupting (lava on its flanks, a black ash column and
-an ash roof over the sky, red-orange glow); glowing rocks arc down out of the column and land around you (the first 9 m away at 1.5 s,
-the last 2 m), palms and cars catch fire, grey ash falls and coats the street, a black wall of ash rolls over the bay and up the
-avenue; the crowd is lit from the front by the glow, hands over their mouths. Popup VOLCANO (0:23.1), caption "The blast cloud races at
+an ash roof over the sky, red-orange glow); glowing rocks arc down out of the column and land around you (four within 15 m in the
+first 2 s, the last 2 m from you), palms and cars catch fire, grey ash falls and coats the street; the blast cloud is seen the whole
+way: a dark billowing wall with a glowing foot and lumps lit orange on top, low over the bay at 460 m, then bigger every second, it
+swallows the buildings at the end of the avenue, then the near ones, then the crowd in front of you (0:30.5), then it is on you; the
+street and the crowd stay readable (lit warm by the glow and the fires). Popup VOLCANO (0:23.1), caption "The blast cloud races at
 300 mph." (0:24.8).
 0:31.5 TSUNAMI: bright and clear again; the bay has pulled back, wet mud flats with boats on their sides and a white line on the
-horizon that rises into a wave 76 m (250 ft) high, taller than every building on the avenue, and comes over the quay and up the street;
-palms and lamp posts go over as the front passes, spray; the crowd runs up the street past you. Popup TSUNAMI (0:31.6), caption "A
-250-foot wave: taller than every building on your street." (0:33.3).
-0:40 ASTEROID: the evening; the dinosaur rock comes straight down the avenue out of the sea, burning; the palms smoke, burst into
-flame, the shop fronts and cars catch, the windows crack, embers fall, the sky goes red-hot; the crowd stares up, throws an arm over
-the eyes, turns away and crouches; it fills the frame and the white (0:47.55) clears onto frame 0. Popup ASTEROID (0:40.1), caption
-"A 6-mile rock hits at 45,000 mph." (0:41.8).
+horizon that rises into a wave 76 m (250 ft) high, taller than every building on the avenue, and comes over the quay and up the street.
+It breaks what it reaches, front to back: just ahead of it the glass bursts floor by floor from the street up (a glitter line climbing
+each front), the buildings it reaches go over toward you, are carried and sink (the near ones collapse down), the awnings, signs and
+screens are torn off, the palms snap over, are carried and go under one by one, the lamp posts fold, the cars and the red streetcar
+are picked up and tumble up the face, the face is full of debris (boards, roof sheets, crates, pieces of the knocked-down buildings in
+their own colours); nothing it has passed is left standing. The last picture is the face with its debris over the crowd; the spray
+white-out is only the last ~0.2 s. The crowd runs up the street past you. Popup TSUNAMI (0:31.6), caption "A 250-foot wave: taller
+than every building on your street." (0:33.3).
+0:40 ASTEROID: the evening; ONE rock on ONE straight slanted line, from high over the sea at the top left of the picture (in the open
+sky between the towers) down to you in the middle, seen from its first frame: a cratered stone with a white-hot burning front edge,
+the bow of fire round it and its trail behind it along the same line; it grows every frame (7 degrees wide at the start, 21 at 4 s,
+60 at 6.5 s), comes in front of the far buildings and fills the picture; the street lights up orange from ITS light as it nears, the
+palms smoke then burst into flame (the far ones first), the shop fronts and cars catch, the windows crack, embers fall, the sky goes
+red-hot; the crowd stares up, throws an arm over the eyes, turns away and crouches; then the white (0:47.55) clears onto frame 0.
+Popup ASTEROID (0:40.1), caption "A 6-mile rock hits at 45,000 mph." (0:41.8).
 Sound: rain and a patter of hail, thunder (crack and rolling boom) at each bolt; a roar with a siren and crashes as the cars go; a deep
 shaking rumble, the road tearing, walls falling, glass, alarms; a deep eruption roar, a whistle and a thump for every rock, the ash
 wall's rumble; the sea's hiss and the wave's growing roar; a rising shriek and a roar and fire's crackle under the rock; a whoosh and a
@@ -3815,11 +3828,14 @@ The counter's numbers (energy in tons of TNT, 1 ton = 4.184 GJ; also at the top 
 - Dinosaur asteroid: 100 teratons = 4e23 J (NSF; Collins et al.; a 10 km rock at 20 km/s: 6 miles, 45,000 mph, as in dino-asteroid).
 Other checks: the 250 ft (76 m) wave is bigger than any open-coast tsunami measured except Lituya Bay 1958 (524 m, a landslide): the
 2011 Japan tsunami reached 40.5 m (133 ft) up the land at its worst. It is drawn that tall so it clears the avenue's buildings (22-52 m).
-The 300 mph blast cloud is St. Helens' lateral blast (USGS: ~300 mph, 670 mph at first); the front here moves at 134 m/s as stated.
+The 300 mph blast cloud is St. Helens' lateral blast (USGS: ~300 mph, 670 mph at first); the front here crosses the bay at 134 m/s as
+stated, then is slowed to film pace up the street (128 m in 5.2 s) so it is seen swallowing the buildings and the crowd.
 Honest notes: the funnel is a wedge drawn 11 m wide at its foot and 25 m at 35 m up and moves ~4 m/s (art); the bay drains 14 m and
 the wave arrives faster than a real one (a real tsunami takes minutes; the counter's metres run at a film pace); the volcano's island
-is 4.2 km away, closer than real, so its rocks can reach the street; the rock is drawn far wider than it would look; the stops are
-cut with a white and the city is made up.
+is 4.2 km away, closer than real, so its rocks can reach the street; the rock is drawn far wider than it would look, and its path
+across the sky is art-directed (a rock coming straight at you would not slide across the sky; it is drawn sliding down one line so its
+path reads); the tsunami knocks every street building down, which a real one of this size would mostly do to the low ones; the stops
+are cut with a white and the city is made up.
 
 **YouTube title (78 chars, emoji counted as 2)**
 What if every natural disaster hit your city, weakest to strongest? 🌪️ #whatif
@@ -3833,13 +3849,13 @@ Volcano: 24 megatons, the blast cloud at 300 mph.
 Tsunami: a 250-foot wave, the energy of a magnitude 9 quake, 480 megatons.
 The dinosaur asteroid: 100 teratons, 6 miles wide at 45,000 mph.
 
-Every energy is in tons of TNT. The video is sped up so each one fits in seven seconds.
+Every energy is in tons of TNT. The timing is squeezed so each one fits in seven seconds.
 
 Which one would you have survived? 👇
 
 #whatif #science #disaster #simulation #tsunami
 
-Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.mjs --cover 26.0`: the volcano erupting at the end of the avenue, the crowd in silhouette against the glow; "WHAT IF EVERY / natural disaster / hit your city?").
+Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.mjs --cover 45.8`, remade Dec 3: the burning asteroid filling the end of the avenue, its front edge white-hot, the palms on fire, the crowd with their arms up; "WHAT IF EVERY / natural disaster / hit your city?").
 
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 

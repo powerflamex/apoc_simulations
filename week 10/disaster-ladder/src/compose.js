@@ -11,6 +11,12 @@ export async function makeCompositor(glCanvas, stage) {
     { weight: '500', style: 'normal', featureSettings: '"lnum" 1, "tnum" 1' });
   await num.load();
   document.fonts.add(num);
+  // lining digits in the heavy captions ("250-foot", "50,000°F" read better than old-style figures)
+  const lnum = new FontFace('CormorantL',
+    "url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2')",
+    { weight: '700', style: 'normal', featureSettings: '"lnum" 1' });
+  await lnum.load();
+  document.fonts.add(lnum);
 
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
@@ -57,7 +63,8 @@ export async function makeCompositor(glCanvas, stage) {
     const node = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim());
     if (!node) return;
     const tabular = /tabular-nums/.test(cs.fontVariantNumeric);
-    const family = tabular ? 'CormorantNum' : 'Cormorant';
+    const lining = !tabular && /lining-nums/.test(cs.fontVariantNumeric) && parseInt(cs.fontWeight) >= 700 && cs.fontStyle === 'normal';
+    const family = tabular ? 'CormorantNum' : lining ? 'CormorantL' : 'Cormorant';
     const size = parseFloat(cs.fontSize) * map.k;
     ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${size / map.k}px ${family}`;
     ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;

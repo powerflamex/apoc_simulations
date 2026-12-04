@@ -59,29 +59,39 @@ export function makeVolcano(scene, sh) {
   scene.add(imesh);
 
   // ---- the ash wall (far out) ----
-  const WU = { uT: { value: 0 }, uD: { value: 3000 }, uLight: { value: new THREE.Color(1.0, 0.35, 0.1) } };
+  // an opaque billowing face across the street (cauliflower lumps lit from above by the orange sky, a ragged rounded top, a glowing
+  // foot) just behind the rows of puffs at its front: whatever it has reached is gone behind it
+  const WU = { uT: { value: 0 }, uB: { value: 10 }, uLight: { value: new THREE.Color(1.0, 0.45, 0.16) } };
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({
-    uniforms: WU, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    uniforms: WU, side: THREE.DoubleSide,
     vertexShader: /* glsl */ `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform float uT; uniform float uD; uniform vec3 uLight; varying vec2 vUv; varying vec3 vW;
+    fragmentShader: /* glsl */ `uniform float uT; uniform float uB; uniform vec3 uLight; varying vec2 vUv; varying vec3 vW;
       ${NOISE}
+      float cauli(vec3 p) { float s = 0.0, a = 0.6; for (int i = 0; i < 4; i++) { float n = 1.0 - abs(2.0 * n3(p) - 1.0); s += a * n * n; p = p * 2.1 + 3.7; a *= 0.5; } return s; }
       void main(){
         float t = vUv.y;
-        float s0 = 0.012 * (3000.0 / max(uD, 300.0));
-        vec3 P = vec3(vW.x * s0, (vW.y - uT * (3.0 + 0.006 * uD)) * s0, uT * 0.4);
-        float h = fbm(P + 11.0), h2 = fbm(P * 2.3 + 3.0);
-        float top = 0.7 + 0.45 * (h - 0.45);
-        float a = smoothstep(top, top - 0.16, t) * (0.97);
-        vec3 c = mix(vec3(0.01, 0.009, 0.008), vec3(0.075, 0.055, 0.04), smoothstep(0.3, 0.8, h2) * (0.3 + 0.7 * smoothstep(0.1, 0.9, t)));
-        // glowing red where the hot flows churn along its foot, an orange rim on the billows
-        c += uLight * smoothstep(0.3, 0.0, t) * (0.25 + 0.6 * h) * 0.7;
-        c += uLight * 0.12 * smoothstep(top - 0.25, top - 0.02, t) * h2;
-        gl_FragColor = vec4(c, a);
+        // billows rolling up its face
+        vec3 P = vec3(vW.x / uB, vW.y / uB - uT * 0.35, uT * 0.15);
+        float h = cauli(P);
+        // the ragged, rounded top: big domes along it
+        float topT = 0.8 + 0.14 * sin(vW.x / (uB * 3.1) + 1.0) * cos(vW.x / (uB * 5.3)) + 0.1 * (cauli(vec3(vW.x / (uB * 1.6), uT * 0.1, 4.0)) - 0.45);
+        if (t > topT) discard;
+        float e = 0.08;
+        float hx = cauli(P + vec3(e, 0.0, 0.0)) - h, hy = cauli(P + vec3(0.0, e, 0.0)) - h;
+        vec3 N = normalize(vec3(-hx * 15.0, -hy * 15.0 + 0.25 * smoothstep(topT - 0.15, topT, t) * 3.0, 1.0));
+        float lit = max(dot(N, normalize(vec3(0.15, 0.85, 0.5))), 0.0);
+        vec3 c = mix(vec3(0.018, 0.016, 0.015), vec3(0.4, 0.3, 0.22), pow(lit, 1.4) * (0.35 + 0.8 * h));
+        c += uLight * 0.3 * lit * smoothstep(topT - 0.25, topT, t);
+        // the fires in the street light its underside
+        c += vec3(0.5, 0.2, 0.06) * max(-N.y, 0.0) * smoothstep(0.55, 0.0, t);
+        // the glowing foot (hot ash and rock churning along the ground)
+        c += vec3(1.5, 0.5, 0.12) * smoothstep(0.22, 0.0, t) * (0.25 + 0.75 * h) * 0.55;
+        gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   }));
-  wall.frustumCulled = false; wall.visible = false; wall.renderOrder = 5;
+  wall.frustumCulled = false; wall.visible = false;
   scene.add(wall);
 
   // ---- the rocks ----
@@ -98,7 +108,7 @@ export function makeVolcano(scene, sh) {
     }
     return [tx, tz];
   };
-  const SPEC = [[1.5, 1.4, -9], [2.3, -5.5, -26], [2.9, 4.0, -16], [3.6, -2.0, -40], [4.2, 1.9, -4], [4.8, -6.5, -12], [5.3, 6.2, -30], [5.9, 0.8, 0.2], [6.5, -3.4, -20], [7.0, 3.6, -8]];
+  const SPEC = [[0.55, -3.2, -7], [0.95, 3.4, -5], [1.5, 1.4, -9], [1.85, -2.6, -3], [2.3, -5.5, -26], [2.9, 4.0, -16], [3.6, -2.0, -40], [4.2, 1.9, -4], [4.8, -6.5, -12], [5.3, 6.2, -30], [5.9, 0.8, 0.2], [6.5, -3.4, -20], [7.0, 3.6, -8]];
   const BOMBS = SPEC.map(([t, x, z], i) => { const [bx, bz] = clearSpot(x, z, t); return { t, x: bx, z: bz, Tf: 2.2 + 0.2 * (i % 3), seed: i * 0.173 + 0.1, near: true }; });
   { const r = rng(606); for (let i = 0; i < 16; i++) BOMBS.push({ t: 0.6 + r() * 6.4, x: (r() - 0.5) * 60, z: -50 - r() * 80, Tf: 2.4 + r() * 0.6, seed: r(), near: false }); }
   const bombPath = (b, u, out) => {
@@ -121,7 +131,9 @@ export function makeVolcano(scene, sh) {
       // the dark, the vent's red light from ahead, the ash on everything
       const dark = smooth(0, 2.5, lv);
       L.sunAz = 2; L.sunEl = 11; L.sunCol = new THREE.Color(1.0, 0.42, 0.14); L.sunI = (1.1 + 0.25 * Math.sin(lv * 7) * Math.sin(lv * 3.1)) * (1 - 0.3 * smooth(6.5, 8, lv));
-      L.hemiI = lerp(0.8, 0.5, dark); L.hemiSky = new THREE.Color(0.32, 0.22, 0.2); L.hemiGnd = new THREE.Color(0.28, 0.14, 0.1);
+      // (dark, but the street and the people stay readable: a warm fill and a higher exposure)
+      L.hemiI = lerp(1.15, 0.95, dark); L.hemiSky = new THREE.Color(0.5, 0.36, 0.3); L.hemiGnd = new THREE.Color(0.36, 0.2, 0.14);
+      L.exposure = 1.55;
       L.ash = 0.72 * smooth(1.2, 7.0, lv);
       L.smokeLight = new THREE.Color(0.8, 0.7, 0.65);
       L.hi = new THREE.Color(0.02, 0.018, 0.018); L.lo = new THREE.Color(0.35, 0.15, 0.07);
@@ -138,18 +150,18 @@ export function makeVolcano(scene, sh) {
       u2.uCov.value = 0.0; u2.uRainBand.value = 0;
       // the island
       imesh.visible = true; IU.uT.value = lv;
-      // the wall
-      const far = d > 130;
-      wall.visible = far && d < 3600;
-      if (wall.visible) {
-        WU.uD.value = d; WU.uT.value = lv + 5;
-        const Hh = 60 + 0.05 * d, Wd = Math.max(3000, d * 3);
-        wall.position.set(CAM0.x, SEA_Y - 2, CAM0.z - d); wall.scale.set(Wd, Hh, 1);
+      // the wall: an opaque billowing face behind the rows of puffs at its front (late()); seen the whole way, bigger every second
+      {
+        const sp = Math.max(3.2, 0.075 * d), X = Math.max(24, 0.45 * d), Hc = 50 + 0.15 * d, dd = Math.max(d, 1.5);
+        wall.visible = true;
+        wall.position.set(CAM0.x, groundY(Math.min(CAM0.z - dd, CAM0.z)) - 1, CAM0.z - dd - 1.2 * sp);
+        wall.scale.set(2 * X * 1.4, Hc, 1);
+        WU.uT.value = lv; WU.uB.value = Math.max(4, 0.07 * d + 3);
       }
-      // the last moment: the ash is on you
-      const close = smooth(60, 0, d);
-      L.fill = 0.78 * close; L.fillCol = new THREE.Color(0.1, 0.07, 0.05);
-      L.dim = 0.25 * close;
+      // the last moment: the ash is on you (only the last ~0.3 s)
+      const close = smooth(9, 0, d);
+      L.fill = 0.7 * close; L.fillCol = new THREE.Color(0.22, 0.16, 0.12);
+      L.dim = 0.1 * close;
       for (const b of BOMBS) if (b.near && b.tree >= 0) city.treeBurn[b.tree] = Math.max(city.treeBurn[b.tree], 0.9 * smooth(b.t + 0.2, b.t + 2.2, lv));
       hz.bombTimes = BOMBS.filter((b) => b.near).map((b) => b.t);
     },
@@ -200,13 +212,34 @@ export function makeVolcano(scene, sh) {
         const z = CAM0.z - f.d, x = CAM0.x + f.l * (0.42 * f.d + 0.8) + Math.sin(lv * 1.3 + f.sw) * 0.6, y = groundY(z) + 14 * (1 - u) + 0.1;
         glows.add(x, y, z, 0.05 + 0.02 * (f.sw % 1), 0.7 * kA, 0.62 * kA, 0.52 * kA);
       }
-      // ---- the ash wall on you: rows of dark puffs, lit orange from below ----
-      if (d < 260) {
-        const k = smooth(260, 140, d);
-        for (let i = 0; i < 64; i++) {
-          const r = rng(300 + i), z = CAM0.z - d + 4 - r() * 40, x = (r() - 0.5) * 60, y = groundY(z) + 4 + 38 * r() * r();
-          if (z > CAM0.z + 2) continue;
-          smoke.puff(x, y, z, 9 + 12 * r(), 0.55 * k, 0.04 + 0.06 * r(), 0.22 * (1 - y / 60), r());
+      // ---- the blast cloud: a billowing wall of grey-brown ash rolling at you, its foot glowing; rows of puffs sized to their
+      // distance, so it reads at 500 m over the bay and at 10 m in the crowd; it covers whatever it has reached ----
+      {
+        const zf = CAM0.z - d;                                     // world z of its front
+        const sp = Math.max(3.2, 0.075 * d);                       // puff spacing (m)
+        const X = Math.max(24, 0.45 * d);                          // half-width it is drawn over
+        const Hc = 50 + 0.15 * d;                                  // its height (its top in view until it is close)
+        const cap = Math.min(Hc, 4 + Math.tan(42 * Math.PI / 180) * (d + 6));   // (no puffs above the top of the frame)
+        const nx = Math.ceil(2 * X / sp), ny = Math.ceil(cap / (sp * 0.8));
+        for (let row = 0; row < 2; row++) for (let iy = 0; iy < ny; iy++) for (let ix = 0; ix < nx; ix++) {
+          const r = rng(5000 + row * 977 + iy * 131 + ix);
+          const a = r(), b = r(), c = r(), e2 = r();
+          const x = CAM0.x - X + (ix + 0.5 + 0.6 * (a - 0.5)) * (2 * X / nx);
+          let y = (iy + 0.4 + 0.5 * b) * sp * 0.8;
+          // the front billows: each puff rolls forward and up and back
+          const roll = lv * (0.9 + 0.5 * c) + e2 * 6.283;
+          let z = zf - row * sp * 0.75 - sp * 0.3 * (1 + Math.sin(roll)) + 0.25 * sp * Math.sin(x * 0.05 + iy);
+          y += 0.25 * sp * Math.cos(roll);
+          // its top is ragged and rounded (lower toward the sides)
+          const topH = cap * (0.82 + 0.18 * Math.sin(x * 0.021 + 1.3) * Math.cos(x * 0.047)) * (1 - 0.25 * smooth(0.5, 1, Math.abs(x - CAM0.x) / X));
+          if (y > topH || z > CAM0.z + 1) continue;
+          const gy = groundY(Math.min(z, CAM0.z));
+          const hy = y / Math.max(topH, 1);
+          const rad = sp * (0.85 + 0.35 * c);
+          // dark grey-brown (it reads as a wall against the orange sky and the lit street, not as fog), its foot glowing
+          const shade = 0.1 + 0.08 * (1 - row / 3) + 0.06 * hy + 0.06 * (a - 0.5);
+          const glow = 0.35 * smooth(0.3, 0, hy) * (0.6 + 0.4 * Math.sin(roll * 2));
+          smoke.puff(x, gy + y + rad * 0.3, z, rad, 0.95 * smooth(0, 0.3, lv), shade, glow, (a + b) % 1);
         }
       }
     },

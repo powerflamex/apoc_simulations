@@ -47,6 +47,8 @@ export function makeTornado(scene, sh) {
         float rim = pow(1.0 - abs(dot(N, V)), 1.3);
         float alpha = clamp(0.95 - 0.62 * rim * (0.4 + 0.9 * body) + 0.15 * (body - 0.5), 0.0, 1.0);
         alpha *= smoothstep(0.0, 5.0, h) * (1.0 - smoothstep(uHF - 14.0, uHF, h)) * smoothstep(1.5, 6.0, distance(vW, cameraPosition));
+        // (when it is close, its near wall thins so the street and the people show through it; seen from inside, thinner still)
+        alpha *= mix(0.28, 1.0, smoothstep(12.0, 36.0, distance(vW, cameraPosition))) * (gl_FrontFacing ? 1.0 : 0.6);
         // dark grey-green, paler in the lit folds and at the rim, streaked by the spin
         vec3 c = mix(vec3(0.045, 0.05, 0.045), vec3(0.34, 0.37, 0.32), smoothstep(0.3, 0.75, body) * (0.35 + 0.65 * rim));
         c *= 0.6 + 0.8 * smoothstep(0.25, 0.8, n2);

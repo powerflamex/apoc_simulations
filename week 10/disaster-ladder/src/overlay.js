@@ -143,11 +143,12 @@ export function makeOverlay() {
     caption.style.top = `${L(884, 722)}px`;
     const cur = Math.max(0, s.k - 1 + smooth(0, 0.25, s.lv)) * (s.k === 0 ? 0 : 1);
     drawPicker(s.k === 0 ? 0 : cur, s.snap);
-    picker.style.opacity = (1 - hide).toFixed(3);
-    counter.style.opacity = (1 - hide).toFixed(3);
+    const st = (s.stack ?? 1) * (1 - hide);
+    picker.style.opacity = st.toFixed(3);
+    counter.style.opacity = st.toFixed(3);
     const c = counterAt(v);
     text(label, c.label); text(value, c.value);
-    line.style.opacity = (1 - hide).toFixed(3);
+    line.style.opacity = st.toFixed(3);
     text(line, meterAt(v));
     const pp = popupAt(v);
     if (pp) {

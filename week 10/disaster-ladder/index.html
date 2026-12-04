@@ -12,6 +12,8 @@
     src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2') format('woff2'); }
   @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 600;
     src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 700;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2') format('woff2'); }
 
   html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
   #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000;
@@ -43,11 +45,11 @@
     font: italic 600 100px/1 'Cormorant', serif; color: #ffd98a; font-variant-numeric: lining-nums;
     text-shadow: 0 0 3px rgba(0,0,0,1), 0 2px 8px rgba(0,0,0,.95), 0 0 26px rgba(0,0,0,.9); }
   #caption { position: absolute; left: 190px; right: 190px; top: 884px; text-align: center; opacity: 0;
-    font: italic 700 58px/1.1 'Cormorant', serif; color: #ffffff;
-    text-shadow: 0 0 3px rgba(0,0,0,1), 0 0 8px rgba(0,0,0,1), 0 2px 12px rgba(0,0,0,.95), 0 0 28px rgba(0,0,0,.85); }
-  #title { position: absolute; left: 80px; right: 80px; top: 96px; text-align: center; opacity: 0;
-    text-shadow: 0 0 3px rgba(0,0,0,1), 0 2px 30px rgba(0,0,0,.9), 0 1px 4px rgba(0,0,0,.9); }
-  #title .t { font: 600 86px/1.05 'Cormorant', serif; }
+    font: 700 70px/1.06 'Cormorant', serif; color: #ffffff; text-wrap: balance; font-variant-numeric: lining-nums;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 2.5px 2.5px 0 rgba(0,0,0,.92), -2.5px 2.5px 0 rgba(0,0,0,.92), 2.5px -2.5px 0 rgba(0,0,0,.92), -2.5px -2.5px 0 rgba(0,0,0,.92), 0 3px 14px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.9); }
+  #title { position: absolute; left: 30px; right: 30px; top: 420px; text-align: center; opacity: 0; }
+  #title .t { font: 700 100px/0.96 'Cormorant', serif; text-wrap: balance; color: #fff;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 3px 3px 0 rgba(0,0,0,.9), -3px 3px 0 rgba(0,0,0,.9), 3px -3px 0 rgba(0,0,0,.9), -3px -3px 0 rgba(0,0,0,.9), 0 4px 26px rgba(0,0,0,.95), 0 0 40px rgba(0,0,0,.8); }
 
   #cover { position: absolute; left: 40px; right: 40px; top: 360px; text-align: center; opacity: 0;
     text-shadow: 0 4px 44px rgba(0,0,0,.9), 0 2px 6px rgba(0,0,0,.9); }

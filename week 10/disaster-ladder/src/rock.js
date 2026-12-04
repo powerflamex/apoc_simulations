@@ -40,7 +40,7 @@ function makeRockGeometry() {
 
 export function makeRock(scene) {
   const uniforms = {
-    uFront: { value: new THREE.Vector3(0, -1, 0) }, uHot: { value: 0 }, uTime: { value: 0 },
+    uFront: { value: new THREE.Vector3(0, -1, 0) }, uHot: { value: 0 }, uTime: { value: 0 }, uNear: { value: 0 },
     uSun: { value: new THREE.Vector3(1, 0.3, 0.3).normalize() }, uSunC: { value: new THREE.Color(1, 0.9, 0.75) }, uSky: { value: new THREE.Color(0.2, 0.28, 0.4) },
   };
   const mat = new THREE.ShaderMaterial({
@@ -54,7 +54,7 @@ export function makeRock(scene) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uFront; uniform float uHot; uniform float uTime; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky;
+      uniform vec3 uFront; uniform float uHot; uniform float uTime; uniform float uNear; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky;
       varying vec3 vN; varying vec3 vP; varying vec3 vObj;
       float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
       float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -74,21 +74,30 @@ export function makeRock(scene) {
         // hot: the flames' warm rim on the trailing side, the stone flushing orange
         float rim = pow(1.0 - max(dot(N, V), 0.0), 2.5);
         col += vec3(1.0, 0.45, 0.12) * rim * smoothstep(0.4, -0.6, facing) * 0.9 * uHot;
-        col += stone * vec3(1.0, 0.6, 0.3) * 0.9 * smoothstep(-0.6, 0.4, facing) * uHot;
+        col += stone * vec3(1.0, 0.6, 0.3) * 0.35 * smoothstep(-0.6, 0.4, facing) * uHot;
         float boil = n3(vObj * 9.0 + vec3(0.0, uTime * 1.5, 0.0));
-        float heat = smoothstep(-0.35, 0.6, facing + 0.25 * (boil - 0.5)) * uHot;
+        // (only the leading edge is white-hot: the face toward you stays stone, flushed by its fire)
+        // (as it closes in, the heat spreads from the leading edge over the whole face toward you: the last picture is a burning face)
+        float heat = smoothstep(0.3 - 0.4 * uNear, 0.85 - 0.3 * uNear, facing + (0.25 + 0.35 * uNear) * (boil - 0.5)) * uHot;
         vec3 hot = mix(vec3(1.5, 0.38, 0.06), vec3(2.6, 1.6, 0.5), smoothstep(0.55, 1.0, heat));
         col = mix(col, hot, heat * heat);
-        float cr = abs(n3(vObj * 5.0 + 4.0) - 0.5) * 2.0;
-        float crack = (1.0 - smoothstep(0.0, 0.06, cr)) * smoothstep(-0.7, 0.1, facing) * (1.0 - heat);
-        col += vec3(1.5, 0.45, 0.08) * crack * uHot;
+        // (no glowing crack lines: they read as squiggles) its own fire lights it from the burning edge, so every lump and crater
+        // rim shows; molten spots where the stone has melted through
+        col += stone * vec3(3.4, 1.4, 0.4) * pow(max(dot(N, uFront), 0.0), 3.0) * uHot;
+        // deep shade in the crater bowls and between the lumps (it reads as rock, not a wall of smoke)
+        col *= 0.55 + 0.45 * smoothstep(0.2, 0.7, m);
+        // (small and few: up close big ones read as a leopard pattern)
+        float spot = smoothstep(0.76, 0.8, n3(vObj * 30.0 + 11.0)) * smoothstep(0.55, 0.75, n3(vObj * 4.0 + 3.0)) * smoothstep(-0.3, 0.4, facing);
+        col = mix(col, vec3(2.2, 0.7, 0.12) * (0.7 + 0.6 * boil), spot * 0.8 * uHot);
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new THREE.Mesh(makeRockGeometry(), mat);
-  mesh.frustumCulled = false; mesh.renderOrder = 6;
+  // drawn right after the sky and before everything else: it is depth-tested only against itself, and whatever is nearer than its
+  // surface (the crowd, the near buildings, the near street) covers it; the street beyond it does not cut it off at the horizon
+  mesh.frustumCulled = false; mesh.renderOrder = -5;
   scene.add(mesh);
   return { mesh, uniforms };
 }
