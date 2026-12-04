@@ -3912,6 +3912,69 @@ What would you do first? 👇
 
 Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node render.mjs --cover 44.1`: the jet sliding at you on its belly under the stopped train, a car flung up in the fireball, you in the lower right; "WHAT IF EVERYONE / disappeared / except you?").
 
+## Next Short. What if Mars crashed into Earth? — `week 10/mars-hits/out/mars-hits_v4_1080x1920_60fps_tiktok.mp4`
+
+47.5 s, loops (built Dec 3). One viewpoint the whole video: the top of a waterfront avenue on a clear morning (the low Sun behind
+you), you seen from behind in a red hoodie, a crowd all round you, the avenue running down to a harbour and the open sea. Mars comes
+in over the sea straight down the avenue at its true size and place, bigger every second. Counter at the top: MARS HITS IN 30:00
+racing down (a time-lapse); after the touch, THE FIRE REACHES YOU IN 29 SEC. One line under it: TIME-LAPSE, then SLOW MOTION.
+Frame 0 is the picture, the countdown and the title only. Beat list: `week 10/mars-hits/BEATS.md`. In order:
+0:00 Mars, 12 degrees wide (a third of the frame), low over the sea between the towers, its canyon, dark plains and craters showing;
+boats in the bay; the crowd points and films; a scream. The bay starts running out at 0:00.6 and is bare mud by 0:03 (boats keel
+over, dragged seaward). Title until ~5 s. Popup THE SEA RUNS TO MARS (0:05.2), caption "Its pull on the sea is 50,000x the Moon's.
+The bay at your feet empties." (0:06.8).
+0:06 the ground jolts: a crack bursts across the plaza beside you and races down the avenue, glass rains from the fronts, everyone
+staggers and covers their heads. 0:09 the crowd backs up the street, cars on the steep slope slide down to the quay.
+Popup THE GROUND SNAPS (0:10.4), caption "Windows 40 floors up shatter and rain down on you." (0:12).
+0:12 the waterfront tower's top snaps and comes down across the square; the crowd crouches. 0:14 the pieces of Phobos start
+streaking out of the sky under Mars (a shower fanning out from one point); 0:15.6 the first lands on the bare seabed.
+Popup ITS MOON SHATTERS (0:15.5), caption "Its moon is torn apart. The pieces hit first, at 40,000 mph." (0:17.1).
+0:16 Mars is wider than the frame. Hits nearer each time: the quay (0:18), the right-hand road 75 m away (0:21, a car thrown at you),
+45 m (0:24), the plaza 24 m away (0:27, people knocked flat, palms on fire). Popup THE SKY IS MARS (0:20.8), caption "Its canyon
+alone is as long as the USA is wide." (0:22.4). 0:24 Mars's bottom edge sinks below the sea; 0:29 it is the whole sky.
+0:30.5 IT HITS: a white flash along the horizon, the street jolts, the counter turns to THE FIRE REACHES YOU IN; caption "It hits
+900 miles away, at 40,000 mph." (0:32.1). A band of fire rises on the horizon under Mars's glowing underside; palms smoke and burst
+into flame, shop fronts catch, embers; the crowd turns its back on it (you too, your face to the camera), and the far ones run at you.
+Popup THE HEAT (0:35.2), caption "Its heat sets your street on fire from 100 miles away." (0:36.8). 0:38.5 the wall of fire comes
+over the sea's horizon behind the skyline (SLOW MOTION); caption "The fire races at you at nearly 60,000 mph." (0:40.6); it crosses
+the bay, takes the quay towers (0:44) and comes up the avenue, flames fill the frame, white at 0:46.95; the loop cuts inside the white.
+Sound: the crowd, a deep drone climbing as Mars comes in, the bay's rushing hiss, the ground's shake and the street tearing, glass
+pinging down, a crash for the tower, whooshes and far thuds for the shower, a rising roar and a boom for each near hit, the biggest
+boom at the touch, then the fire's roar and crackle growing to a last boom in the white; the owner's scream (0:00.15), gasp (first
+hit, 0:15.75), "oh my god" (0:21.6) and "nooo" (0:41.2).
+
+The numbers (`week 10/mars-hits/physics.mjs`, top of `src/timeline.js`): Mars, 6,779 km wide, comes in on a straight path 8 degrees up,
+15 km/s far out, 17.8 km/s (39,700 mph) at the touch, first touching the sea floor 1,500 km (930 miles) out. At 30:00 it is 32,500 km
+away and 12 degrees wide; 6:00, 42 degrees (wider than the frame); 0:00, 123 degrees. Its tidal pull vs the Moon's: 12,000x at 30:00,
+50,000x at 0:07, 534,000x at the touch. The contact zone spreads as the overlap of two balls, rho = sqrt(2 R_eff v t), reaching you
+in 28.6 s, ~26 km/s (58,600 mph) at the end. Phobos (a rubble pile 9,400 km from Mars) is torn off by Earth's tides ~25 minutes out
+and its near-side pieces land ~9 minutes before Mars, at ~40,000 mph. Valles Marineris: ~4,000 km long (NASA: it would stretch across
+the United States). The heat: the band of white-hot rock vapour on the horizon gives ~0.3-1 MW per square metre while it is still
+100+ miles off (things catch at ~20-30 kW/m^2).
+Physics changes from the brief (BEATS.md): the bay drains and the sea runs off toward Mars (it does not come up the street), and the
+rocks before the hit are Phobos, not Mars.
+Honest notes: the countdown is a time-lapse paced so Mars grows steadily (about 1-3 minutes per second early on, slower later); each
+falling piece is slowed to ~1.3 s on screen and the near hits are drawn far smaller than a real 40,000 mph rock would make (no one in
+the crowd is shown hurt); Mars is drawn a little redder and clearer than it would look through daytime air; its face is painted from
+its real features, not a photo map; the fire wall is drawn as a wall of flame; the last ~0.3 s of real time is shown slowed down to
+~8 s; the city is made up (the avenue is disaster-ladder's street, re-dressed).
+
+**YouTube title (50 chars, emoji counted as 2)**
+What if Mars crashed into Earth? 🔴 #whatif #space
+
+**YouTube description**
+Mars is 30 minutes away, coming at 40,000 mph.
+Its pull on the sea is 50,000x the Moon's: the bay empties.
+The ground snaps. Windows rain down.
+Its moon, Phobos, is torn apart and hits first.
+Mars touches down 900 miles out to sea. The fire reaches you 29 seconds later.
+
+Would you run, or watch? 👇
+
+#whatif #space #mars #science #simulation
+
+Cover: `week 10/mars-hits/out/mars-hits_v4_cover.png` (`node render.mjs --cover 17.5`: Mars wider than the frame over the avenue, its curved bottom edge above the bare bay, the canyon across it, Phobos's pieces streaking out of it, the crowd below; "WHAT IF / Mars / crashed into Earth?").
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
