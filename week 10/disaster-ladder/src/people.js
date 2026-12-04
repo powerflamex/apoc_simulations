@@ -4,7 +4,8 @@
 //   1 tornado: turn and run toward you and past you, coats whipping; the ones in the wind lean back
 //   2 quake: stagger, grab each other, drop to a crouch or sit; a few run for the middle of the street away from the walls
 //   3 volcano: a hand over the mouth, run bent over; the ones left crouch with their backs to it
-//   4 tsunami: the far ones run first, up the street past you; the near ones stare, point, film, then run
+//   4 tsunami: they stand and stare, point and film for ~3.5 s; then (0:35) they all turn and run up the street at you, the far
+//     ones a moment first; a few trip and go down, then get up on their knees; the ones that can't get through crouch with their backs to it
 //   5 asteroid: stare up, a hand over the eyes, turn their backs, crouch (a few make for the shops)
 // Every path is checked once at load against everyone else (0.25 s steps), the palms, the benches, the streetcar, the cars,
 // you and the camera; a path that comes within 0.75 m of anything is dropped (or tried with another line). Nobody is ever shown hurt.
@@ -23,12 +24,32 @@ const runD = (sp, u) => (u <= 0 ? 0 : sp * (u - TAU * (1 - Math.exp(-u / TAU))))
 const NS = 6;
 
 export const PEOPLE = [];
+// (the tsunami's flow: everyone runs straight up the street at one speed, and the crowd parts round you and the camera as it nears
+// you; the mapping keeps everyone's left-to-right order and only widens the gaps, so no two paths ever cross)
+const partAt = (x, z) => { const dx = x - CAM0.x; return (Math.sign(dx) || 1) * 2.1 * Math.exp(-Math.abs(dx) / 2.0) * smooth(YOU.z - 7, YOU.z - 1.5, z); };
+const flowX = (x, z, d) => x + partAt(x, z) * smooth(0, 1.5, d);   // (eased in over the first 1.5 m: no jump for the ones already in the zone)
 export function posAt(p, k, lv) {
   const P = p.pl[k];
   const x = p.x, z = p.z;
   if (!P || P.mode === 'still' || lv < P.tRun) return { x, z, sp: 0, vis: true, phase: P && P.mode !== 'still' ? 'before' : 'still', d: 0 };
   const u = lv - P.tRun;
+  if (P.mode === 'flow') {
+    const fell = P.fall && u > P.fall;
+    const d = fell ? runD(P.rs, P.fall) + P.rs * 0.3 * (1 - Math.exp(-(u - P.fall) / 0.12)) : runD(P.rs, u);
+    // (a detour round a palm, bench or the streetcar ahead: out to one side and back onto the same line)
+    const det = (q) => (P.det ? P.det.dx * smooth(P.det.z0 - 3.5, P.det.z0 - 0.5, q) * (1 - smooth(P.det.z1 + 0.5, P.det.z1 + 3.5, q)) : 0);
+    const lx = (q) => x + (P.dx || 0) * smooth(z, z + 1.6, q) + det(q);
+    const zz = z + d, xx = flowX(lx(zz), zz, d);
+    const vx = flowX(lx(zz + 0.5), zz + 0.5, d + 0.5) - flowX(lx(zz - 0.5), zz - 0.5, Math.max(0, d - 0.5));
+    if (fell) return { x: xx, z: zz, sp: 0, vis: true, phase: 'fell', d, tf: u - P.fall, vx, vz: 1 };
+    return { x: xx, z: zz, sp: P.rs * (1 - Math.exp(-u / TAU)), vis: true, phase: 'run', d, vx, vz: 1 };
+  }
   if (P.mode === 'run') {
+    if (P.fall && u > P.fall) {
+      // tripped: a short slide forward, then down on the ground where they fell
+      const d = runD(P.rs, P.fall) + P.rs * 0.3 * (1 - Math.exp(-(u - P.fall) / 0.12));
+      return { x: x + P.rx * d, z: z + P.rz * d, sp: 0, vis: true, phase: 'fell', d, tf: u - P.fall };
+    }
     const d = runD(P.rs, u);
     return { x: x + P.rx * d, z: z + P.rz * d, sp: P.rs * (1 - Math.exp(-u / TAU)), vis: true, phase: 'run', d };
   }
@@ -61,10 +82,14 @@ export function posAt(p, k, lv) {
         if (!a.vis) break;
         if (a.z > CAM0.z + 110) break;
         const onRoad = Math.abs(a.x) > PROM - 0.45 && Math.abs(a.x) < ROAD_X + 0.6;
-        if (onRoad && P.mode === 'run') return false;
+        if (onRoad && (P.mode === 'run' || P.mode === 'flow')) return false;
         if (onRoad && CARS.some((c) => Math.abs(c.x - a.x) < 1.5 && Math.abs(carZ(c, k, lv) - a.z) < 2.9)) return false;
         if (inCar(a.x, a.z)) return false;
+        // (the tsunami: once behind the lens nobody can see them, and the crowd standing behind the camera must not block the lanes)
+        if (k === 4 && a.z > CAM0.z + 0.5) break;
         if (obstacles.some((o) => (a.x - o.x) ** 2 + (a.z - o.z) ** 2 < o.r * o.r)) return false;
+        // (the tsunami: you back away toward the camera, so your whole path is kept clear)
+        if (k === 4 && (a.x - YOU.x) ** 2 < 1.3 && a.z > YOU.z - 1.2 && a.z < YOU.z + 1.7) return false;
         for (let i = 0; i < TX.length; i++) { const dx = a.x - TX[i][q], dz = a.z - TZ[i][q]; if (dx * dx + dz * dz < 0.5625) return false; }
       }
       return true;
@@ -75,7 +100,8 @@ export function posAt(p, k, lv) {
       TX.push(tx); TZ.push(tz);
     };
     const still = { mode: 'still', tRun: 1e9 };
-    for (const p of PEOPLE) {
+    // (the tsunami plans the people nearest the camera first: a blocked one there must not stand in the way of all behind it)
+    for (const p of (k === 4 ? [...PEOPLE].sort((a, b) => b.z - a.z) : PEOPLE)) {
       const Rk = rng(9000 + k * 977 + p.i * 13);
       const side = Math.abs(p.x) > PROM;
       const dxs = p.x - CAM0.x;
@@ -107,10 +133,29 @@ export function posAt(p, k, lv) {
         else if (Rk() < 0.62) tryPlans.push({ ...lane(), tRun: 0.9 + Math.max(0, p.z - (CAM0.z - 80)) / 80 * -0.4 + Rk() * 1.4 });
         tryPlans.push(still);
       } else if (k === 4) {
-        const far = Math.max(0, (CAM0.z - p.z) - 20);
-        const t0 = Math.max(0.1, 1.6 - far / 45 * 1.5) + Rk() * 0.7;
-        if (p.stay && Rk() < 0.55) tryPlans.push(still);
-        else tryPlans.push({ ...(side ? door(Math.sign(p.x)) : lane()), tRun: t0 }, { ...lane(), tRun: t0 + 0.3 });
+        // everyone stands and watches until ~3.4 s (0:35); then they turn and run up the street at you, all at one speed, the near
+        // ones a moment first (nobody catches anybody up), parting round you (flowX); the last one on each line may trip and go down
+        // (nobody behind to run into them); one blocked by a palm, a bench or the streetcar steps onto the next line
+        const t0 = 3.4 + 0.006 * Math.max(0, CAM0.z - p.z) + 0.03 * Rk();
+        const out = Math.sign(dxs) || (Rk() < 0.5 ? -1 : 1);
+        // (the ones near you jog, pressed in round you; the far ones sprint: the street round you stays full while they come on)
+        const rsK = 3.0 + 1.8 * smooth(6, 50, CAM0.z - p.z);
+        const flow = (dx, det) => ({ mode: 'flow', dx, det, rs: rsK, tRun: t0 });
+        // the first palm, bench or the streetcar ahead on this line, and the detour round it
+        const BLK = [...TREES.map((t) => ({ x: t.x, z0: t.z, z1: t.z, r: 0.75 })), ...BENCHES.map((b) => ({ x: b.x, z0: b.z, z1: b.z, r: 1.25 })),
+          { x: SC.x, z0: SC.z - SC.len / 2 - 0.6, z1: SC.z + SC.len / 2 + 0.6, r: 1.75 }];
+        const bl = BLK.filter((o) => o.z1 > p.z - 0.5 && o.z0 < CAM0.z && Math.abs(o.x - p.x) < o.r + 0.8).sort((a, b) => a.z0 - b.z0)[0];
+        const det = bl ? { z0: bl.z0, z1: bl.z1, dx: (Math.sign(p.x - bl.x) || out) * (bl.r + 0.95 - Math.abs(p.x - bl.x)) } : null;
+        const det2 = bl ? { ...det, dx: -(Math.sign(det.dx)) * (bl.r + 0.95 + Math.abs(p.x - bl.x)) } : null;
+        const lastInLine = !PEOPLE.some((q) => q !== p && q.z < p.z && Math.abs(q.x - p.x) < 1.0);
+        const fall = lastInLine && CAM0.z - p.z > 14 && Rk() < 0.3 ? 1.0 + Rk() * 1.2 : 0;
+        if (fall) tryPlans.push({ ...flow(0, null), fall });
+        tryPlans.push(flow(0, null), flow(out * 1.0, null), flow(-out * 1.0, null));
+        if (det) tryPlans.push(flow(0, det));
+        if (det2) tryPlans.push(flow(0, det2));
+        tryPlans.push(flow(out * 2.0, null), flow(-out * 2.0, null), { ...lane(), tRun: t0 + 0.1 },
+          { mode: 'shop', tx: p.x + out * 2.4, tz: p.z + 1.2, rs: 3.0, tRun: t0 });
+        if (side) tryPlans.push({ ...door(Math.sign(p.x)), tRun: t0 });
         tryPlans.push(still);
       } else {
         if (side && Rk() < 0.5) tryPlans.push({ ...door(Math.sign(p.x)), tRun: 1.4 + Rk() * 1.4 });
@@ -192,6 +237,8 @@ export function makePeople(scene) {
       for (const p of PEOPLE) {
         const a = posAt(p, k, lv);
         if (!a.vis || a.z > CAM0.z + 110) { crowd.pose(p.i, { x: 0, y: 0, z: 0, visible: false }); continue; }
+        // (the asteroid: the far crowd is lost in the blast's wall of fire as it passes them; it never reaches the people round you)
+        if (k === 5 && hz.blastZ != null && a.z < hz.blastZ - 3 && CAM0.z - a.z > 16) { crowd.pose(p.i, { x: 0, y: 0, z: 0, visible: false }); continue; }
         let yaw = p.yaw0 + wobble(lv * 0.35, p.ph) * 0.12, walk = 0, stride = 0, armL = 0, armR = 0, look = 0.35, pitch = 0, roll = 0, sit = 0, y = 0, dx = 0, dz = 0;
         const idle = () => {
           if (p.act === 'point') { armL = 1.05 + 0.06 * Math.sin(lv * 3 + p.ph); armR = 0.2; look = 0.6; }
@@ -202,7 +249,8 @@ export function makePeople(scene) {
           else { armR = 0.3; look = 0.5; }
         };
         const runPose = (cover) => {
-          const vx = p.pl[k].mode === 'run' ? p.pl[k].rx : p.pl[k].tx - a.x, vz = p.pl[k].mode === 'run' ? p.pl[k].rz : p.pl[k].tz - a.z;
+          const md = p.pl[k].mode;
+          const vx = md === 'flow' ? a.vx : md === 'run' ? p.pl[k].rx : p.pl[k].tx - a.x, vz = md === 'flow' ? a.vz : md === 'run' ? p.pl[k].rz : p.pl[k].tz - a.z;
           const tgt = Math.atan2(vx, vz);
           const u = clamp((lv - p.pl[k].tRun) / 0.45);
           let d = tgt - p.yaw0; d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -262,8 +310,19 @@ export function makePeople(scene) {
             const cr = smooth(4.8, 5.8, lv) * (p.cover ? 1 : 0.4); sit = Math.max(sit, 0.7 * cr); armL = lerp(armL, 1.45, cr); yaw += Math.PI * 0.8 * smooth(5.0, 5.9, lv) * (p.turn ? 1 : 0.3); }
         } else if (k === 4) {
           // the tsunami
-          if (moving) { runPose(p.cover ? 0 : 0); look = 0.15; pitch = 0.12; }
-          else { idle(); const e2 = smooth(2.6, 3.6, lv); armL = lerp(armL, 1.5, e2 * (p.act === 'head' ? 1 : 0.3)); look = lerp(look, 0.6, e2); if (p.act === 'point') armL = 1.3 + 0.1 * Math.sin(lv * 4 + p.ph); }
+          if (moving) { runPose(p.cover ? 0 : 0); look = 0.0; pitch = 0.16; armL = armR = 0.12; }
+          else if (a.phase === 'fell') {
+            // down flat on their front (arms out to break it), then up on hands and knees
+            yaw = Math.atan2(a.vx ?? 0, a.vz ?? 1);
+            const dn = smooth(0, 0.3, a.tf), up = smooth(1.1, 1.7, a.tf);
+            pitch = 1.42 * dn - 0.55 * up; sit = 0.85 * up; y = 0.1 * dn; armL = armR = 1.0 * dn - 0.3 * up; look = 0.4 * dn;
+          } else {
+            idle(); const e2 = smooth(2.6, 3.6, lv); armL = lerp(armL, 1.5, e2 * (p.act === 'head' ? 1 : 0.3)); look = lerp(look, 0.6, e2); if (p.act === 'point') armL = 1.3 + 0.1 * Math.sin(lv * 4 + p.ph);
+            // (the few with no way through: crouch where they are, arms over their heads, facing it: turned to the camera, the arms
+            // over the head point at the lens and read as a zombie's)
+            const cr = smooth(3.6 + 0.3 * (p.ph % 1), 4.3 + 0.3 * (p.ph % 1), lv);
+            sit = Math.max(sit, 0.7 * cr); armL = lerp(armL, 1.55, cr); armR = lerp(armR, 1.55, cr); look = lerp(look, -0.35, cr); pitch = lerp(pitch, 0.3, cr);
+          }
         } else {
           // the asteroid
           idle();

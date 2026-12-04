@@ -93,8 +93,14 @@ export const ashFront = (lv) => (lv < 3 ? 128 + 134 * (3 - lv) : 128 * Math.max(
 export const waveFront = (lv) => {
   // the wave reaches the quay (128 m) at lv 4.5 and you at lv 8.4: fast far out, slower near
   if (lv < 4.5) return lerp(640, 128, Math.pow(lv / 4.5, 0.75));
-  return Math.max(0, 128 * Math.pow(1 - (lv - 4.5) / 3.9, 0.9));
+  // (clamped before the power: past lv 8.4 a negative base gave NaN, and "NaN M FROM YOU" and a vanished wave on the last frames)
+  return Math.max(0, 128 * Math.pow(Math.max(0, 1 - (lv - 4.5) / 3.9), 0.9));
 };
+// the asteroid's heat and blast, arriving ahead of it: a front that sweeps up the avenue from the waterfront toward you (distance
+// ahead of the camera, m). The glass goes ~45 m ahead of it, the buildings break up behind it and their pieces fly at you. It
+// crosses the visible buildings (121 -> 52 m) between lv 4.97 and 5.65 (0:45.0-0:45.7), before the rock is as wide as the street.
+export const BLAST0 = 4.85;
+export const blastD = (lv) => (lv < BLAST0 ? 1e4 : 140 * Math.pow(Math.max(0, 1 - (lv - BLAST0) / 1.25), 0.9));
 export function meterAt(v) {
   const { k, lv } = stopOf(v);
   let d;
@@ -151,6 +157,9 @@ export function state(v) {
   s.title = 1 - smooth(TITLE_OUT, TITLE_OUT + 0.4, v);
   s.stack = smooth(STACK_IN, STACK_IN + 0.4, v);   // the bar, the counter and its line fade in as the title goes
   s.up = 1;                                        // (the stack sits in its high place from the start)
+  // the six-icon bar goes for the asteroid (the last stop; it would hide the rock coming in at the top): it switches off at 40.0,
+  // inside the white between the stops
+  s.bar = k === 5 ? 0 : 1;
   s.cursor = k;
   s.snap = Math.exp(-lv / 0.25);
   return s;

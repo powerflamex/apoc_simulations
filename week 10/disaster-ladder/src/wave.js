@@ -65,18 +65,26 @@ export function makeWaterMaterial() {
     uniforms,
     vertexShader: /* glsl */ `
       attribute vec4 aW;                 // foam, along-profile metres, height in the wave (H units), lateral metres
-      varying vec4 vW; varying vec3 vP; varying vec3 vN;
+      attribute vec2 aFl;                // (cap) how far the surface is pressed flat onto the street, metres behind the sheet's front edge
+      varying vec4 vW; varying vec3 vP; varying vec3 vN; varying vec2 vFl;
       void main() {
-        vW = aW;
+        vW = aW; vFl = aFl;
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vP = wp.xyz; vN = normalize(mat3(modelMatrix) * normal);
         gl_Position = projectionMatrix * viewMatrix * wp;
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uSun, uSunC, uAmb, uTop, uHor, uHaze; uniform float uHazeK, uT, uH, uFoamK, uMud, uSea;
-      varying vec4 vW; varying vec3 vP; varying vec3 vN;
+      varying vec4 vW; varying vec3 vP; varying vec3 vN; varying vec2 vFl;
       ${NOISE}
       void main() {
+        // where the cap presses the foot of the wave flat onto the street (high above the sea) it was a white sheet with a straight
+        // front edge: it is lace instead, ragged tongues at its front, holes the street shows through, solid only toward the face
+        if (vFl.x > 0.02) {
+          float lace = fbm2(vec2(vP.x, vP.z) * 0.32 + vec2(uT * 0.7, -uT * 1.1)) * 0.75 + fbm2(vec2(vP.x, vP.z) * 1.3 - uT * 0.9) * 0.25;
+          float thr = mix(0.4, 0.82, 1.0 - smoothstep(0.0, 18.0, vFl.y)) * vFl.x;
+          if (lace < thr) discard;
+        }
         vec3 V = normalize(cameraPosition - vP);
         float dist = length(cameraPosition - vP);
         vec3 n = normalize(vN);
@@ -131,6 +139,8 @@ export function makeWave(scene) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('aW', new THREE.BufferAttribute(aw, 4).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(NL * NP * 3), 3).setUsage(THREE.DynamicDrawUsage));
+  const afl = new Float32Array(NL * NP * 2);
+  geo.setAttribute('aFl', new THREE.BufferAttribute(afl, 2).setUsage(THREE.DynamicDrawUsage));
   const idx = [];
   for (let i = 0; i < NL - 1; i++) for (let j = 0; j < NP - 1; j++) {
     const a = i * NP + j, b = a + 1, c = a + NP, d = c + 1;
@@ -222,6 +232,12 @@ export function makeWave(scene) {
           if (stopAtWall && z > WALL_Z - 0.3) base = Math.max(groundY(x, WALL_Z - 0.4), SEA);
           let yy = base + y * Hl;
           if (cap) yy = Math.max(Math.min(yy, SEA + 1.05 * y * Hl), base + 0.004 * H * y);
+          {
+            const qf = (i * NP + j) * 2;
+            // (lying on the street: within ~0.3-1 m of it, on land well above the sea)
+            afl[qf] = cap && base > SEA + 2 ? 1 - smooth(0.3, 1.0, yy - base) : 0;
+            afl[qf + 1] = Math.max(0, (P[NF - 1][0] - a) * Hl);
+          }
           const k = (i * NP + j) * 3;
           pos[k] = x; pos[k + 1] = yy; pos[k + 2] = z;
           const q = (i * NP + j) * 4;
@@ -232,6 +248,7 @@ export function makeWave(scene) {
       }
       geo.attributes.position.needsUpdate = true;
       geo.attributes.aW.needsUpdate = true;
+      geo.attributes.aFl.needsUpdate = true;
       geo.computeVertexNormals();
       water.u.uH.value = H; water.u.uT.value = v;
     },

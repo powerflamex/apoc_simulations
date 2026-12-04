@@ -45,8 +45,16 @@ export function poseYou(you, s, sh) {
     q.curlR = q.curlL = 0.8;
   } else if (k === 4) {
     const look = smooth(0.4, 3.0, lv), brace = smooth(6.0, 7.2, lv);
-    q.head = [-0.4 * look + 0.5 * brace, 0.1 * Math.sin(lv * 0.8) * (1 - brace)];
-    q.lean = -0.04 * look + 0.1 * brace; q.sink = 0.02 + 0.15 * brace;
+    // as the crowd turns and runs (0:35) you back away: three steps back toward the camera, still facing the wave
+    {
+      const ST = 3.75, SD = 0.45, SL = 0.4, n = clamp((lv - ST) / SD, 0, 3), i = Math.min(Math.floor(n), 2), f = n >= 3 ? 1 : n - Math.floor(n);
+      z += SL * (Math.min(Math.floor(n), 3) + (n >= 3 ? 0 : smooth(0.15, 0.85, f)));
+      const lf = n >= 3 ? 0 : Math.sin(Math.PI * f) * 0.12;
+      q.lift = i % 2 ? [lf, 0] : [0, lf];
+      q.head = [0, 0];
+    }
+    q.head = [-0.4 * look + 0.5 * brace, 0.1 * Math.sin(lv * 0.8) * (1 - brace) + 0.25 * smooth(3.6, 4.2, lv) * (1 - brace) * Math.sin(lv * 2.6)];
+    q.lean = -0.04 * look + 0.1 * brace - 0.06 * smooth(3.7, 4.0, lv) * (1 - brace); q.sink = 0.02 + 0.15 * brace;
     q.armsOut = 0.12 * look * (1 - brace);
     if (brace > 0.02) { q.holdR = H(0.1, lerp(1.1, 1.7, brace), lerp(-0.1, -0.25, brace)); q.holdL = H(-0.1, lerp(1.1, 1.7, brace), lerp(-0.1, -0.25, brace)); q.poleR = H(0.55, 1.3, 0.2); q.poleL = H(-0.55, 1.3, 0.2); q.curlR = q.curlL = 0.9; }
     x += 0.012 * Math.sin(lv * 13) * brace;

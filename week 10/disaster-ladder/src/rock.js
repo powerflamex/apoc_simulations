@@ -41,6 +41,7 @@ function makeRockGeometry() {
 export function makeRock(scene) {
   const uniforms = {
     uFront: { value: new THREE.Vector3(0, -1, 0) }, uHot: { value: 0 }, uTime: { value: 0 }, uNear: { value: 0 },
+    uK: { value: 1 }, uVP: { value: new THREE.Matrix4() },
     uSun: { value: new THREE.Vector3(1, 0.3, 0.3).normalize() }, uSunC: { value: new THREE.Color(1, 0.9, 0.75) }, uSky: { value: new THREE.Color(0.2, 0.28, 0.4) },
   };
   const mat = new THREE.ShaderMaterial({
@@ -54,6 +55,7 @@ export function makeRock(scene) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
+      uniform float uK; uniform mat4 uVP;
       uniform vec3 uFront; uniform float uHot; uniform float uTime; uniform float uNear; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky;
       varying vec3 vN; varying vec3 vP; varying vec3 vObj;
       float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -90,12 +92,19 @@ export function makeRock(scene) {
         float spot = smoothstep(0.76, 0.8, n3(vObj * 30.0 + 11.0)) * smoothstep(0.55, 0.75, n3(vObj * 4.0 + 3.0)) * smoothstep(-0.3, 0.4, facing);
         col = mix(col, vec3(2.2, 0.7, 0.12) * (0.7 + 0.6 * boil), spot * 0.8 * uHot);
         gl_FragColor = vec4(col, 1.0);
+        // its depth is written as if it were uK times further away along the same ray (the order along each ray is kept, so it still
+        // hides its own far side): the asteroid stop pushes it behind every building still standing, and once the blast front has
+        // passed them, behind nothing but what is between the front and you (asteroid.js)
+        {
+          vec4 cp = uVP * vec4(cameraPosition + (vP - cameraPosition) * uK, 1.0);
+          gl_FragDepth = clamp((cp.z / cp.w) * 0.5 + 0.5, 0.0, 1.0);
+        }
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
   const mesh = new THREE.Mesh(makeRockGeometry(), mat);
-  // drawn right after the sky and before everything else: it is depth-tested only against itself, and whatever is nearer than its
+  // (its depth: see uK above) drawn right after the sky and before everything else: it is depth-tested only against itself, and whatever is nearer than its
   // surface (the crowd, the near buildings, the near street) covers it; the street beyond it does not cut it off at the horizon
   mesh.frustumCulled = false; mesh.renderOrder = -5;
   scene.add(mesh);

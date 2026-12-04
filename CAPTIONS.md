@@ -3770,7 +3770,8 @@ reacts differently each time). A six-slot bar under the title shows which one yo
 up at every stop; the line under it is how far the danger is from you. Frame 0 is the picture and the big title only (no bar, counter
 or popup); at 3 s the title fades out and the bar and counter fade in (the counter races from then). Fix pass Dec 3 (owner's notes):
 opening text, heavier bigger captions, the asteroid on one line, the tsunami breaking things, the volcano's cloud seen coming, the
-tornado's near wall thinned. In order:
+tornado's near wall thinned. Last small pass Dec 3: the towers break up ahead of the asteroid (nothing it overlaps is left standing),
+no icon bar for the asteroid, "ON YOU" on the last tsunami frames, the white foam sheet made lacy, the tsunami crowd runs at you. In order:
 0:00 THUNDERSTORM: black-blue sky, rain, hail bouncing off the road and cracking windscreens; a bolt is already hitting the pole in
 the middle of the street 59 m away (jagged channel with branches, sparks); 0:03 a second bolt splits a palm on the neutral ground
 (38 m, the crown burns), 0:05.6 a third hits the palm 15 m from you; the crowd runs for the shop doors with jackets over their heads,
@@ -3799,12 +3800,18 @@ each front), the buildings it reaches go over toward you, are carried and sink (
 screens are torn off, the palms snap over, are carried and go under one by one, the lamp posts fold, the cars and the red streetcar
 are picked up and tumble up the face, the face is full of debris (boards, roof sheets, crates, pieces of the knocked-down buildings in
 their own colours); nothing it has passed is left standing. The last picture is the face with its debris over the crowd; the spray
-white-out is only the last ~0.2 s. The crowd runs up the street past you. Popup TSUNAMI (0:31.6), caption "A 250-foot wave: taller
+white-out is only the last ~0.2 s. The crowd stands and stares for 3.5 s; from 0:35 they turn and run up the street at you, parting
+round you, a few trip and go down; the ones with no way through crouch with their arms over their heads; you take three steps back.
+The water running ahead of the wave over the street is broken foam with the street showing through. Popup TSUNAMI (0:31.6), caption "A 250-foot wave: taller
 than every building on your street." (0:33.3).
-0:40 ASTEROID: the evening; ONE rock on ONE straight slanted line, from high over the sea at the top left of the picture (in the open
+0:40 ASTEROID (the six-icon bar goes for this last stop, so nothing covers the rock coming in at the top): the evening; ONE rock on ONE straight slanted line, from high over the sea at the top left of the picture (in the open
 sky between the towers) down to you in the middle, seen from its first frame: a cratered stone with a white-hot burning front edge,
 the bow of fire round it and its trail behind it along the same line; it grows every frame (7 degrees wide at the start, 21 at 4 s,
-60 at 6.5 s), comes in front of the far buildings and fills the picture; the street lights up orange from ITS light as it nears, the
+60 at 6.5 s) and fills the picture. Until ~0:45 every building is in front of it. From 0:44.85 its heat and blast arrive ahead of it:
+a wall of fire rolls up the avenue from the waterfront toward you, the glass bursts ~45 m ahead of it, behind it the towers and
+buildings break up into blocks, top first, and their pieces fly at you (with glass and embers); the palms snap and go, the lamps
+fold, the streetcar and the cars are flung tumbling over your head, the far crowd is lost in the fire; by ~0:45.7 (the rock as wide
+as the street) there are only flying pieces and fire between it and you. The street lights up orange from ITS light as it nears, the
 palms smoke then burst into flame (the far ones first), the shop fronts and cars catch, the windows crack, embers fall, the sky goes
 red-hot; the crowd stares up, throws an arm over the eyes, turns away and crouches; then the white (0:47.55) clears onto frame 0.
 Popup ASTEROID (0:40.1), caption "A 6-mile rock hits at 45,000 mph." (0:41.8).
@@ -3834,7 +3841,8 @@ Honest notes: the funnel is a wedge drawn 11 m wide at its foot and 25 m at 35 m
 the wave arrives faster than a real one (a real tsunami takes minutes; the counter's metres run at a film pace); the volcano's island
 is 4.2 km away, closer than real, so its rocks can reach the street; the rock is drawn far wider than it would look, and its path
 across the sky is art-directed (a rock coming straight at you would not slide across the sky; it is drawn sliding down one line so its
-path reads); the tsunami knocks every street building down, which a real one of this size would mostly do to the low ones; the stops
+path reads); the blast front reaches the street ~2.7 s before the rock and is drawn as a wall of fire (a real impact's air blast and
+heat would come after it, and from miles away); the tsunami knocks every street building down, which a real one of this size would mostly do to the low ones; the stops
 are cut with a white and the city is made up.
 
 **YouTube title (78 chars, emoji counted as 2)**
@@ -3855,7 +3863,7 @@ Which one would you have survived? 👇
 
 #whatif #science #disaster #simulation #tsunami
 
-Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.mjs --cover 45.8`, remade Dec 3: the burning asteroid filling the end of the avenue, its front edge white-hot, the palms on fire, the crowd with their arms up; "WHAT IF EVERY / natural disaster / hit your city?").
+Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.mjs --cover 45.8`, remade Dec 3, second pass: the burning asteroid filling the end of the avenue with the towers already blown apart in front of it, their pieces flying at you, fire across the street, the crowd with their arms up; "WHAT IF EVERY / natural disaster / hit your city?").
 
 ## Next Short. What if everyone disappeared except you? — `week 10/everyone-vanishes/out/everyone-vanishes_v4_1080x1920_60fps_tiktok.mp4`
 

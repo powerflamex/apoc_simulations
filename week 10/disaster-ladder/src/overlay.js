@@ -144,7 +144,7 @@ export function makeOverlay() {
     const cur = Math.max(0, s.k - 1 + smooth(0, 0.25, s.lv)) * (s.k === 0 ? 0 : 1);
     drawPicker(s.k === 0 ? 0 : cur, s.snap);
     const st = (s.stack ?? 1) * (1 - hide);
-    picker.style.opacity = st.toFixed(3);
+    picker.style.opacity = (st * (s.bar ?? 1)).toFixed(3);
     counter.style.opacity = st.toFixed(3);
     const c = counterAt(v);
     text(label, c.label); text(value, c.value);

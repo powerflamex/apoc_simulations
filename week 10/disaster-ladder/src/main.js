@@ -217,7 +217,7 @@ function update(v, cover = -1) {
   s.L = { ...L, flash: 0, flashDir: new THREE.Vector3(0, 0.6, 0.8), flashCol: new THREE.Color(0.85, 0.9, 1), fill: 0, fillCol: new THREE.Color(0.35, 0.3, 0.26), dim: 0, boltAz: 99, boltEl: 0, boltK: 0, shim: 0, ab: 0, blur: 0, bloom: 0.26, ash: 0, sunI: L.sunI, hemiI: L.hemiI };
   // ---------- the stop's own world (it writes s.L / s.hz) ----------
   city.treeBurn.fill(0); city.treeBend.fill(0); city.treeMove.fill(0); city.lampBend.fill(0);
-  CU.uFall.value = 0; CU.uCrack.value = 0; CU.uWaveH.value = 0; CU.uWaveZ.value = -1e5;
+  CU.uFall.value = 0; CU.uCrack.value = 0; CU.uWaveH.value = 0; CU.uWaveZ.value = -1e5; CU.uBlast.value = 0; CU.uBlastZ.value = -1e5;
   if (k !== 4) city.stripPast(-1e5); GU.uCrackTip.value = 1e5; GU.uCrackW.value = 0; GU.uLevel.value = 0;
   { const u = sky.uniforms; u.uHot.value = 0; u.uTrail.value = 0; u.uRed.value = 0; u.uFlash.value = 0; u.uFbR.value = 0; u.uUnder.value = 0; u.uDust.value = 0; u.uSmoke.value = 0; }
   { const u = sky2.uniforms; u.uAsh.value = 0; u.uVolc.value = 0; u.uGlow.value = 0; u.uGreen.value = 0; u.uRainBand.value = 0.25; u.uCov.value = 1; u.uDark.value = 0.7; }

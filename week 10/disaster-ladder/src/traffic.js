@@ -165,6 +165,17 @@ export function makeTraffic(scene, ctx) {
             rx += sp2 * rt * (c.ph % 2 > 1 ? 1 : -1); rz += 1.4 * rt * Math.sin(c.ph * 5); ry += 0.8 * rt * Math.cos(c.ph * 2);
           }
         }
+        if (k === 5 && hz.blastZ != null && z < hz.blastZ) {
+          // the asteroid's blast: flung up the street at you, tumbling (gone once past you)
+          const t = (hz.blastZ - z) / 100;
+          z += 34 * t + 14 * t * t; gy += 13 * t - 4.9 * t * t; x += (x < 0 ? -1 : 1) * 5 * t;
+          if (z > CAM0.z - 6) { fleet.set(c.i, zero, false); continue; }
+          e.set(rx + 2.6 * t * (c.ph % 2 > 1 ? 1 : -1), ry + 1.2 * t * Math.sin(c.ph * 3), rz + 1.8 * t * Math.cos(c.ph * 5), 'YXZ');
+          q.setFromEuler(e);
+          m4.compose(p.set(x, gy, z), q, one);
+          fleet.set(c.i, m4, true);
+          airborne = true;
+        }
         if (!airborne) {
           e.set(rx, ry, rz); q.setFromEuler(e);
           m4.compose(p.set(x, gy, z), q, one);

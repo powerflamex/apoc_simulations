@@ -10,12 +10,13 @@ import { H, HEAT_GLSL } from './heat.js';
 export const CU = {
   uTime: { value: 0 }, uPower: { value: 1 },
   uSun: { value: new THREE.Vector3(0.3, 0.6, 0.7) }, uSkyHi: { value: new THREE.Color() }, uSkyLo: { value: new THREE.Color() },
-  uCrack: { value: 0 }, uFall: { value: 0 }, uWaveZ: { value: -1e5 }, uWaveH: { value: 0 }, uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 }, uPale: { value: 0 },
+  uCrack: { value: 0 }, uFall: { value: 0 }, uWaveZ: { value: -1e5 }, uWaveH: { value: 0 }, uBlast: { value: 0 }, uBlastZ: { value: -1e5 }, uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 }, uPale: { value: 0 },
 };
 
 const PARS = /* glsl */ `
 uniform float uTime; uniform float uPower; uniform vec3 uSun; uniform vec3 uSkyHi; uniform vec3 uSkyLo;
 uniform float uCrack; uniform float uFall; uniform vec3 uHaze; uniform float uHazeD; uniform float uPale; uniform float uWaveZ; uniform float uWaveH;
+uniform float uBlast; uniform float uBlastZ;
 ${HEAT_GLSL}
 varying vec3 vLoc; varying vec3 vSc; varying vec3 vWP; varying vec3 vWN; varying vec4 vS; varying vec3 vON; varying vec3 vCol; varying vec2 vIC;
 float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -37,6 +38,20 @@ const LOOK = /* glsl */ `
     float kind = floor(vS.y + 0.5);
     float seed = floor(vS.x * 1009.0 + 0.5);
     float H = vS.w;
+    // the asteroid's blast (uBlast): once its front has passed a building's far (sea) side the building breaks up into blocks,
+    // the top first, over ~0.55 s; the edges of the holes glow (its pieces are flung at you: asteroid.js)
+    float blastEdge = 0.0;
+    if (uBlast > 0.5) {
+      float tb = (uBlastZ - (vIC.y - 0.5 * vSc.z)) / 100.0;
+      if (tb > 0.0) {
+        vec3 lm = (vLoc + vec3(0.5)) * vSc;
+        vec3 cell = floor(lm / vec3(4.5, 4.0, 4.5));
+        float r = h21(cell.xy * vec2(1.37, 0.71) + cell.z * vec2(7.13, 3.71) + seed * 0.013);
+        float thr = tb / 0.55 * 1.25 - 0.15 + 0.3 * (clamp(lm.y / vSc.y, 0.0, 1.0) - 0.5);
+        if (r < thr) discard;
+        blastEdge = smoothstep(0.16, 0.0, r - thr) * step(0.02, thr + 0.15);
+      }
+    }
     vec3 base = vCol;
     vec3 V = normalize(vWP - cameraPosition);
     bool sx = abs(vON.x) > 0.5;
@@ -56,7 +71,12 @@ const LOOK = /* glsl */ `
     // the heat cracks the glass: in a cracked plate about a third of the panes have fallen out (dark holes)
     float shat = step(h21(floor(vec2(u, y) / 7.0) + seed), uCrack * 1.15 - 0.1) * step(0.66, h21(id * 1.7 + seed));
     // the tsunami: the air and water it shoves ahead of it burst the glass floor by floor, from the street up, as the front comes
-    float burstLine = -1e4;
+    float burstLine = -1e4, bAhead = 1e4;
+    // the asteroid's blast: every pane goes ~45 m ahead of its front (all floors at once, a few panes at a time)
+    if (uBlast > 0.5) {
+      bAhead = vWP.z - uBlastZ;
+      shat = max(shat, step(bAhead + 16.0 * h21(id * 3.7 + seed), 46.0) * step(0.1, h21(id * 1.9 + seed + 2.0)));
+    }
     if (uWaveH > 0.0) {
       float ahead = vWP.z - uWaveZ;                       // m still to go before the front reaches this bit of wall
       burstLine = (24.0 - ahead) * 1.7;
@@ -117,6 +137,7 @@ const LOOK = /* glsl */ `
       totalEmissiveRadiance *= 1.0 - shat * wk;
       // the glitter of the glass going, along the line where it bursts
       totalEmissiveRadiance += vec3(0.9, 0.95, 1.0) * 0.9 * wk * smoothstep(3.0, 0.0, abs(y - burstLine)) * step(0.5, h21(id * 2.7 + seed + floor(uTime * 12.0)));
+      totalEmissiveRadiance += vec3(1.0, 0.85, 0.7) * 1.3 * wk * smoothstep(10.0, 0.0, abs(bAhead - 40.0)) * step(0.45, h21(id * 2.3 + seed + floor(uTime * 14.0)));
       totalEmissiveRadiance *= mix(1.0, 0.35, 1.0 - uPower);
       diffuseColor.rgb = col;
     } else {
@@ -131,6 +152,7 @@ const LOOK = /* glsl */ `
       totalEmissiveRadiance *= 1.0 - 0.7 * ch;
       totalEmissiveRadiance += heatGlow(surfT(hn, 1.0)) * uGlowGain * 0.75;
     }
+    totalEmissiveRadiance += vec3(2.6, 0.9, 0.2) * blastEdge;
   }
 `;
 
@@ -141,7 +163,7 @@ function facadeMaterial() {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aS; attribute vec3 aCol; attribute vec4 aFx;
-        uniform float uFall; uniform float uWaveZ; uniform float uWaveH;
+        uniform float uFall; uniform float uWaveZ; uniform float uWaveH; uniform float uBlast; uniform float uBlastZ;
         varying vec3 vLoc; varying vec3 vSc; varying vec3 vWP; varying vec3 vWN; varying vec4 vS; varying vec3 vON; varying vec3 vCol; varying vec2 vIC;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vIC = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
@@ -180,6 +202,17 @@ function facadeMaterial() {
             wy = -p.x * sin(th) + p.y * cos(th);
             wz += mix(18.0, 3.0, tall) * t * t / (1.0 + t);
             wy -= mix(0.9, 0.3, tall) * sy * smoothstep(0.1, 1.3, t);
+            transformed.y = wy / sy; transformed.z = wz / szz;
+          }
+        }
+        // the asteroid's blast: behind its front the building is shoved toward you, the top most, and settles as it breaks up
+        if (uBlast > 0.5) {
+          float sy = length(instanceMatrix[1].xyz), szz = length(instanceMatrix[2].xyz);
+          float t = (uBlastZ - (instanceMatrix[3].z - 0.5 * szz)) / 100.0;
+          if (t > 0.0) {
+            float wy = transformed.y * sy, wz = transformed.z * szz;
+            wz += (6.0 + 46.0 * transformed.y) * t * t;
+            wy -= 0.3 * sy * smoothstep(0.05, 0.6, t) * transformed.y;
             transformed.y = wy / sy; transformed.z = wz / szz;
           }
         }
