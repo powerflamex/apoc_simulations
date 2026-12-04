@@ -52,7 +52,8 @@ export function poseYou(you, s, sh) {
   // 0:29 looking up at the whole sky
   go(ph(29.0, 30.5, 0.5), HL(0.3, 1.1, 0.25), HL(-0.3, 1.1, 0.25), [-0.55, 0], -0.06, 0.05, 0.15);
   // 0:30.5 the flash: an arm over the eyes
-  go(ph(30.55, B.heat + 0.3, 0.2), HL(0.02, 1.68, 0.2), null, [0.25, 0.2], 0.12, 0.1);
+  // 0:32 lighter, pulled toward the sea: a hand out for balance, staring up
+  go(ph(32.0, B.heat + 0.3, 0.4), HL(0.5, 1.2, 0.3), HL(-0.45, 1.05, 0.1), [-0.5, 0.15], -0.06, 0.04, 0.3);
   // the heat: your back to it, crouched, arms over your head
   go(smooth(B.heat + 0.3, B.heat + 1.4, v), HL(0.1, 1.74, 0.1), HL(-0.1, 1.74, 0.1), [0.45, 0], 0.3, 0.36);
   // the shaking

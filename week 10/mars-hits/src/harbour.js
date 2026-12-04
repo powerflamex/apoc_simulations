@@ -4,13 +4,42 @@
 // the outflow while they still float, then settle on the mud and keel over. The pieces of Phobos and, at the end, the fire,
 // take them (main.js hides the ones a hit or the wall has passed).
 import * as THREE from 'three';
-import { SEA_Y, QUAY, CAM0 } from './layout.js';
+import { SEA_Y, QUAY, CAM0, PIER } from './layout.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 
 export const bedY = (x, z) => { const d = Math.max(-z + QUAY, 0); return Math.max(SEA_Y - 6.0 - 0.022 * d - 3.0 * Math.sin(x * 0.004 + 1.0) * smooth(100, 600, d), -72); };
-export const waterY = (z, level, tilt) => { const d = Math.max(-z + QUAY, 0); return SEA_Y + level + tilt * d - d * d / 12742000; };
+// the water's surface over a point z (the same as ground.js's sea): null where the shoreline has run out past it
+export const waterY = (z, level, tilt, shore = 0) => {
+  const d = Math.max(-z + QUAY, 0);
+  if (d < shore - 2) return null;
+  const bedS = Math.max(SEA_Y - 6 - 0.022 * shore, -72);
+  const k = smooth(0, 60, shore), wl0 = (SEA_Y + level) * (1 - k) + (bedS + 0.6) * k;
+  return wl0 + tilt * Math.max(d - shore, 0) - d * d / 12742000;
+};
 
 export function makeHarbour(scene, ctx) {
+  // ---- the pier: a timber deck on piles, rails and lamp posts, from the quay 340 m out into the bay ----
+  {
+    const { plainMat } = ctx;
+    const pier = new THREE.Group();
+    const deckY = SEA_Y + 3.2;
+    const deck = new THREE.Mesh(new THREE.BoxGeometry(PIER.w, 0.5, PIER.len), plainMat(0x8a6a4a, 0.85));
+    deck.position.set(PIER.x, deckY, PIER.z0 - PIER.len / 2);
+    pier.add(deck);
+    const nP = Math.floor(PIER.len / 9);
+    const piles = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.25, 0.3, 60, 6).translate(0, -30, 0), plainMat(0x4a3a2c, 0.9), nP * 2);
+    const lamps = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.07, 0.09, 5, 5).translate(0, 2.5, 0), plainMat(0x2a2a2e, 0.5), Math.floor(PIER.len / 30) * 2);
+    const rails = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.0, PIER.len), plainMat(0xd8d0c0, 0.6), 2);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < nP; i++) for (const sd of [-1, 1]) piles.setMatrixAt(i * 2 + (sd > 0 ? 1 : 0), m4.makeTranslation(PIER.x + sd * (PIER.w / 2 - 0.3), deckY, PIER.z0 - 4 - i * 9));
+    let li = 0;
+    for (let z = 15; z < PIER.len; z += 30) for (const sd of [-1, 1]) lamps.setMatrixAt(li++, m4.makeTranslation(PIER.x + sd * (PIER.w / 2 - 0.2), deckY + 0.25, PIER.z0 - z));
+    lamps.count = li;
+    for (const sd of [-1, 1]) rails.setMatrixAt(sd > 0 ? 1 : 0, m4.makeTranslation(PIER.x + sd * (PIER.w / 2 - 0.06), deckY + 0.75, PIER.z0 - PIER.len / 2));
+    for (const m of [piles, lamps, rails]) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; pier.add(m); }
+    deck.castShadow = deck.receiveShadow = true;
+    scene.add(pier);
+  }
   const { plainMat } = ctx;
   const R = rng(2025);
   const group = new THREE.Group();
@@ -21,7 +50,6 @@ export function makeHarbour(scene, ctx) {
     const g = new THREE.Group();
     // hull: a box with a pointed bow, white topsides, dark bottom paint
     const hullG = new THREE.BoxGeometry(L * 0.32, L * 0.15, L * 0.8);
-    const bowG = new THREE.CylinderGeometry(0.001, L * 0.16 * 1.414, L * 0.2, 4, 1).rotateX(Math.PI / 2).rotateZ(Math.PI / 4).scale(1, 0.53 * L * 0.15 / (L * 0.16 * 1.414) * 1.414, 1);
     const hull = new THREE.Mesh(hullG, plainMat(col, 0.55));
     const bow = new THREE.Mesh(new THREE.ConeGeometry(L * 0.226, L * 0.22, 4, 1).rotateX(-Math.PI / 2).rotateZ(Math.PI / 4).scale(1, 0.47, 1), plainMat(col, 0.55));
     bow.position.set(0, 0, -L * 0.51);
@@ -49,6 +77,16 @@ export function makeHarbour(scene, ctx) {
     return g;
   };
   // moorings in rows out in the bay (they all point their bows at the wind off the sea, toward -z, before it starts)
+  // boats moored along the pier, then out in the bay
+  for (let i = 0; i < 12; i++) {
+    const d = 25 + i * 26 + R() * 6, sd = i % 2 ? 1 : -1;
+    const kind = R() < 0.25 ? 2 : R() < 0.6 ? 1 : 0;
+    const L = kind === 2 ? 13 + R() * 6 : 8 + R() * 6;
+    const g = mk(L, COL[Math.floor(R() * COL.length)], kind === 1, kind);
+    g.rotation.order = 'YXZ';
+    group.add(g);
+    BOATS.push({ g, x: PIER.x + sd * (PIER.w / 2 + L * 0.2 + 1.2), z: QUAY - d, L, yaw0: (R() - 0.5) * 0.1, roll: sd * (0.35 + 0.4 * R()), drift: 4 + R() * 10, ph: R() * 10, kind });
+  }
   for (let i = 0; i < 34; i++) {
     const d = 200 + Math.pow(R(), 0.8) * 520;
     const z = QUAY - d, x = (R() - 0.5) * (80 + d * 0.55);
@@ -87,8 +125,9 @@ export function makeHarbour(scene, ctx) {
   scene.add(trawler);
   const TRAW = { x: -160, z: QUAY - 980, yaw: -0.4, L: 30 };
 
-  const place = (g, x, z, L, level, tilt, yaw, roll, v, ph, drift, outflow) => {
-    const w = waterY(z, level, tilt), b = bedY(x, z);
+  const place = (g, x, z, L, level, tilt, yaw, roll, v, ph, shore) => {
+    const w0 = waterY(z, level, tilt, shore), b = bedY(x, z);
+    const w = w0 === null ? b - 10 : w0;
     const draft = L * 0.08;
     const afloat = w - b > draft;
     let y, r = 0, p = 0;
@@ -104,7 +143,7 @@ export function makeHarbour(scene, ctx) {
   };
   return {
     BOATS, ship,
-    frame(v, s, level, tilt, gone) {
+    frame(v, s, level, tilt, gone, shore) {
       // the outflow: how far the water has carried each boat out to sea (only while it floats)
       const out = smooth(0.4, 3.2, v);
       for (const b of BOATS) {
@@ -112,13 +151,13 @@ export function makeHarbour(scene, ctx) {
         b.g.visible = true;
         const zz = b.z - b.drift * out * (1 - 0.5 * smooth(200, 600, -b.z + QUAY));
         const swing = smooth(0.4, 1.6, v);
-        place(b.g, b.x + 6 * out * Math.sin(b.ph), zz, b.L, level, tilt, b.yaw0 * (1 - swing) + Math.PI * 0.08 * Math.sin(b.ph) * swing, b.roll, v, b.ph);
+        place(b.g, b.x + 6 * out * Math.sin(b.ph), zz, b.L, level, tilt, b.yaw0 * (1 - swing) + Math.PI * 0.08 * Math.sin(b.ph) * swing, b.roll, v, b.ph, shore);
       }
       ship.visible = !gone(SHIP.x, SHIP.z, v);
-      place(ship, SHIP.x, SHIP.z, 220, level, tilt, SHIP.yaw, 0.18, v, 1.3);
+      place(ship, SHIP.x, SHIP.z, 220, level, tilt, SHIP.yaw, 0.18, v, 1.3, shore);
       ship.position.y = Math.max(ship.position.y, bedY(SHIP.x, SHIP.z) + 4);
       trawler.visible = !gone(TRAW.x, TRAW.z, v);
-      place(trawler, TRAW.x, TRAW.z - 40 * smooth(0.6, 4.0, v), TRAW.L, level, tilt, TRAW.yaw, -0.5, v, 4.2);
+      place(trawler, TRAW.x, TRAW.z - 40 * smooth(0.6, 4.0, v), TRAW.L, level, tilt, TRAW.yaw, -0.5, v, 4.2, shore);
     },
   };
 }

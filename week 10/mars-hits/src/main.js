@@ -19,8 +19,10 @@ import { poseYou } from './youpose.js';
 import { H, patchHeat } from './heat.js';
 import { makeHarbour, bedY } from './harbour.js';
 import { makeEvents } from './events.js';
+import { makeClouds } from './clouds.js';
 import { CAM0, EYE, groundY, LAMPS } from './layout.js';
-import { state, VIDEO_DURATION, marsAt, V_HIT, T_END, TOUCH_DIR, B } from './timeline.js';
+import { state, VIDEO_DURATION, marsAt, V_SLOW, T_END, B, storyT, seaSlope } from './timeline.js';
+import { keys } from './util.js';
 import { lerp, smooth, wobble, clamp, DEG } from './util.js';
 
 const W = 1080, H_PX = 1920;
@@ -66,11 +68,11 @@ const fire = makeFire(scene, 1800);
 const streaks = makeStreaks(scene, 2400);
 const sh = { scene, ctx, plainMat, glowMat, shadowy, glows, smoke, fire, streaks, city, ground, GU, CU, H, camera, sky, you, people, traffic, dirAE, bedAt: bedY };
 const events = makeEvents(scene, sh);
+const clouds = makeClouds(scene);
 
 // Mars's own frame (its face as it shows it to you), set once from where it is at 0:20
 const MROT = marsFrame(new THREE.Vector3(...marsAt(20).P).multiplyScalar(-1));
 sky.uniforms.uMarsRot.value.copy(MROT);
-sky.uniforms.uTouch.value.set(...TOUCH_DIR);
 
 // ---------- the lights ----------
 const sunL = new THREE.DirectionalLight(0xffe8c8, 2.8);
@@ -166,13 +168,16 @@ function camAt(v) {
 
 // ---------- the look: a clear morning, the low Sun behind you; Mars's red light grows; the fire's light at the end ----------
 const C = (r, g, b) => new THREE.Color(r, g, b);
-const BASE = { sunAz: 168, sunEl: 15, sunI: 2.6, sunCol: C(1, 0.86, 0.68), hemiI: 1.15, hemiSky: C(0.62, 0.72, 0.95), hemiGnd: C(0.55, 0.48, 0.42), hi: C(0.08, 0.22, 0.58), lo: C(0.66, 0.7, 0.84), hazeD: 14000, haze: C(0.7, 0.74, 0.86), exposure: 1.0 };
+const BASE = { sunAz: 168, sunEl: 7, sunI: 2.6, sunCol: C(1, 0.86, 0.68), hemiI: 1.15, hemiSky: C(0.62, 0.72, 0.95), hemiGnd: C(0.55, 0.48, 0.42), hi: C(0.08, 0.22, 0.58), lo: C(0.66, 0.7, 0.84), hazeD: 14000, haze: C(0.7, 0.74, 0.86), exposure: 1.0 };
 const tmpC = new THREE.Color(), SUN = new THREE.Vector3(), lcen = new THREE.Vector3(CAM0.x, 0, CAM0.z - 40), MD = new THREE.Vector3();
 function update(v, cover = -1) {
   const s = state(v);
   const white = Math.max(s.white, cover);
   if (cover >= 0) s.title *= 1 - smooth(0.55, 1, cover);
   const m = s.m;
+  // the clock everything that moves on its own runs on: the video's in the time-lapse (people do not race), real time in the slow motion
+  s.av = v < V_SLOW ? v : V_SLOW + (1 - storyT(v));
+  const av = s.av;
   s.hz = { shake: 0, crackX: -4.4, camShake: 0, kick: 0 };
   s.L = { ...BASE, hemiSky: BASE.hemiSky.clone(), hemiGnd: BASE.hemiGnd.clone(), hi: BASE.hi.clone(), lo: BASE.lo.clone(), haze: BASE.haze.clone(), fill: 0, fillCol: new THREE.Color(1, 0.55, 0.2), dim: 0, ab: 0, blur: 0, bloom: 0.26, hitFlash: 0, hitDir: null, fireI: 0 };
   const L = s.L;
@@ -188,12 +193,12 @@ function update(v, cover = -1) {
   events.frame(s);
 
   // ---------- the camera ----------
-  const cam = camAt(v);
+  const cam = camAt(av);
   const sk = s.hz.camShake || 0;
-  cam.pos.x += wobble(v * 31, 3) * sk * 0.3; cam.pos.y += wobble(v * 37, 6) * sk * 0.25;
-  cam.pitch += wobble(v * 43, 3) * sk * 0.018 - (s.hz.kick || 0) * 0.35 * DEG;
-  cam.yaw += wobble(v * 47, 4) * sk * 0.02;
-  cam.roll += wobble(v * 29, 5) * sk * 0.018;
+  cam.pos.x += wobble(av * 31, 3) * sk * 0.3; cam.pos.y += wobble(av * 37, 6) * sk * 0.25;
+  cam.pitch += wobble(av * 43, 3) * sk * 0.018 - (s.hz.kick || 0) * 0.35 * DEG;
+  cam.yaw += wobble(av * 47, 4) * sk * 0.02;
+  cam.roll += wobble(av * 29, 5) * sk * 0.018;
   camera.position.copy(cam.pos);
   camera.rotation.set(cam.pitch, cam.yaw, cam.roll);
   camera.fov = cam.fov;
@@ -204,9 +209,12 @@ function update(v, cover = -1) {
   dirAE(L.sunAz, L.sunEl, SUN);
   sunL.position.copy(SUN).multiplyScalar(500).add(lcen);
   sunL.target.position.copy(lcen); sunL.target.updateMatrixWorld();
-  sunL.intensity = L.sunI * (1 - 0.25 * smooth(B.heat, T_END, v));
+  // Mars covers the Sun (behind you) at 0:40.7
+  const sunVis = 1 - smooth(B.sun - 0.15, B.sun + 0.35, v);
+  sunL.intensity = L.sunI * sunVis;
   sunL.color.copy(L.sunCol);
-  hemi.intensity = L.hemiI * (1 - 0.2 * warm);
+  hemi.intensity = L.hemiI * (1 - 0.2 * warm) * (0.45 + 0.55 * sunVis) + 0.6 * smooth(38.5, 41.5, v);
+  if (v > 38) L.hemiSky.lerp(tmpC.setRGB(1.0, 0.5, 0.22), smooth(38.5, 41.5, v));
   hemi.color.copy(L.hemiSky); hemi.groundColor.copy(L.hemiGnd);
   marsL.position.copy(MD).multiplyScalar(400).add(lcen);
   marsL.target.position.copy(lcen); marsL.target.updateMatrixWorld();
@@ -218,10 +226,10 @@ function update(v, cover = -1) {
     flashL.target.position.copy(lcen); flashL.target.updateMatrixWorld();
     flashL.intensity = 2.8 * L.hitFlash; flashL.color.setRGB(1.0, 0.82, 0.6);
   }
-  fireL.position.set(0, 0.22, -1).multiplyScalar(400).add(lcen);
+  fireL.position.set(0, 0.8, -0.6).multiplyScalar(400).add(lcen);
   fireL.target.position.copy(lcen); fireL.target.updateMatrixWorld();
   fireL.intensity = L.fireI; fireL.color.setRGB(1.0, 0.5, 0.18);
-  renderer.toneMappingExposure = (L.exposure || 1) * (1 - 0.15 * smooth(B.heat, T_END, v));
+  renderer.toneMappingExposure = (L.exposure || 1);
 
   // the sky's colours, for everything that mirrors it
   GU.uSkyHi.value.copy(L.hi); CU.uSkyHi.value.copy(L.hi);
@@ -231,14 +239,18 @@ function update(v, cover = -1) {
   GU.uSun.value.copy(SUN); CU.uSun.value.copy(SUN);
   GU.uSunCol.value.copy(L.sunCol);
   GU.uSunA.value = 0.004;
-  GU.uTime.value = v; CU.uTime.value = v;
+  GU.uTime.value = av; CU.uTime.value = av;
   GU.uWet.value = 0; GU.uAsh.value = 0; GU.uFlash.value = 0; GU.uMirage.value = 0;
   // the bay: drawn out toward Mars, the sea tilted up toward it
-  const level = -14 * smooth(0.4, 3.0, v) - 30 * smooth(3.0, 16, v);
-  GU.uLevel.value = level; GU.uTilt.value = m.slope;
+  // the harbour drains (0:00.5-0:03.5), the shoreline races out (to 0:10 and on), the far sea heaps up toward Mars
+  const level = -7 * smooth(0.4, 2.0, v);
+  const shore = v < 0.5 ? 0 : keys([[0.5, 0], [2.0, 60], [3.5, 520], [6.0, 1400], [10.0, 2700], [25.0, 4200], [42, 4600]], v);
+  const tilt = seaSlope(v);
+  GU.uLevel.value = level; GU.uTilt.value = tilt; GU.uShore.value = shore;
+  GU.uSteam.value = smooth(38.5, 41.5, v);
   // the sea mirrors Mars, then the fire
   GU.uFbDir.value.copy(MD); GU.uFbCol.value.setRGB(0.9, 0.42, 0.2).multiplyScalar(0.3 * covK);
-  if (v > V_HIT) { GU.uFbDir.value.set(0, 0.03, -1).normalize(); GU.uFbCol.value.setRGB(1.6, 0.7, 0.2).multiplyScalar(smooth(V_HIT, V_HIT + 2, v)); }
+  if (v > 38) { GU.uFbDir.value.set(0, 0.04, -1).normalize(); GU.uFbCol.value.setRGB(1.6, 0.7, 0.2).multiplyScalar(smooth(38.5, 41.5, v)); }
 
   // ---------- the sky ----------
   sky.mesh.position.copy(camera.position);
@@ -247,6 +259,13 @@ function update(v, cover = -1) {
   u.uMarsC.value.set(m.P[0], m.P[1], m.P[2]);
   u.uSpin.value = (1800 - m.T) / 88642 * Math.PI * 2;
   u.uSunCol.value.setRGB(1.0, 0.9, 0.76);
+  u.uSunVis.value = sunVis;
+  // near the end the surface is traced from its lowest point (precise to the metre)
+  u.uNear.value = m.P[1] - 3389.5 < 300 ? 1 : 0;
+  u.uLow.value.set(m.P[0], m.P[1] - 3389.5, m.P[2]);
+  // the clouds
+  clouds.U.uT.value = av; clouds.U.uSun.value.copy(SUN); clouds.U.uWarm.value = 0.5 * warm; clouds.U.uGlow.value = u.uGlow.value; clouds.U.uSunVis.value = sunVis;
+  clouds.U.uCeil.value = s.ceil ? events.ceilAt(0, -2000) : 1e9;
 
   // ---------- things ----------
   glows.begin(camera);
@@ -254,21 +273,21 @@ function update(v, cover = -1) {
   fire.begin();
   streaks.begin();
   poseYou(you, s, sh);
-  people.frame(v, s);
-  traffic.frame(v, s, glows, smoke, fire);
+  people.frame(av, s);
+  traffic.frame(av, s, glows, smoke, fire);
   city.frame(v, s);
-  harbour.frame(v, s, level, m.slope, events.gone);
+  harbour.frame(v, s, level, tilt, events.gone, shore);
   events.late(s);
   smoke.end(); glows.end(); fire.end(); streaks.end();
-  fire.mat.uniforms.uTime.value = v; fire.mat.uniforms.uOcc.value = 0.75; fire.mat.uniforms.uGain.value = 1.05;
-  smoke.mat.uniforms.uTime.value = v;
+  fire.mat.uniforms.uTime.value = av; fire.mat.uniforms.uOcc.value = 0.75; fire.mat.uniforms.uGain.value = 1.05;
+  smoke.mat.uniforms.uTime.value = av;
   smoke.mat.uniforms.uLight.value.copy(tmpC.setRGB(1.5, 1.4, 1.3).lerp(new THREE.Color(1.8, 0.9, 0.5), warm * 0.7));
   smoke.mat.uniforms.uSun.value.copy(SUN);
-  streaks.mat.uniforms.uTime.value = v;
+  streaks.mat.uniforms.uTime.value = av;
 
   // ---------- post ----------
-  bloom.strength = L.bloom + 0.06 * smooth(B.heat, T_END, v);
-  finish.uniforms.uTime.value = v;
+  bloom.strength = L.bloom + 0.06 * smooth(38.5, T_END, v);
+  finish.uniforms.uTime.value = av;
   finish.uniforms.uAb.value = 0.25 * (s.hz.shake || 0);
   finish.uniforms.uBlur.value = window.__cover ? 0 : L.blur;
   finish.uniforms.uWhite.value = window.__cover ? 0 : white;
@@ -295,6 +314,8 @@ async function boot() {
   await document.fonts.load('600 40px Cormorant');
   await document.fonts.load('700 40px Cormorant');
   await document.fonts.ready;
+  // NASA's maps must be in before the first frame
+  await new Promise((res) => { const t0 = performance.now(); const c = () => ((window.__texPending || 0) <= 0 || performance.now() - t0 > 60000 ? res() : setTimeout(c, 100)); c(); });
   if (!params.has('dom')) {
     const { makeCompositor } = await import('./compose.js');
     comp = await makeCompositor(renderer.domElement, stage);

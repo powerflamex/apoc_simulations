@@ -1,18 +1,19 @@
 // Where everything stands (metres; x to the right of the avenue's line, y up, z toward you: the camera looks down the avenue,
 // -z, due west, out to sea, where Mars comes from). A waterfront avenue in a sunny coastal city: you stand on the wide paved
-// plaza down the middle (palms, benches), in the crowd. The street runs down 22 m to a harbour (a quay, boats) and the open
-// sea to the horizon. (The engine is disaster-ladder's avenue, re-dressed: white and terracotta fronts, no streetcar.)
+// plaza down the middle (palms, benches), in the crowd, at the top of a steep street (a 26% grade, like the steepest in San
+// Francisco) that runs down 30 m to a harbour (a quay, a long pier, boats) and the open sea to the horizon. You stand on the
+// flat top with your phone held high; just past you the street drops away, so the bay fills the middle of the picture. (The engine is disaster-ladder's avenue, re-dressed: white and terracotta fronts, no streetcar.)
 import { rng, smooth } from './util.js';
 import { CAM_Z, YOU_AHEAD } from './timeline.js';
 
 export const PROM = 7, ROAD_X = 15, WALK = 6, FX = ROAD_X + WALK;     // plaza half-width, road edge, sidewalk, building fronts
 export const CAM0 = { x: -1.2, z: CAM_Z };
-export const EYE = 2.75;                                             // (you hold your phone up over the crowd)
+export const EYE = 4.0;                                              // (your phone held high over the crowd, from the top step)
 export const YOU = { x: CAM0.x, z: CAM0.z - YOU_AHEAD };             // you, seen from behind, in the lower middle of the frame
-export const ROW_END = -72;                                          // the avenue's buildings end here: a square opens onto the quay
-export const QUAY = -120;                                            // the quay's edge: the sea beyond
-// the avenue runs downhill to the harbour (flat round you, 24 m lower at the quay), so you see over the crowd to the sea
-export const DROP = 22, SLOPE_A = -12, SLOPE_B = -106, RND = 0.08;
+export const ROW_END = -76;                                          // the avenue's buildings end here: a square opens onto the quay
+export const QUAY = -124;                                            // the quay's edge: the sea beyond
+// the avenue runs steeply downhill to the harbour (flat round you, 30 m lower at the quay), so you see over the crowd to the sea
+export const DROP = 30, SLOPE_A = -3, SLOPE_B = -118, RND = 0.05;
 const ramp = (t) => (Math.sqrt(t * t + RND * RND) - Math.sqrt((t - 1) ** 2 + RND * RND) + 1) / 2;
 export const groundY = (z) => -DROP * ramp((z - SLOPE_A) / (SLOPE_B - SLOPE_A));
 export const groundGLSL = (z) => {
@@ -26,6 +27,8 @@ export const FAR_BANK = -60000;                                        // (open 
 export const TRACK_X = [-999, 999];                                    // (no streetcar tracks on this avenue)
 export const STREETCAR = { x: 999, z: 999, len: 0 };                  // (no streetcar)
 export const LANES = [9.0, 13.0];
+// the pier: a long timber jetty out into the bay from the quay, on piles, lamps along it (a ruler for the boats and the water)
+export const PIER = { x: 26, z0: QUAY, len: 340, w: 5 };
 
 // ---- buildings: { x, y, z, w (along x), d (along z), h, kind, col } ----
 // kind 0: stone and concrete offices (punched windows), 1: glass tower, 2: older block (small windows, cornices),

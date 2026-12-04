@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, T_END, V_HIT, B, HITS } from './src/timeline.js';
+import { VIDEO_DURATION, T_END, V_HIT, V_SLOW, B, HITS } from './src/timeline.js';
 import { CAM0 } from './src/layout.js';
 import { rng, smooth, clamp } from './src/util.js';
 
@@ -46,7 +46,7 @@ const env = (dt, att, dec) => (dt < 0 ? 0 : Math.min(dt / att, 1) * Math.exp(-dt
 
 // ---- the events (video seconds) ----
 const HIT_D = HITS.map((h) => Math.hypot(h.x - CAM0.x, h.z - CAM0.z));
-const FARHITS = (() => { const r = rng(515); return Array.from({ length: 70 }, () => ({ t: B.phobos + 0.6 + r() * (V_HIT - B.phobos), k: 0.25 + 0.75 * r(), pan: r() * 1.6 - 0.8, d: 0.6 + r() * 1.8 })); })();
+const FARHITS = (() => { const r = rng(515); return Array.from({ length: 40 }, () => ({ t: B.breakup + 1.5 + r() * 17, k: 0.25 + 0.75 * r(), pan: r() * 1.6 - 0.8, d: 0.6 + r() * 1.8 })); })();
 
 export function makeSoundtrack(outFile) {
   const LEAD = 0.6;
@@ -79,7 +79,7 @@ export function makeSoundtrack(outFile) {
         const amp = talkE[q].run(Math.max(0, Math.sin(v * (2.3 + q * 0.7) + q * 1.3) + white() * 0.2));
         cv += talkF[q].run(white(), 380 + q * 240 + 110 * Math.sin(v * (1.1 + q * 0.3)), 0.22).bp * amp;
       }
-      const talk = (1.5 + 0.5 * smooth(0, 6, vv) + 0.4 * smooth(14, 22, vv)) * (1 - 0.6 * smooth(B.wall, T_END, vv));
+      const talk = (1.5 + 0.5 * smooth(0, 6, vv) + 0.4 * smooth(14, 22, vv)) * (1 - 0.6 * smooth(40, T_END, vv));
       l += cv * 0.05 * talk; r += cv * 0.047 * talk;
     }
     // --- the drone: two notes a fifth apart, climbing and thickening as Mars comes in ---
@@ -157,25 +157,28 @@ export function makeSoundtrack(outFile) {
         dl += bm + deb * 0.5; dr += bm + deb * 0.45; wet += bm * 0.25 + deb * 0.3;
       }
     });
-    // --- the touch: the biggest boom, then the roar of the fire coming, crackling, a shriek climbing to the white ---
+    // --- the end: the air under Mars roars as it glows, fire crackles, a shriek climbs; in the slow motion everything drops
+    //     an octave and stretches (the roar's filter falls), then the biggest boom into the white ---
     {
-      const d = v - V_HIT;
-      if (d > 0 && d < 5) { const e = env(d, 0.006, 1.4); ph[10] += (36 + 24 * Math.exp(-d * 2)) / SR; const bm = Math.sin(TAU * ph[10]) * e * 0.55 + subLP.run(white()) * 7 * e; dl += bm; dr += bm; wet += bm * 0.3; }
-      const g = smooth(V_HIT, V_HIT + 2.5, vv) * (0.35 + 0.65 * smooth(B.heat, T_END, vv)) + 0.6 * smooth(B.wall, T_END, vv);
+      const slow = smooth(V_SLOW, V_SLOW + 0.4, vv);
+      const g = smooth(35, 41, vv) * (0.5 + 0.5 * smooth(38, 41.5, vv)) * (1 + 0.5 * slow);
       if (g > 0.001) {
-        const w = white(), fc = 120 + 220 * smooth(V_HIT, T_END, vv);
+        const w = white(), fc = (110 + 240 * smooth(35, 41.9, vv)) * (1 - 0.55 * slow);
         const rv = (roarF[0].run(w, fc, 0.5).bp * 0.9 + roarF[1].run(w, fc * 2.5, 0.7).bp * 0.45 + roarLP.run(white()) * 3.0) * g * 0.95;
         dl += rv; dr += roarF[2].run(w, fc * 1.06, 0.5).bp * 0.9 * g * 0.95 + roarLP2.run(white()) * 3.0 * g * 0.95; wet += rv * 0.3;
-        const fk = smooth(B.heat, B.heat + 2, vv);
+        const fk = smooth(B.heat, B.heat + 2, vv) * (1 - 0.7 * slow);
         const fcr = (fireF.run(white(), 1700, 0.5).bp * (0.4 + 0.6 * Math.max(0, Math.sin(v * 83) * Math.sin(v * 37))) + fireF2.run(white(), 900, 0.6).bp * 0.4) * 0.09 * fk;
         l += fcr; r += fcr * 0.92; wet += fcr * 0.2;
-        const sg = smooth(B.wall, T_END, vv) ** 2;
-        const sh = shriekF.run(white(), 900 + 3500 * sg, 0.5).bp * 0.05 * sg;
+        const sg = smooth(38, V_SLOW, vv) ** 2 * (1 - 0.5 * slow);
+        const sh = shriekF.run(white(), (900 + 3500 * sg) * (1 - 0.6 * slow), 0.5).bp * 0.05 * sg;
         l += sh; r += sh; wet += sh * 0.4;
+        // the slowed rumble: a deep throb that grows as the ground of Mars comes down
+        ph[12] += (26 + 10 * (1 - slow)) / SR;
+        const th = Math.sin(TAU * ph[12]) * 0.22 * slow * (0.6 + 0.4 * smooth(V_SLOW, T_END, vv));
+        dl += th; dr += th; wet += th * 0.3;
       }
-      // the last boom into the white (it runs on past the loop point: the fade at the end carries it into frame 0's lead-in)
       const d2 = v - T_END;
-      if (d2 > -0.02 && d2 < 2) { const e = env(d2 + 0.02, 0.006, 0.9); ph[11] += (40 + 20 * Math.exp(-d2 * 2)) / SR; const bv = Math.sin(TAU * ph[11]) * e * 0.4 + subLP.run(white()) * 5 * e; dl += bv; dr += bv; wet += bv * 0.2; }
+      if (d2 > -0.02 && d2 < 2) { const e = env(d2 + 0.02, 0.006, 0.9); ph[11] += (40 + 20 * Math.exp(-d2 * 2)) / SR; const bv = Math.sin(TAU * ph[11]) * e * 0.55 + subLP.run(white()) * 7 * e; dl += bv; dr += bv; wet += bv * 0.2; }
     }
     void before;
     const rl = revL.run(wet * 0.5), rr = revR.run(wet * 0.5);
@@ -204,8 +207,8 @@ export function makeSoundtrack(outFile) {
   };
   clip('scream.mp3', 0.08, 2.4, 0.15, 0.55, 0.5, 3.0);
   clip('gasp.mp3', 0.23, 0.42, HITS[0].t + 0.15, 0.5, HITS[0].t, HITS[0].t + 2.5);
-  clip('omg.mp3', 0.0, 0.9, 21.6, 0.6, 21.2, 24);
-  clip('nooo.mp3', 0.13, 2.6, 41.2, 0.5, 40.5, 44);
+  clip('omg.mp3', 0.0, 0.9, 27.3, 0.6, 27.0, 29.5);
+  clip('nooo.mp3', 0.13, 2.6, 39.4, 0.5, 39.0, 41.5);
 
   // the video's track: [0, VIDEO_DURATION) as made; the last 0.4 s fades over into the lead-in of frame 0 (the loop)
   const M = Math.round(VIDEO_DURATION * SR), o0 = Math.round(LEAD * SR), xf = Math.round(0.4 * SR);

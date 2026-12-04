@@ -14,6 +14,8 @@ import { makeCrowd, SKIN, HAIR } from './crowd.js';
 import { CAM0, FX, PROM, ROAD_X, TREES, BENCHES, YOU, QUAY, groundY } from './layout.js';
 import { rng, clamp, smooth, wobble, lerp } from './util.js';
 import { VIDEO_DURATION, B, HITS } from './timeline.js';
+import { crackTip, crackW } from './events.js';
+import { crackXAt } from './ground.js';
 
 const SHIRTS = [0xe8e2d6, 0xd05030, 0x3a6ab0, 0xf0c060, 0xffffff, 0x60a0d0, 0x2a8a5a, 0xe86a8a, 0x1d2230, 0xc8d4e8, 0x8a5a8a, 0xf4a040, 0x24384a, 0xb8b0a0, 0x7a2a2a, 0x40b0b0];
 const PANTS = [0x23252b, 0x2c3340, 0x4a6a9a, 0x8a7a66, 0xc9c2b6, 0x1a1a1a, 0x3a4a6a, 0xe8e2d6];
@@ -255,21 +257,28 @@ export function makePeople(scene) {
         }
         // --- 0:29 they look up, still kneeling: Mars is the whole sky ---
         {
-          const k = ph(29.0, 0.6) * (1 - ph(30.5, 0.15));
+          const k = ph(29.0, 0.6) * (1 - ph(32.0, 0.3));
           sit = lerp(sit, 0.55, k); armL = lerp(armL, 0.15, k); armR = lerp(armR, 0.15, k); look = lerp(look, 1.0, k); pitch = lerp(pitch, -0.05, k);
         }
-        // --- 0:30.5 the flash: a hand over the eyes, turning away ---
+        // --- 0:32 lighter on their feet and pulled toward the sea: they hold on to each other, sway, a hand out ---
         {
-          const k = ph(30.55, 0.25) * (1 - ph(33.4, 0.5));
-          armR = lerp(armR, 1.3, k); armL = lerp(armL, 0.2, k); look = lerp(look, -0.35, k); pitch = lerp(pitch, 0.3, k);
-          yaw += k * 0.7 * p.side;
+          const k = ph(32.0, 0.5) * (1 - ph(B.run, 0.3));
+          sit = lerp(sit, 0.15, k); armL = lerp(armL, p.turn ? 0.9 : 0.4, k); armR = lerp(armR, 0.35, k); look = lerp(look, 0.75, k);
+          pitch = lerp(pitch, -0.12, k); roll += k * 0.08 * Math.sin(v * 1.7 + p.ph * 9);
+          dz += -k * 0.25 * Math.sin(v * 0.9 + p.ph * 5);
         }
-        // --- 0:33.4 the heat: backs to it, bent double, arms over heads (the ones that run turn as they go) ---
+        // --- 0:39.5 the air glows over them: backs to it, bent double, arms over heads (the ones that ran turn as they go) ---
         {
-          const k = ph(33.4, 0.6);
+          const k = ph(B.heat, 0.6);
           yaw += k * (Math.PI * 0.92 * p.side);
           armL = lerp(armL, 0.6, k); armR = lerp(armR, 0.65, k); look = lerp(look, -0.5, k); pitch = lerp(pitch, 0.45, k);
           sit = lerp(sit, (p.near ? 0.9 : 0.6) * (0.6 + 0.4 * p.down), k);
+        }
+        // --- the crack: nobody stands in it (they step back from its edge as it opens) ---
+        {
+          const tip = crackTip(v), W = crackW(v);
+          const dC = a.x - crackXAt(a.z), clr = W + 0.8;
+          if (W > 0 && a.z >= tip - 1 && Math.abs(dC) < clr) dx += Math.sign(dC || 1) * (clr - Math.abs(dC)) * smooth(B.crack, B.crack + 0.6, v);
         }
         // --- moving ---
         if (a.moving) {

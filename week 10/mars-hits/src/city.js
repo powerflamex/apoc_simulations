@@ -10,7 +10,7 @@ import { H, HEAT_GLSL } from './heat.js';
 export const CU = {
   uTime: { value: 0 }, uPower: { value: 1 },
   uSun: { value: new THREE.Vector3(0.3, 0.6, 0.7) }, uSkyHi: { value: new THREE.Color() }, uSkyLo: { value: new THREE.Color() },
-  uCrack: { value: 0 }, uFall: { value: 0 }, uWaveZ: { value: -1e5 }, uWaveH: { value: 0 }, uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 }, uPale: { value: 0 },
+  uCrack: { value: 0 }, uFall: { value: 0 }, uCeil: { value: new THREE.Vector4(0, 1e9, 0, 3389500) }, uWaveZ: { value: -1e5 }, uWaveH: { value: 0 }, uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 }, uPale: { value: 0 },
 };
 
 const PARS = /* glsl */ `
@@ -141,7 +141,7 @@ function facadeMaterial() {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>
         attribute vec4 aS; attribute vec3 aCol; attribute vec4 aFx;
-        uniform float uFall; uniform float uWaveZ; uniform float uWaveH;
+        uniform float uFall; uniform float uWaveZ; uniform float uWaveH; uniform vec4 uCeil;
         varying vec3 vLoc; varying vec3 vSc; varying vec3 vWP; varying vec3 vWN; varying vec4 vS; varying vec3 vON; varying vec3 vCol; varying vec2 vIC;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vIC = vec2(instanceMatrix[3].x, instanceMatrix[3].z);
@@ -163,6 +163,16 @@ function facadeMaterial() {
           }
           wy -= 0.06 * aFx.x * f * f * (wy / sy) * 20.0;
           transformed.y = wy / sy; transformed.x = wx / sxx;
+        }
+        // Mars's ground coming down (uCeil = its lowest point x, height, z, radius; metres): everything above it is crushed down
+        // under it, the floors pressed flat from the top
+        if (uCeil.y < 1e8) {
+          float sy = length(instanceMatrix[1].xyz);
+          vec3 wp = (instanceMatrix * vec4(transformed, 1.0)).xyz;
+          float dx = wp.x - uCeil.x, dz = wp.z - uCeil.z;
+          float hc = uCeil.y + (dx * dx + dz * dz) / (2.0 * uCeil.w) - 0.4;
+          float base = instanceMatrix[3].y;
+          if (wp.y > hc) { float over = wp.y - hc; wp.y = hc - min(over, (hc - base)) * 0.015; transformed.y = (wp.y - base) / sy; }
         }
         // the tsunami: once its front reaches a building's sea face, the building goes over toward you (hinged on its bottom edge
         // on the land side), is carried up the street and sinks into the water; the towers only lean back and settle

@@ -1,141 +1,136 @@
-// "What if Mars crashed into Earth?" ONE waterfront avenue, you at its top with the crowd round you, the harbour and the open
-// sea at its end (due west), a morning with the low Sun behind you. Mars comes in over the sea straight down the avenue and
-// gets closer every second; the finish is the fire coming up the street at you. Everything is a function of VIDEO time v
-// (seconds, STORY_START = 0). The numbers are the same as physics.mjs (BEATS.md has the table and the vetoes):
-//   Mars (radius 3,389.5 km) comes in on a straight line ER = 8 degrees above the horizon, 15 km/s far out, and first touches
-//   the sea floor 1,500 km out (straight down the avenue): 17.8 km/s (39,700 mph) by then.
-//   Phase A (v 0 -> V_HIT): the countdown MARS HITS IN 30:00 -> 00:00, a time-lapse paced so that Mars looks 8% wider every
-//   second (12 degrees wide on frame 0, 123 at the touch).
-//   Phase B (V_HIT -> T_END): where the two planets meet spreads outward (the overlap of two balls, rho = sqrt(2 R_eff v t)),
-//   and reaches you, 1,500 km out, 28.6 s after the touch. Shown with its distance halving every video second: a time-lapse
-//   first, then slow motion for the last ~0.2 s of real time (it crosses the bay and the avenue).
+// "What if Mars crashed into Earth?" (rework, Dec 3). ONE waterfront avenue, you at its top with the crowd round you, the
+// harbour and the open sea at its end (due west), a morning with the low Sun behind you. Mars comes in low over the sea and
+// lands on YOU: at the touch its centre is straight over your head. Everything is a function of VIDEO time v (STORY_START = 0).
+// The numbers are physics2.mjs's (BEATS.md has the table and the vetoes):
+//   Mars (radius 3,389.5 km) comes in on a straight line ER = 7 degrees above the horizon, straight down the avenue, 15 km/s far
+//   out and 17.8 km/s (39,700 mph) at the touch; its path ends with its centre 3,389.5 km straight above you.
+//   (A straight path is a simplification: the Earth's pull would bend it steeper near the end.)
+//   The countdown MARS HITS YOU IN 30:00 -> 00:00 is a time-lapse paced so Mars looks 6.4% wider every second (12.8 degrees on
+//   frame 0, 176 degrees one real second before the touch); the last real second is shown in slow motion (V_SLOW -> T_END), its
+//   surface coming down from 2.2 km to the crowd's heads, its height halving every SLOW_HALF video seconds.
 import { smooth, clamp, lerp } from './util.js';
 
 export const STORY_START = 0;
 export const CAM_Z = 8;                       // where the camera stands (layout.js)
-export const YOU_AHEAD = 6.6;                 // you stand this far in front of the camera
-export const V_HIT = 30.5;                    // Mars touches (video s)
-export const T_END = 46.95;                   // the fire is on you: the white that is the loop point starts here (full by +0.15)
+export const YOU_AHEAD = 9.0;                 // you stand this far in front of the camera
+export const V_SLOW = 41.95;                  // the last real second starts here (SLOW MOTION)
+export const T_END = 46.95;                   // the touch: the white that is the loop point starts here (full by +0.15)
 export const VIDEO_DURATION = 47.5;
-export const LOOP = 0;                        // (the cut is inside the white: frame 0 is the picture itself)
-export const DUR = [VIDEO_DURATION + 0.3];    // (one long stop: the modules from the engine take k = 0, lv = v)
+export const V_HIT = T_END;                   // (the touch)
+export const LOOP = 0;
+export const DUR = [VIDEO_DURATION + 0.3];
 
-// ---------------- the physics: Mars's path (km; you at the origin, y up, -z down the avenue to the sea) ----------------
+// ---------------- the physics (km; you at the origin, y up, -z down the avenue to the sea; the Earth's centre at (0, -R_E, 0)) ----
 const G = 6.674e-11, ME = 5.972e24, MM = 6.417e23, MMOON = 7.342e22;
 export const R_E = 6371, R_M = 3389.5;
-const L_TOUCH = 1500, ER = 8 * Math.PI / 180, VINF = 15;
-const phi = L_TOUCH / R_E;
-const nC = [0, Math.cos(phi), -Math.sin(phi)];                                  // Earth's "up" where it touches
-const PC = [0, R_E * Math.cos(phi) - R_E + R_M * nC[1], -R_E * Math.sin(phi) + R_M * nC[2]];   // Mars's centre at the touch
+const ER = 7 * Math.PI / 180, VINF = 15;
+const PC = [0, R_M, 0];                                                        // Mars's centre at the touch
 export const U_PATH = [0, Math.sin(ER), -Math.cos(ER)];                         // back along its path
-export const TOUCH_DIR = [-nC[0], -nC[1], -nC[2]];                              // from Mars's centre to the first touch
-const vAt = (r) => Math.sqrt(VINF * VINF + 2 * G * (ME + MM) / (r * 1e3) / 1e6);   // km/s at separation r (km)
+const vAt = (r) => Math.sqrt(VINF * VINF + 2 * G * (ME + MM) / (r * 1e3) / 1e6);
 const rOf = (P) => Math.hypot(P[0], P[1] + R_E, P[2]);
-const DT = 0.25;
-const TAB = [];                                                                // [T (s before the touch), s (km along), D (km), diam (deg)]
+const DT = 0.05;
+const TAB = [];                                                                // T (s before the touch), s (km along its path), diam (deg)
 {
   let s = 0, t = 0;
   while (t <= 1830) {
     const P = PC.map((c, i) => c + U_PATH[i] * s);
     const D = Math.hypot(...P);
-    TAB.push({ t, s, D, diam: 2 * Math.asin(Math.min(1, R_M / D)) * 180 / Math.PI, r: rOf(P) });
+    TAB.push({ t, s, diam: 2 * Math.asin(Math.min(1, R_M / D)) * 180 / Math.PI });
     s += vAt(rOf(P)) * DT; t += DT;
   }
 }
-export const V_TOUCH = vAt(TAB[0].r);                                          // 17.8 km/s
-const DIAM0 = TAB[Math.round(1800 / DT)].diam, DIAM1 = TAB[0].diam;
-const KD = Math.log(DIAM1 / DIAM0) / V_HIT;
-// story seconds before the touch at video time v (phase A): Mars's apparent diameter grows as DIAM0 * e^(KD v)
-const tBefore = (v) => {
-  const d = DIAM0 * Math.exp(KD * clamp(v, 0, V_HIT));
-  let lo = 0, hi = Math.round(1800 / DT);
+export const V_TOUCH = vAt(rOf(PC));                                           // 17.76 km/s
+const sAt = (T) => { const f = clamp(T / DT, 0, TAB.length - 1.001), k = Math.floor(f), u = f - k; return lerp(TAB[k].s, TAB[k + 1].s, u); };
+export const posAt = (T) => { const s = sAt(T); return PC.map((c, i) => c + U_PATH[i] * s); };
+// the height of Mars's surface straight above you (km)
+export const ceilAt = (T) => { const P = posAt(T); return P[1] - Math.sqrt(Math.max(0, R_M * R_M - P[2] * P[2])); };
+const DIAM0 = TAB[Math.round(1800 / DT)].diam, DIAM1 = TAB[Math.round(1 / DT)].diam;
+const KD = Math.log(DIAM1 / DIAM0) / V_SLOW;
+// story seconds before the touch at video time v
+const CEIL1 = ceilAt(1);
+export const SLOW_HALF = (T_END - V_SLOW) / Math.log2(CEIL1 / 0.0046);        // the ceiling reaches your phone (4.6 m) at the white
+const tOfDiam = (d) => {
+  let lo = Math.round(1 / DT), hi = Math.round(1800 / DT);
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TAB[m].diam > d) lo = m; else hi = m; }
   const a = TAB[lo], b = TAB[hi], u = (d - a.diam) / (b.diam - a.diam || 1);
-  return { T: lerp(a.t, b.t, u), s: lerp(a.s, b.s, u) };
+  return lerp(a.t, b.t, u);
 };
-// phase B: the front where they meet, km from you; story seconds since the touch
-const R_EFF = R_E * R_M / (R_E + R_M);
-const C_RHO = 1 / (2 * R_EFF * V_TOUCH);                                         // t = rho^2 * C_RHO (km, s)
-export const T_REACH = L_TOUCH * L_TOUCH * C_RHO;                              // 28.6 s
-export const frontKm = (v) => L_TOUCH * Math.pow(2, -(v - V_HIT));
+const tOfCeil = (h) => {                                                       // (in the last second the ceiling falls ~2.2 km/s)
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ceilAt(m) > h) hi = m; else lo = m; }
+  return (lo + hi) / 2;
+};
+export function storyT(v) {
+  if (v < V_SLOW) return tOfDiam(DIAM0 * Math.exp(KD * clamp(v, 0, V_SLOW)));
+  const h = CEIL1 * Math.pow(2, -(Math.min(v, T_END) - V_SLOW) / SLOW_HALF);
+  return tOfCeil(h);                                                         // (held at the phone's height through the white)
+}
 export function marsAt(v) {
-  let T, s, after = 0, x = L_TOUCH;
-  if (v < V_HIT) { ({ T, s } = tBefore(v)); }
-  else {
-    x = frontKm(v);
-    after = (L_TOUCH - x) ** 2 * C_RHO;
-    T = -after; s = -V_TOUCH * after;
-  }
-  const P = PC.map((c, i) => c + U_PATH[i] * s);
+  const T = storyT(v);
+  const P = posAt(T);
   const D = Math.hypot(...P);
-  const r = rOf(P);
-  const Pe = [P[0], P[1] + R_E, P[2]];
-  const th = Math.acos(Pe[1] / Math.hypot(...Pe));
+  const Pe = [P[0], P[1] + R_E, P[2]], r = Math.hypot(...Pe), th = Math.acos(Pe[1] / r);
+  // Mars's pull on you minus its pull on the Earth's centre (m/s^2): up = lighter, sideways (-z) = out to sea
+  const acc = (q) => { const d = [P[0] - q[0], P[1] - q[1], P[2] - q[2]], L = Math.hypot(...d) * 1e3; return d.map((c) => G * MM * c * 1e3 / L ** 3); };
+  const a0 = acc([0, 0, 0]), a1 = acc([0, -R_E, 0]);
+  const up = a0[1] - a1[1], side = a0[2] - a1[2];
   const k = G * MM / (r * 1e3) ** 3;
-  const ah = 3 * k * R_E * 1e3 * Math.sin(th) * Math.cos(th);                  // its sideways pull on your bay (m/s^2), out to sea
   return {
-    T, P, D, r, front: x, after,
+    T, P, D, th,
     diam: 2 * Math.asin(Math.min(1, R_M / D)) * 180 / Math.PI,
     el: Math.asin(P[1] / D) * 180 / Math.PI,
+    lighter: up / 9.81,                                                         // share of your weight Mars takes off you
+    slope: Math.max(0, -side / 9.81),                                           // how steeply the sea is pulled up toward it (m per m)
     xMoon: k / (G * MMOON / (384400e3) ** 3),
-    slope: ah / 9.81,                                                         // how much the sea tilts up toward it (m per m)
-    rate: v < V_HIT ? (tBefore(v - 0.05).T - tBefore(v + 0.05).T) / 0.1 : 2 * C_RHO * (L_TOUCH - x) * x * Math.LN2,
+    ceil: ceilAt(T),                                                            // km
+    rate: v < V_SLOW ? (storyT(Math.max(0, v - 0.05)) - storyT(v + 0.05)) / (v < 0.05 ? 0.05 + v : 0.1) : 0.2,
   };
 }
+// the sea's slope never relaxes on screen (the water heaped out there cannot run back in seconds): the steepest so far
+const SLOPE_MAX = [];
+{ let mx = 0; for (let i = 0; i <= 480; i++) { const v = i * 0.1; mx = Math.max(mx, marsAt(v).slope); SLOPE_MAX.push(mx); } }
+export const seaSlope = (v) => { const f = clamp(v / 0.1, 0, 479.999), k = Math.floor(f); return lerp(SLOPE_MAX[k], SLOPE_MAX[k + 1], f - k); };
 
 // ---------------- the story beats (video s) ----------------
 export const B = {
-  drain: 0.6,            // the harbour starts running out
-  empty: 3.0,            // the harbour is empty
-  crack: 6.0,            // the street cracks; glass rains
-  slide: 9.0,            // cars slide toward the sea
-  tower: 12.0,           // the waterfront tower's front comes off; a second crack nearer
-  phobos: 14.2,          // the first pieces of Phobos streak in
-  heat: 33.4,            // the heat reaches the street (the front ~120 miles out)
-  run: 35.4,             // the crowd turns and runs at you
-  wall: 38.5,            // the wall of fire comes over the sea's horizon
-  quay: 44.0,            // it reaches the quay
+  drain: 0.5,            // the harbour starts running out
+  empty: 3.5,            // the harbour is bare, boats on the mud
+  out: 10.0,             // the shoreline has raced far out
+  crack: 6.0,            // the street cracks down the middle; glass rains
+  slide: 9.0,            // cars slide down the steep street
+  tower: 12.0,           // the waterfront tower's top snaps
+  phobos: 9.5,           // Phobos comes out from behind Mars's edge and crosses its face
+  breakup: 15.0,         // it breaks into a string of pieces
+  sun: 40.7,             // Mars covers the Sun (behind you)
+  run: 35.4,             // the crowd beyond you runs up the street, away from the sea
+  heat: 39.5,            // the air under Mars glows: heat on the street
 };
-// the pieces of Phobos that land where you can see them: [video s, x, z (world m), size]: each nearer than the last
+// the pieces of Phobos you see land: [video s, x, z (world m), size]: each nearer than the last
 export const HITS = [
-  { t: 15.6, x: 40, z: -640, big: 2.2 },        // the bare seabed, 650 m out
-  { t: 18.0, x: -14, z: -128, big: 1.5 },       // the quay, 136 m
-  { t: 21.0, x: 11, z: -66, big: 1.25 },        // the right-hand road, 75 m
-  { t: 24.0, x: 11.5, z: -36, big: 1.05 },      // the right-hand road, 45 m: a car flips toward you
-  { t: 27.0, x: -3.2, z: -15, big: 0.85 },      // the plaza, 24 m
+  { t: 18.0, x: 70, z: -760, big: 2.2 },        // the bare seabed, 770 m out
+  { t: 20.8, x: 24, z: -150, big: 1.5 },        // the pier at the quay, 160 m
+  { t: 23.6, x: 9, z: -112, big: 1.25 },        // the right-hand road at the bottom of the street, 120 m
+  { t: 26.4, x: -11.5, z: -52, big: 1.05 },     // the left-hand road, 60 m
+  { t: 29.0, x: 2.5, z: -17, big: 0.85 },       // the street below you, 25 m
 ];
 
 // ---------------- the white at the end ----------------
-export function whiteAt(v) {
-  return smooth(T_END, T_END + 0.15, v);
-}
+export function whiteAt(v) { return smooth(T_END, T_END + 0.15, v); }
 
-// ---------------- the counter ----------------
+// ---------------- the counter: one countdown, to the touch ----------------
 const mmss = (T) => { const t = Math.max(0, Math.ceil(T - 1e-6)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-export function counterAt(v) {
-  const m = marsAt(v);
-  if (v < V_HIT) return { label: 'MARS HITS IN', value: mmss(m.T) };
-  const rem = Math.max(0, T_REACH - m.after);
-  const val = rem >= 10 ? `${Math.ceil(rem)} SEC` : rem >= 1 ? `${rem.toFixed(1)} SEC` : rem >= 0.1 ? `${rem.toFixed(2)} SEC` : `${rem.toFixed(3)} SEC`;
-  return { label: 'THE FIRE REACHES YOU IN', value: val };
-}
-// the one line under the counter: TIME-LAPSE while story time runs faster than the video, SLOW MOTION once slower
-export function lineAt(v) {
-  const r = marsAt(v).rate;
-  if (r > 1.15) return 'TIME-LAPSE';
-  if (r < 0.87) return 'SLOW MOTION';
-  return '';
-}
+export function counterAt(v) { return { label: 'MARS HITS YOU IN', value: v >= T_END ? '00:00' : mmss(storyT(v)) }; }
+export const lineAt = (v) => (v >= V_SLOW ? 'SLOW MOTION' : 'TIME-LAPSE');
 
 // ---------------- the gold popups (a phrase, no number) and the captions (what it does to you, one hard number) ----------------
 export const POP = 1.5;
 export const POPS = [
   [5.2, 'THE SEA RUNS TO MARS'],
   [10.4, 'THE GROUND SNAPS'],
-  [15.5, 'ITS MOON SHATTERS'],
-  [20.8, 'THE SKY IS MARS'],
-  [V_HIT + 0.05, 'IT HITS'],
-  [35.2, 'THE HEAT'],
+  [15.15, 'ITS MOON BREAKS UP'],
+  [21.0, 'THE SEA STANDS UP'],
+  [27.0, 'THE SKY IS MARS'],
+  [36.4, 'ITS GROUND IS OVERHEAD'],
 ];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
@@ -148,12 +143,12 @@ export function popupAt(v) {
 }
 export const CAPTIONS = [
   [6.8, 10.2, 'Its pull on the sea is 50,000x the Moon’s. The bay at your feet empties.'],
-  [12.0, 15.3, 'Windows 40 floors up shatter and rain down on you.'],
-  [17.1, 20.6, 'Its moon is torn apart. The pieces hit first, at 40,000 mph.'],
-  [22.4, 26.6, 'Its canyon alone is as long as the USA is wide.'],
-  [32.1, 35.0, 'It hits 900 miles away, at 40,000 mph.'],
-  [36.8, 40.3, 'Its heat sets your street on fire from 100 miles away.'],
-  [40.6, 44.0, 'The fire races at you at nearly 60,000 mph.'],
+  [12.0, 15.0, 'Windows 40 floors up shatter and rain down on you.'],
+  [16.75, 20.6, 'Its moon is torn apart. The pieces hit first, at 40,000 mph.'],
+  [22.6, 26.6, 'The sea is pulled up into a hill a mile high, out under Mars.'],
+  [28.6, 33.0, 'You weigh 10% less: Mars is pulling you up.'],
+  [38.0, 41.6, 'You weigh almost a third less: Mars is lifting you.'],
+  [42.2, 46.3, 'It lands on you at 40,000 mph.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
@@ -171,7 +166,7 @@ export function state(v) {
   const s = { v, k: 0, lv: v, dur: DUR[0] };
   s.white = whiteAt(v);
   s.title = 1 - smooth(4.75, 5.15, v);
-  s.lineK = smooth(5.0, 5.4, v);                 // the line under the counter comes in as the title goes (frame 0: title + one number)
+  s.lineK = smooth(5.0, 5.4, v);
   s.m = marsAt(v);
   return s;
 }
