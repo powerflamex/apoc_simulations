@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080">
+<title>Everyone vanishes</title>
+<style>
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 500;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: italic; font-weight: 500;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-500-italic.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 600;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: italic; font-weight: 600;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-600-italic.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 700;
+    src: url('node_modules/@fontsource/cormorant-garamond/files/cormorant-garamond-latin-700-normal.woff2') format('woff2'); }
+
+  html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
+  #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; transform-origin: 0 0; }
+  #stage canvas { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
+  .serif { font-family: 'Cormorant', Georgia, serif; color: #f4efe6; }
+
+  #counter { position: absolute; left: 0; right: 0; top: 790px; text-align: center;
+    text-shadow: 0 0 3px rgba(0,0,0,1), 0 0 10px rgba(0,0,0,.9), 0 2px 22px rgba(0,0,0,.85), 0 1px 3px rgba(0,0,0,.9); }
+  #counter .label { font: 700 36px 'Cormorant', serif; letter-spacing: .18em; padding-left: .18em; color: #ffffff; white-space: nowrap; }
+  #counter .value { font: 700 108px/1 'Cormorant', serif; letter-spacing: .01em; margin-top: 4px; white-space: nowrap; color: #ffffff;
+    font-variant-numeric: lining-nums tabular-nums; }
+  #line { position: absolute; left: 20px; right: 20px; top: 470px; text-align: center; opacity: 0;
+    font: 700 46px 'Cormorant', serif; color: #ffffff; letter-spacing: .04em; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums;
+    text-shadow: 0 0 2px rgba(0,0,0,1), 0 0 3px rgba(0,0,0,1), 0 0 7px rgba(0,0,0,.95), 0 2px 18px rgba(0,0,0,.9), 0 1px 3px rgba(0,0,0,.9); }
+  #popup { position: absolute; left: 140px; right: 140px; top: 556px; text-align: center; opacity: 0; white-space: nowrap;
+    font: italic 600 110px/1 'Cormorant', serif; color: #ffd98a; font-variant-numeric: lining-nums;
+    text-shadow: 0 0 3px rgba(0,0,0,1), 0 2px 8px rgba(0,0,0,.95), 0 0 26px rgba(0,0,0,.9); }
+  #caption { position: absolute; left: 190px; right: 190px; top: 556px; text-align: center; opacity: 0;
+    font: 700 66px/1.06 'Cormorant', serif; color: #ffffff; text-wrap: balance; font-variant-numeric: lining-nums;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 2.5px 2.5px 0 rgba(0,0,0,.92), -2.5px 2.5px 0 rgba(0,0,0,.92), 2.5px -2.5px 0 rgba(0,0,0,.92), -2.5px -2.5px 0 rgba(0,0,0,.92), 0 3px 14px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.9); }
+  #title { position: absolute; left: 60px; right: 60px; top: 420px; text-align: center; opacity: 0; }
+  #title .t { font: 700 100px/0.95 'Cormorant', serif; text-wrap: balance; color: #fff;
+    text-shadow: 0 0 2px #000, 0 0 3px #000, 3px 3px 0 rgba(0,0,0,.9), -3px 3px 0 rgba(0,0,0,.9), 3px -3px 0 rgba(0,0,0,.9), -3px -3px 0 rgba(0,0,0,.9), 0 4px 26px rgba(0,0,0,.95), 0 0 40px rgba(0,0,0,.8); }
+
+  #cover { position: absolute; left: 40px; right: 40px; top: 330px; text-align: center; opacity: 0;
+    text-shadow: 0 0 3px #000, 3px 3px 0 rgba(0,0,0,.85), -3px 3px 0 rgba(0,0,0,.85), 3px -3px 0 rgba(0,0,0,.85), -3px -3px 0 rgba(0,0,0,.85), 0 4px 44px rgba(0,0,0,.9); }
+  #cover .k { font: 700 46px 'Cormorant', serif; letter-spacing: .3em; padding-left: .3em; }
+  #cover .w { font: italic 600 168px/1 'Cormorant', serif; color: #f1c978; margin: 12px 0 2px; }
+  #cover .q { font: 700 92px/1.02 'Cormorant', serif; }
+
+  /* the compositor paints the overlay into the frame; the DOM copy only provides layout */
+  #stage.compositing > div { visibility: hidden; }
+  #hud { position: fixed; right: 8px; bottom: 8px; font: 12px monospace; color: #9f9; background: rgba(0,0,0,.6); padding: 4px 6px; z-index: 9; }
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "./node_modules/three/build/three.module.js",
+  "three/addons/": "./node_modules/three/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="counter" class="serif">
+    <div class="label">PEOPLE ON EARTH</div>
+    <div class="value">8,300,000,000</div>
+  </div>
+  <div id="line" class="serif"></div>
+  <div id="popup" class="serif"></div>
+  <div id="caption" class="serif"></div>
+  <div id="title" class="serif">
+    <div class="t">What if everyone disappeared except you?</div>
+  </div>
+  <div id="cover" class="serif">
+    <div class="k">WHAT IF EVERYONE</div>
+    <div class="w">disappeared</div>
+    <div class="q">except you?</div>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
