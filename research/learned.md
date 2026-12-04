@@ -1329,3 +1329,20 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   asteroid 21K at 12 h -> 106K; Sun black hole 76K at 58 h -> 198K. So "the trillion idea is wearing off" (my Nov 29 / Dec 1 call from
   day-one counts) is not shown: both series sit above the channel's middle, and their weak recent entries are also the ones with the
   lowest average % viewed, in the channel's weakest week.
+
+## Dec 3 read: baseball at light speed, first 9 hours (posted Dec 3 10 AM, 29.1 s, id Tsa55EECUqc)
+
+- Views by hour: 456, 1,581, 2,359, 3,561, 4,648, 5,215, 5,882, 6,891; 8,385 at 9 h (YouTube's typical for this age: 26.5K-41K).
+  Hour one (456) is the lowest of any Short so far (rings ~600). The last hour was the best one (1,494).
+- Stayed 65.8%, average watched 0:26 of 0:29 (~90%), 131 likes. Not comparable with the 45-50 s Shorts: a 29 s video cannot
+  reach their 0:31-0:38 average watched, and its % viewed is high because it is short.
+- The 29 s length was not the owner's choice: my fix prompt said "36-40 s is fine, do not pad" and the build came out at 29 s.
+  Length is his call (45-50 s); ask before a prompt lets it change.
+- What the frames show: frame 0 to 0:03 is an ordinary 100 mph pitch, a hit and a 2 s celebration (a normal ballgame, no danger);
+  the first strange thing (sonic boom) is at ~0:05. Six pieces of text on frame 0 (title, label, 100 MPH, time to reach you,
+  REAL SPEED tag, YOU) over a many-coloured crowd. Loop: the white ends at 0:28.3 and the last 0.7 s already shows the opening
+  with the title, so the video seems to restart before it loops, and a new viewer starts mid wind-up (owner: "the beginning got
+  cut off and put to the end").
+- Channel, Shorts views per day: Nov 29 319K, Nov 30 180K, Dec 1 118K, Dec 2 131K (the first day up since Nov 22). Revenue
+  Dec 1 CA$14.19, Dec 2 CA$18.45 = CA$0.27 and CA$0.31 per 1,000 engaged views. Tsunami rework 38K at 33 h (9K at 8 h), moon
+  monsters 42K, rings 11K.
