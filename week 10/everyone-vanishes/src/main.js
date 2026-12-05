@@ -10,6 +10,8 @@ import { makeCity, CU, hazed, LAMP_HEADS, SIG_LAMPS } from './city.js';
 import { makeTraffic } from './traffic.js';
 import { makeFolk } from './folk.js';
 import { makePlane } from './plane.js';
+import { makeBurn, fuelFrontAt } from './burn.js';
+import { camAt as camPath } from './campath.js';
 import { makeTrain } from './train.js';
 import { makeProps } from './props.js';
 import { makeGlows } from './glows.js';
@@ -18,9 +20,10 @@ import { makeFire } from './fire.js';
 import { makeOverlay } from './overlay.js';
 import { makeYou } from './you.js';
 import { poseYou } from './youpose.js';
-import { CRASHES, planeAt } from './sim.js';
-import { CAM0, EYE, YOU } from './layout.js';
-import { state, VIDEO_DURATION, LOOP, captionAt, HITS, V_EVENT, V_SIGNAL, T_TD, T_HIT } from './timeline.js';
+import { youPathAt } from './youpath.js';
+import { CRASHES, planeAt, bodyAt, TANK } from './sim.js';
+import { CAM0, EYE, YOU, SIG_FALL } from './layout.js';
+import { state, VIDEO_DURATION, LOOP, captionAt, HITS, V_EVENT, V_SIGNAL, V_FIRE, T_TD, T_HIT } from './timeline.js';
 import { lerp, smooth, wobble, clamp } from './util.js';
 
 const W = 1080, H_PX = 1920, DEG = Math.PI / 180;
@@ -57,6 +60,7 @@ makeProps(scene, ctx);
 const traffic = makeTraffic(scene, ctx);
 const folk = makeFolk(scene, ctx);
 const plane = makePlane(scene, ctx);
+const burn = makeBurn();
 const train = makeTrain(scene, ctx);
 const you = makeYou(scene);
 const glows = makeGlows(scene, 7000);
@@ -111,24 +115,31 @@ const finish = new ShaderPass({
       // (soft darkening behind the title, the counter and the captions, so the text reads)
       col *= 1.0 - uTitle * 0.42 * exp(-pow((vUv.y - 0.6) / 0.14, 2.0));
       col *= 1.0 - uTop * 0.3 * exp(-pow((vUv.y - 0.8) / 0.08, 2.0));
-      col *= 1.0 - uCap * 0.4 * exp(-pow((vUv.y - 0.65) / 0.05, 2.0));
+      col *= 1.0 - uCap * 0.4 * exp(-pow((vUv.y - 0.6) / 0.05, 2.0));
       col = mix(col, vec3(1.0, 0.99, 0.97), uWhite);
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
 composer.addPass(finish);
 
-// ---------- the camera: behind your left shoulder, looking up the avenue; locked, with a hand's sway ----------
-const FOV = 64, PITCH = 4.0 * DEG;
+// ---------- the camera (campath.js): wide behind your left shoulder at 0:00, moving in and tightening 0:03-0:06; a hand's sway ----------
+// (debug: ?feetcam=<t> puts a still camera low at your left side, aimed at your feet where you are at time t, to check steps)
+const FEETCAM = params.has('feetcam') ? Number(params.get('feetcam')) : null;
 function camAt(v, s) {
-  const pos = new THREE.Vector3(CAM0.x, EYE, CAM0.z);
-  let yaw = 0.6 * DEG, pitch = PITCH, fov = FOV;
-  // as the jet gets big, tilt up a touch and widen, so its top stays in frame
-  const jk = smooth(T_TD - 4, T_HIT, v);
-  pitch += 2.0 * DEG * jk; fov += 4 * jk;
+  if (FEETCAM !== null) {
+    const y = youPathAt(FEETCAM), lx = Math.cos(y.yaw), lz = -Math.sin(y.yaw);
+    const pos = new THREE.Vector3(y.x + lx * 5.5, 0.7, y.z + lz * 5.5);
+    const aim = Math.atan2(-(y.x - pos.x), -(y.z - pos.z));
+    return { pos, yaw: aim, pitch: -0.03, fov: 40, roll: 0 };
+  }
+  const c = camPath(v);
+  const pos = new THREE.Vector3(c.x, c.y, c.z);
+  let yaw = c.yaw, pitch = c.pitch;
+  // (the sway is smaller on the long lens: the same hand shake moves a tight frame more)
+  const zk = c.fov / 64;
   pos.x += wobble(v * 0.5, 2) * 0.015; pos.y += wobble(v * 0.7, 5) * 0.012;
-  yaw += wobble(v * 0.45, 4) * 0.25 * DEG; pitch += wobble(v * 0.55, 3) * 0.2 * DEG;
-  return { pos, yaw, pitch, fov, roll: wobble(v * 0.3, 7) * 0.25 * DEG };
+  yaw += wobble(v * 0.45, 4) * 0.25 * DEG * zk; pitch += wobble(v * 0.55, 3) * 0.2 * DEG * zk;
+  return { pos, yaw, pitch, fov: c.fov, roll: wobble(v * 0.3, 7) * 0.25 * DEG };
 }
 
 // ---------- update ----------
@@ -146,7 +157,8 @@ function update(v, cover = -1) {
   // the jet's rumble once it's on the ground
   const shake = smooth(T_TD, T_HIT, v) * (v > T_TD ? 1 : 0);
   const cam = camAt(v, s);
-  const sh = (s.kick * 0.7 + 0.02 + 1.4 * shake) * 0.012;
+  const sh = FEETCAM !== null ? 0 : (s.kick * 0.7 + 0.02 + 1.4 * shake) * 0.012 * (0.4 + 0.6 * cam.fov / 64);
+  if (FEETCAM !== null) s.kick = 0;
   camera.position.copy(cam.pos);
   camera.rotation.set(cam.pitch + wobble(v * 43, 3) * sh - s.kick * 0.3 * DEG, cam.yaw + wobble(v * 47, 4) * sh, cam.roll + wobble(v * 31, 6) * sh * 0.5);
   camera.fov = cam.fov * (1 - 0.02 * s.kick);
@@ -181,19 +193,27 @@ function update(v, cover = -1) {
   // the street lamps (just on) and the traffic signals (still cycling: the power is on)
   for (const l of LAMP_HEADS) glows.add(l.x, l.y - 0.1, l.z, 1.0, 1.6, 1.2, 0.7);
   for (const L of SIG_LAMPS) {
-    if (L.group === 'av' && Math.abs(L.x + 10.6) < 12 && L.z < -25 && v > V_SIGNAL) continue;   // (the fallen one's lamps: below)
-    const red = L.group === 'av';
-    glows.add(L.x, L.y + (red ? 0.33 : -0.33), L.z, 0.55, red ? 4 : 0.2, red ? 0.25 : 3.2, red ? 0.1 : 1.4);
+    // (only the lamps that face you show; the fallen one's go dark as its cables tear)
+    if (L.group === 'av' && L.face < 0) continue;
+    if (L.sig === SIG_FALL && v > V_SIGNAL + 0.4) continue;
+    const red = L.group === 'av', side = L.group === 'cr' ? 0.35 : 1;
+    glows.add(L.x, L.y + (red ? 0.33 : -0.33), L.z, 0.55, (red ? 4 : 0.2) * side, (red ? 0.25 : 3.2) * side, (red ? 0.1 : 1.4) * side);
   }
   smoke.begin(); fire.begin();
   city.frame(v, s);
   traffic.frame(v, s, glows, smoke);
   folk.frame(v, s, glows);
   plane.frame(v, s, glows, fire, smoke);
+  burn.frame(v, glows, fire, smoke);
   train.frame(v, glows);
   poseYou(you, v);
   // the light of the tanker fire on the street
-  { const fk = smooth(19.6, 21, v); fireL.intensity = 900 * fk * (0.85 + 0.15 * Math.sin(v * 17) * Math.sin(v * 7.3)); fireL.position.set(-8, 5, -60); }
+  {
+    const fk = smooth(V_FIRE, V_FIRE + 1.4, v), tk = bodyAt(TANK, v, {}), ff = fuelFrontAt(v);
+    // (between the tanker and the running fuel's front, so the fire lights the street and you)
+    fireL.intensity = 380 * fk * (0.85 + 0.15 * Math.sin(v * 17) * Math.sin(v * 7.3));
+    fireL.position.set((tk.x + ff.x) / 2, 3.5, (tk.z + ff.z) / 2);
+  }
   smoke.end(); fire.end(); glows.end();
   fire.mat.uniforms.uTime.value = v; fire.mat.uniforms.uOcc.value = 0.6; fire.mat.uniforms.uGain.value = 1.0;
   smoke.mat.uniforms.uTime.value = v;
@@ -204,7 +224,7 @@ function update(v, cover = -1) {
   // ---------- post ----------
   finish.uniforms.uAb.value = s.kick * 0.5 + 0.6 * shake;
   finish.uniforms.uWhite.value = window.__cover ? 0 : white;
-  finish.uniforms.uTitle.value = window.__cover ? 1.15 : s.title;
+  finish.uniforms.uTitle.value = window.__cover ? 0.3 : s.title;          // (the cover's text has its own halo: a light band, so the jet under it stays bright)
   finish.uniforms.uTop.value = window.__cover ? 0 : (1 - s.title) * (1 - smooth(0.6, 1, white));
   { const c = window.__cover ? null : captionAt(v); finish.uniforms.uCap.value = c ? c.alpha * (1 - smooth(0.6, 1, white)) : 0; }
   s.hide = smooth(0.6, 1.0, white);

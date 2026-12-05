@@ -65,7 +65,8 @@ export function makeTraffic(scene, ctx) {
   scene.add(bus, tank);
   // the shop front the bus goes into: shards of glass and the broken frame (instanced little planes)
   const SH = 260, shards = [], R = rng(55);
-  for (let i = 0; i < SH; i++) shards.push({ x: BUS_HIT.x + 0.1, y: 0.3 + R() * 3.6, z: BUS_HIT.z + (R() - 0.5) * 6, vx: 2 + R() * 6, vy: R() * 3, vz: (R() - 0.5) * 5, s: 0.08 + R() * 0.22, sp: R() * 9 });
+  // (the cafe's front faces you: the glass bursts in with the bus, and sprays back out over the plaza)
+  for (let i = 0; i < SH; i++) { const out = R() < 0.45; shards.push({ x: BUS_HIT.x + (R() - 0.5) * 6.5, y: 0.3 + R() * 3.6, z: BUS_HIT.z + 0.1, vx: (R() - 0.5) * 7, vy: R() * 3.5, vz: out ? 1.5 + R() * 4.5 : -(1 + R() * 5), s: 0.1 + R() * 0.28, sp: R() * 9 }); }
   const shardMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xcfe4ee, roughness: 0.05, metalness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }), SH);
   shardMesh.frustumCulled = false;
   scene.add(shardMesh);
@@ -86,15 +87,19 @@ export function makeTraffic(scene, ctx) {
       for (const b of cars) {
         place(b, v);
         if (Math.abs(at.x) > 260 || at.z > 120) { fleet.set(b.fi, zero, false); continue; }
-        fleet.set(b.fi, m4, true);
+        // (the jam's inner lane has ploughed through the crossing's wrecks: its front cars' lights are smashed from ~0:12)
+        const smashed = b.jam && b.jam.lane === 0 && v > 12;
+        fleet.set(b.fi, m4, !smashed);
         // lights: headlights and tail lights (nobody to switch them off)
-        if (at.y < 0.5) {
+        if (at.y < 0.5 && !smashed) {
           const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw), half = b.L / 2 + 0.05, w = 0.7;
           const br = b.lane === 'nb' || b.lane === 'sb' ? (v < V_EVENT ? 1.5 : 0.5) : 0.45;
+          // (the jam's cars end up right behind you: their headlights, smashed or not, would bloom through your outline)
+          const hb = b.jam || b.script === 'roller' ? 0.3 : 1;
           for (const sd of [-1, 1]) {
             const ox = -fz * sd * w, oz = fx * sd * w;
             glows.add(at.x + ox - fx * half, 0.74, at.z + oz - fz * half, 0.3, 2.4 * br, 0.1 * br, 0.04 * br);
-            glows.add(at.x + ox + fx * half, 0.7, at.z + oz + fz * half, 0.3, 1.8, 1.7, 1.45);
+            glows.add(at.x + ox + fx * half, 0.7, at.z + oz + fz * half, 0.3, 0.8 * hb, 0.76 * hb, 0.65 * hb);      // (headlights at dusk: bright, not a glare)
           }
         }
         // steam from a crumpled front
@@ -128,7 +133,7 @@ export function makeTraffic(scene, ctx) {
         if (tb < 0) { shardMesh.setMatrixAt(i, zero); return; }
         const t = Math.min(tb, 1.2 + (i % 7) * 0.1);
         let y = sh.y + sh.vy * t - 4.9 * t * t;
-        const x = sh.x + sh.vx * t * 0.5, z = sh.z + sh.vz * t * 0.5;
+        const x = sh.x + sh.vx * t * 0.6, z = sh.z + sh.vz * t * 0.6;
         if (y < 0.01) y = 0.01;
         e.set(sh.sp * t + (y < 0.02 ? Math.PI / 2 : 0), sh.sp * 0.7, sh.sp * t * 0.6);
         q.setFromEuler(e);
@@ -141,7 +146,7 @@ export function makeTraffic(scene, ctx) {
           const T = 5.5, age = (tb + (k / 26) * T) % T;
           if (tb < age || tb > 16) continue;
           const a = k * 2.4;
-          smoke.puff(BUS_HIT.x + 2.5 + Math.cos(a) * 1.5 * age, 0.8 + 0.7 * age, BUS_HIT.z + Math.sin(a) * 2.5 + 0.8 * age, 0.9 + 0.9 * age, 0.5 * (1 - age / T) * (1 - smooth(10, 16, tb)), 0.62, 0, (k * 0.137) % 1);
+          smoke.puff(BUS_HIT.x + Math.cos(a) * 2.2 * age, 0.8 + 0.8 * age, BUS_HIT.z + 0.8 + Math.abs(Math.sin(a)) * 1.6 * age, 1.0 + 1.0 * age, 0.55 * (1 - age / T) * (1 - smooth(10, 16, tb)), 0.62, 0, (k * 0.137) % 1);
         }
       }
       // sparks where things hit hard (a quick burst)

@@ -1,15 +1,16 @@
 // The people (rush hour on the crossing: both crosswalks over the avenue full of people walking both ways, people waiting on
-// the four corners, walking the sidewalks) until V_EVENT, when every one of them is gone at once. What they held drops where
-// they were: phones (screens lit; from V_BUZZ they buzz and light up with alarms and notifications: nobody is left to call),
-// bags, coffee cups. Then the two dogs that bolt past you, their leads trailing.
-// People are planned once (straight walks at 1.2-1.5 m/s over -1.2..V_EVENT), each checked against the ones already placed.
+// the four corners, walking the sidewalks) until they vanish in a quick wave from the far end toward you (V_WAVE0..V_WAVE1,
+// the ones beside you last). What each one held drops where they were as they go: phones (screens lit; from V_BUZZ they
+// buzz and light up with alarms and notifications: nobody is left to call), bags, coffee cups. Then the two dogs that bolt
+// out of the crossing straight at the camera, past you. People are planned once (straight walks at 1.2-1.5 m/s), each
+// checked against the ones already placed, you and the line from the camera to you.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeCrowd, SKIN, HAIR } from './crowd.js';
-import { V_EVENT, V_DOGS } from './timeline.js';
-import { AV, FX, CZ, CR, FZ, XWALK_S, XWALK_N, YOU, CAM0 } from './layout.js';
+import { V_EVENT, V_DOGS, V_WAVE0, V_WAVE1 } from './timeline.js';
+import { AV, FX, FXN, CZ, CR, FZ, XWALK_S, XWALK_N, YOU, CAM0 } from './layout.js';
 import { rng, clamp, smooth } from './util.js';
-import { youPathAt } from './youpose.js';
+import { youPathAt, STEPS } from './youpath.js';
 
 const SHIRTS = [0xc8302a, 0x2a4a8a, 0xe8e4da, 0x1d1d22, 0x3a7a4a, 0xe0a020, 0x8a2a5a, 0x5a8ab8, 0xf0f0f0, 0x6a4a30, 0x2a2a2a, 0xd86a2a, 0x88a0b0, 0xb0a8d8];
 const PANTS = [0x1e2430, 0x2a3a5a, 0x3a3a3a, 0x6a5a48, 0x14161a, 0x4a5a6a, 0xb8a888];
@@ -23,12 +24,13 @@ export const PEOPLE = [];
   const pick = (a) => a[Math.floor(R() * a.length)];
   const posAt = (p, t) => ({ x: p.x + p.vx * (t - V_EVENT), z: p.z + p.vz * (t - V_EVENT) });
   const clear = (p) => {
-    // never on the line from the camera to you, nor within 1.2 m of the camera
-    for (let t = T_FIRST; t <= V_EVENT + 1e-6; t += 0.1) {
-      const a = posAt(p, t);
+    // never on the line from the camera to you, nor within 1.6 m of the camera, nor bumping into you as you walk
+    for (let t = T_FIRST; t <= V_WAVE1 + 0.05; t += 0.1) {
+      const a = posAt(p, t), y = youPathAt(t);
       if (Math.hypot(a.x - CAM0.x, a.z - CAM0.z) < 1.6) return false;
+      if (Math.hypot(a.x - y.x, a.z - y.z) < 0.75) return false;
       // (the corridor between the camera and you, ~1 m wide)
-      const ux = YOU.x - CAM0.x, uz = YOU.z - CAM0.z, L = Math.hypot(ux, uz);
+      const ux = y.x - CAM0.x, uz = y.z - CAM0.z, L = Math.hypot(ux, uz);
       const s = ((a.x - CAM0.x) * ux + (a.z - CAM0.z) * uz) / (L * L);
       if (s > -0.1 && s < 1.15 && Math.abs(((a.x - CAM0.x) * uz - (a.z - CAM0.z) * ux) / L) < 0.75) return false;
       for (const q of PEOPLE) { const b = posAt(q, t); if (Math.hypot(a.x - b.x, a.z - b.z) < 0.68) return false; }
@@ -49,21 +51,28 @@ export const PEOPLE = [];
   for (let k = 0; k < 120; k++) { const dir = R() < 0.5 ? 1 : -1; add(-AV - 1 + R() * (2 * AV + 2), XWALK_N[0] + 0.3 + R() * 3.4, dir * sp(), (R() - 0.5) * 0.15); }
   // waiting on the four corners, and walking the sidewalks
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let k = 0; k < 26; k++) add(sx * (AV + 0.6 + R() * 5), CZ + sz * (CR + 0.6 + R() * 4.5), 0, 0, true);
-  for (const sx of [-1, 1]) for (let k = 0; k < 90; k++) { const z = -140 + R() * 150; if (Math.abs(z - CZ) < FZ) continue; add(sx * (AV + 1.0 + R() * (FX - AV - 1.8)), z, 0, (R() < 0.5 ? 1 : -1) * sp()); }
+  for (const sx of [-1, 1]) for (let k = 0; k < 110; k++) { const z = -140 + R() * 150; if (Math.abs(z - CZ) < FZ) continue; const fx = z < -36 ? FXN : FX; add(sx * (AV + 1.0 + R() * (fx - AV - 1.8)), z, 0, (R() < 0.5 ? 1 : -1) * sp()); }
   for (const sz of [-1, 1]) for (let k = 0; k < 50; k++) { const x = (R() < 0.5 ? -1 : 1) * (FX + R() * 80); add(x, CZ + sz * (CR + 0.8 + R() * 4.8), (R() < 0.5 ? 1 : -1) * sp(), 0); }
   for (const p of PEOPLE) { p.yaw = p.wait ? (p.x < 0 ? -1 : 1) * Math.PI / 2 * (R() < 0.5 ? 1 : 0) + (R() - 0.5) * 1.2 : Math.atan2(p.vx, p.vz); }
+  // when each one goes: a quick wave from the far end toward you, the ones beside you last (V_WAVE0 .. V_WAVE1)
+  for (const p of PEOPLE) {
+    const y = youPathAt(1.0), a = posAt(p, 1.0), d = Math.max(1.0, Math.hypot(a.x - y.x, a.z - y.z));
+    const k = clamp(Math.log(d / 1.0) / Math.log(90));
+    p.tv = V_WAVE1 - (V_WAVE1 - V_WAVE0) * Math.pow(k, 0.7) - 0.03 * R();
+  }
 }
 export function personAt(p, t) { return { x: p.x + p.vx * (t - V_EVENT), z: p.z + p.vz * (t - V_EVENT) }; }
+export const LAST_GONE = Math.max(...PEOPLE.map((p) => p.tv));
 
 // ---- what they dropped: { kind 0 bag, 1 phone, 2 cup, x0, y0, z0, vx, vz, yaw, color, up (phone face up) } ----
 export const ITEMS = [];
 {
   const R = rng(77);
   for (const p of PEOPLE) {
-    const a = personAt(p, V_EVENT);
+    const a = personAt(p, p.tv);
     const drop = (kind, y0, side) => {
       const s = p.yaw;
-      ITEMS.push({ kind, x0: a.x + Math.cos(s) * 0.25 * side, y0, z0: a.z - Math.sin(s) * 0.25 * side, vx: p.vx * 0.9, vz: p.vz * 0.9, yaw: R() * 6.28, spin: (R() - 0.5) * 9,
+      ITEMS.push({ kind, t0: p.tv, x0: a.x + Math.cos(s) * 0.25 * side, y0, z0: a.z - Math.sin(s) * 0.25 * side, vx: p.vx * 0.9, vz: p.vz * 0.9, yaw: R() * 6.28, spin: (R() - 0.5) * 9,
         color: kind === 0 ? [0x9a3a2a, 0xc8a070, 0x2a4a7a, 0x8a5a2a, 0xd8c8b0, 0x3a6a4a, 0xb02a4a][Math.floor(R() * 7)] : kind === 1 ? 0x16181c : 0xf4f0e8,
         up: R() < 0.7, buzz: R(), seed: R() });
     };
@@ -72,16 +81,23 @@ export const ITEMS = [];
     if (p.cup) drop(2, 1.05, p.phone ? -1 : 1);
   }
   // (nothing lands where you'll stand or step later)
-  const spots = []; for (let t = 0.5; t < 46; t += 0.25) spots.push(youPathAt(t));
+  const spots = []; for (let t = 0.5; t < 46; t += 0.2) spots.push(youPathAt(t));
+  const feet = STEPS.filter((st) => st[2] > 0.4).map((st) => ({ x: st[3], z: st[4] }));
   for (let i = ITEMS.length - 1; i >= 0; i--) {
     const it = ITEMS[i], tf = Math.sqrt(2 * it.y0 / 9.8), x = it.x0 + it.vx * tf, z = it.z0 + it.vz * tf;
-    if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 0.75)) ITEMS.splice(i, 1);
+    if (spots.some((s) => Math.hypot(s.x - x, s.z - z) < 0.6) || feet.some((s) => Math.hypot(s.x - x, s.z - z) < 0.42)) ITEMS.splice(i, 1);
+  }
+  // the phone you crouch over (dropped by someone beside you, face up, an alarm going off)
+  {
+    const y = youPathAt(12.6), fx = Math.sin(y.yaw), fz = Math.cos(y.yaw), lx = Math.cos(y.yaw), lz = -Math.sin(y.yaw);
+    const x = y.x + fx * 0.55 - lx * 0.06, z = y.z + fz * 0.55 - lz * 0.06;
+    ITEMS.push({ kind: 1, t0: 1.1, x0: x, y0: 1.1, z0: z, vx: 0, vz: 0, yaw: y.yaw + 0.3, spin: 0, color: 0x16181c, up: true, buzz: 0, seed: 0.3, mine: true });
   }
 }
 const G0 = 9.8;
 export function itemAt(it, t) {
-  if (t < V_EVENT) return null;
-  const u = t - V_EVENT, tf = Math.sqrt(2 * it.y0 / G0);
+  if (t < it.t0) return null;
+  const u = t - it.t0, tf = Math.sqrt(2 * it.y0 / G0);
   if (u < tf) return { x: it.x0 + it.vx * u, y: it.y0 - 0.5 * G0 * u * u, z: it.z0 + it.vz * u, rot: it.spin * u, landed: 0 };
   // a small skid on landing, then still
   const s = Math.min(u - tf, 0.3), slide = (s - s * s / 0.6) * 0.8;
@@ -89,10 +105,15 @@ export function itemAt(it, t) {
 }
 
 // ---- the dogs: they bolt from the far corner, down the empty lanes and past you on your right ----
-export const DOGS = [
-  { t0: V_DOGS, path: [[4.0, -37], [2.9, -24], [2.4, -14], [2.6, -6], [3.3, 4]], sp: 6.8, size: 1.0, col: 0xc8903e, leash: 0xc8201a },
-  { t0: V_DOGS + 0.45, path: [[5.2, -36], [4.2, -24], [3.7, -14], [3.9, -6], [4.6, 4]], sp: 6.3, size: 0.72, col: 0x2a2420, leash: 0x2a6ac8 },
-];
+// (they come out of the crossing straight at the camera, one 1 m past your left side, one past your right, and on past the
+// camera within ~1.5 m of it: big in the frame as they come, below it when they're closest)
+export const DOGS = (() => {
+  const y = youPathAt(9.9);
+  return [
+    { t0: V_DOGS, path: [[-3.4, -31], [-2.3, -21], [y.x - 1.1, y.z], [y.x - 1.9, y.z + 5.2], [y.x - 3.2, y.z + 15]], sp: 8.2, size: 1.0, col: 0xc8903e, leash: 0xc8201a },
+    { t0: V_DOGS + 0.3, path: [[-0.8, -30], [0.2, -20.5], [y.x + 0.95, y.z + 0.4], [y.x + 1.1, y.z + 5.6], [y.x + 2.4, y.z + 15]], sp: 7.6, size: 0.75, col: 0x2a2420, leash: 0x2a6ac8 },
+  ];
+})();
 function along(path, d) {
   for (let i = 0; i < path.length - 1; i++) {
     const [x0, z0] = path[i], [x1, z1] = path[i + 1], L = Math.hypot(x1 - x0, z1 - z0);
@@ -170,7 +191,7 @@ export function makeFolk(scene, ctx) {
     frame(v, s, glows) {
       // people: until V_EVENT, then nobody
       for (const pp of PEOPLE) {
-        if (v >= V_EVENT) { crowd.pose(pp.i, { visible: false }); continue; }
+        if (v >= pp.tv) { crowd.pose(pp.i, { visible: false }); continue; }
         const a = personAt(pp, v);
         const moving = !pp.wait;
         crowd.pose(pp.i, { x: a.x, y: 0, z: a.z, yaw: pp.yaw, s: pp.s, walk: moving ? (v * 1.35 / 0.36) * 1.0 + pp.ph : 0, stride: moving ? 1 : 0, armR: pp.phone && pp.look < 0.4 ? 1 : 0, look: 0 });
@@ -184,7 +205,7 @@ export function makeFolk(scene, ctx) {
           // phones buzz: a small shiver on the ground while an alarm goes off
           let jx = 0, jz = 0, lit = 0.45;
           if (k === 1 && a.landed) {
-            const bt = v - V_BUZZ - it.buzz * 6;
+            const bt = it.mine ? v - V_BUZZ + 0.6 : v - V_BUZZ - it.buzz * 6;
             if (bt > 0) {
               const on = (bt % (2.4 + it.seed * 2)) < 1.1;
               if (on) { jx = 0.004 * Math.sin(v * 160 + it.seed * 9); jz = 0.004 * Math.cos(v * 143); lit = 1.4; }

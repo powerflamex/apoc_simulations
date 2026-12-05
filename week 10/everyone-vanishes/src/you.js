@@ -271,8 +271,44 @@ export function makeYou(scene, opts = {}) {
     A.fingers.forEach((f, j) => f.forEach((seg, k) => seg.rotation.set(0, 0, (k === 0 ? 1.2 : 1.35) * curl)));
     A.thumb.forEach((seg) => seg.rotation.set(0, 0, 0.6 * curl));
   }
+  // 3D leg IK: the ankle to a world point (feetW[i]: { ax, ay, az } ankle, yaw, pitch), the knee toward a world pole point,
+  // the shoe turned to the foot's yaw and pitch (heel up > 0). Every joint is solved in its parent's frame.
+  const LG = { M: new THREE.Matrix4(), S: new THREE.Vector3(), T: new THREE.Vector3(), P: new THREE.Vector3(), E: new THREE.Vector3(), d1: new THREE.Vector3(), d2: new THREE.Vector3(),
+    X: new THREE.Vector3(), Y: new THREE.Vector3(), Z: new THREE.Vector3(), B: new THREE.Matrix4(), q: new THREE.Quaternion(), qw: new THREE.Quaternion(), e: new THREE.Euler(0, 0, 0, 'YXZ') };
+  function legIK3(L, f, poleW) {
+    const par = L.hip.parent;
+    par.updateMatrixWorld(true);
+    LG.M.copy(par.matrixWorld).invert();
+    LG.S.copy(L.hip.position);
+    LG.T.set(f.ax, f.ay, f.az).applyMatrix4(LG.M);
+    LG.P.copy(poleW).applyMatrix4(LG.M);
+    const d = LG.T.clone().sub(LG.S);
+    const dist = Math.min(Math.max(d.length(), 0.12), THIGH + SHIN - 1e-4);
+    const dir = d.normalize();
+    const a = (THIGH * THIGH - SHIN * SHIN + dist * dist) / (2 * dist);
+    const h = Math.sqrt(Math.max(THIGH * THIGH - a * a, 0));
+    const pv = LG.P.clone().sub(LG.S); pv.addScaledVector(dir, -pv.dot(dir));
+    if (pv.lengthSq() < 1e-8) pv.set(0, 0, 1);
+    pv.normalize();
+    LG.E.copy(LG.S).addScaledVector(dir, a).addScaledVector(pv, h);
+    LG.d1.copy(LG.E).sub(LG.S).normalize();
+    LG.d2.copy(LG.S).addScaledVector(dir, dist).sub(LG.E).normalize();
+    // the thigh's frame: -y along the thigh, +z toward the knee's front
+    LG.Y.copy(LG.d1).negate();
+    LG.Z.copy(pv).addScaledVector(LG.d1, -pv.dot(LG.d1)).normalize();
+    LG.X.crossVectors(LG.Y, LG.Z).normalize();
+    LG.Z.crossVectors(LG.X, LG.Y);
+    LG.B.makeBasis(LG.X, LG.Y, LG.Z);
+    L.hip.quaternion.setFromRotationMatrix(LG.B);
+    L.knee.quaternion.setFromAxisAngle(LG.X.set(1, 0, 0), Math.acos(Math.min(1, Math.max(-1, LG.d1.dot(LG.d2)))));
+    // the shoe: world yaw and pitch
+    L.knee.updateMatrixWorld(true);
+    L.knee.getWorldQuaternion(LG.qw);
+    LG.q.setFromEuler(LG.e.set(f.pitch || 0, f.yaw, 0, 'YXZ'));
+    L.ankle.quaternion.copy(LG.qw.invert().multiply(LG.q));
+  }
   return {
-    root, mats, M, arms, legs, head, neck, torso, pelvis,
+    root, mats, M, arms, legs, head, neck, torso, pelvis, legIK3,
     // q: { lift: [L, R] (feet raised, m), sink (m), lean, head: [pitch, yaw], arms: 'down' | 'out' | 'float',
     //      reach (0..1), reachDir (Vector3 in the figure's frame), curl (0..1 fingers), float (0..1) }
     pose(q) {
@@ -280,11 +316,12 @@ export function makeYou(scene, opts = {}) {
       // pelvis between the feet; a little lower when a knee bends to lift a foot
       const lift = q.lift || [0, 0];
       const px = (FOOT_X[0] + FOOT_X[1]) / 2;
-      const hipH = HIP_Y + 0.01 - 0.03 * Math.max(lift[0], lift[1]) / 0.13 - 0.04 * fl - (q.sink || 0);
-      pelvis.position.set(px, hipH, 0);
+      const hipH = q.hipH ?? (HIP_Y + 0.01 - 0.03 * Math.max(lift[0], lift[1]) / 0.13 - 0.04 * fl - (q.sink || 0));
+      pelvis.position.set(px + (q.shiftX || 0), hipH, q.shiftZ || 0);
       pelvis.rotation.set(q.lean || 0, q.twist || 0, 0.04 * (lift[1] - lift[0]) / 0.13 + (q.roll || 0));
-      torso.rotation.set(-0.02 + 0.06 * fl + (q.hunch || 0), 0, 0);
-      legs.forEach((L, i) => {
+      torso.rotation.set(-0.02 + 0.06 * fl + (q.hunch || 0), q.chestTwist || 0, q.chestRoll || 0);
+      if (q.feetW) { root.updateMatrixWorld(true); legs.forEach((L, i) => legIK3(L, q.feetW[i], q.kneeW[i])); }
+      else legs.forEach((L, i) => {
         // ankle target relative to the hip joint
         const fz = (i === 0 ? 0.02 : 0.0) + lift[i] * 0.35 + fl * (i === 0 ? 0.06 : -0.08) + (q.fz ? q.fz[i] : 0);
         const fy = hipH - 0.01 - ANKLE_Y - lift[i] - fl * (i === 0 ? 0.08 : 0.03);
@@ -297,6 +334,7 @@ export function makeYou(scene, opts = {}) {
       head.rotation.set((q.head ? q.head[0] : 0) * 0.5, (q.head ? q.head[1] : 0) * 0.6, 0);
       // arms: hanging a little away from the body (unsettled), floating out in space, the right one reaching
       arms.forEach((A, i) => {
+        A.sh.position.set(A.sx * 0.19, 0.48 + (q.shrug || 0), -0.01 + (q.shrug || 0) * 0.3);
         const out = 0.16 + 0.35 * fl + (q.armsOut || 0);
         A.sh.rotation.set(0.06 + 0.25 * fl - (q.swing || 0) * A.sx, 0, A.sx * out, 'XYZ');
         A.el.rotation.set(0.25 + 0.4 * fl + (q.elbow || 0), 0, 0);

@@ -53,3 +53,64 @@ with alarms and notifications); idle creep is walking pace; the train's dead-man
 - The cross street's near lanes only carry the cars already at the crossing at 0:00 (otherwise they jam right in front of you and block the
   avenue). The pile-up's front: 25 m to 0:15, 15 m at 0:24, ~10 m from 0:30.
 - The jet is crabbed ~9° into a crosswind on the way in and slews round after the gear folds, so its side and tail show; head-on it was a dot.
+
+## Rework (Dec 4): beat list, written before building
+
+Owner's notes: he moves like a glitch; the plane is a dot until 0:43; the wrecks stay 25-50 m off; cars stop-start; everyone
+vanishes in one frame; the cars caption isn't true. Lens 2.5x tighter from 0:03-0:06 (frame 0 stays wide).
+
+| time | on screen | new | nearest danger |
+|---|---|---|---|
+| 0:00 | packed crosswalk, you walking east in the crowd, title, PEOPLE ON EARTH racing; landing lights far off | | |
+| 0:00.3-1.2 | people vanish in a wave from the far end toward you, the ones beside you last; phones and bags drop as each goes; counter hits 1 as the last one goes; you slow to a stop (2 steps), shiver ~1 s | the wave | |
+| 0:02.0-2.8 | you turn to face up the avenue (3 steps) | | |
+| 0:03 | tanker rams the queue 40 m ahead: your one fast flinch | crash | 40 m |
+| 0:03-0:06 | camera moves in behind your left shoulder, lens 2.5x: you big lower right, the intersection in the middle, the bridge at the top, the jet's landing lights in the gap | new picture | |
+| 0:05.3 | title gone: big PLANE REACHES YOU IN 0:40, small PEOPLE ON EARTH: 1 above it | the finish line | 2.8 km |
+| 0:06.3 | the bus, wheel turned for its stop, swerves across the plaza through a glass cafe front under the bridge (the camera eases right to it); you: arms wide | bus in the cafe | |
+| 0:08.6 | two dogs bolt from the crossing straight at us, 1 m past your left side, past the camera; you half-turn to watch (we see your face); phones on the road buzz and light up | dogs | 1 m |
+| 0:10 | the jam's front (25 m) starts creeping at you: the tanker, still in Drive, pushes it | the pile moves | 25 m |
+| 0:10.8-12 | you walk 1.8 m to a buzzing phone, low crouch over it | | |
+| 0:12 | NO PILOTS; the jet is a plane shape in the gap (~10% of the width) | the jet | 2.3 km |
+| 0:12-16 | an empty car squeezed out of the jam rolls straight at you | the car | |
+| 0:13.6 | you stand and point, arm straight, at the jet | | |
+| 0:15 | train onto the bridge, sparks under it | train | |
+| 0:16.1 | the car reaches you: you jump sideways, it rolls through where you stood | near miss | 0 m |
+| 0:19.6 | the tanker's fuel catches; the burning fuel runs down the road at you | fire | 27 m |
+| 0:20 | jam 12 m away; jet ~14% | | 12 m |
+| 0:21-22.6 | you back away 1.5 m | | |
+| 0:24-26 | hands on knees | | |
+| 0:27 | the train stops over the avenue | | |
+| 0:29.4 | a wreck shoves the corner signal: its arm swings down onto the jam 7 m ahead | the light falls | 7 m |
+| 0:30 | jam 5 m away; jet ~23% | | 5 m |
+| 0:31 | burning fuel 3 m away: you run back 2.5 m (the camera steps back with you) | | 3 m |
+| 0:37-0:38 | jet ~50% of the width, gear and engines readable | | 470 m |
+| 0:41.3 | touchdown 230 m away; it rolls at you through the jam (cars thrown), wings over the plaza, nobody braking | | 230 m |
+| 0:43.6 | you turn and run | | 100 m |
+| 0:44.7 | nose fills the frame, white, loop | | 0 |
+
+Poses (each once, each a different outline from behind): flinch (3.0, the only fast one), arms wide (6.3), half turn
+(9.5), low crouch (11.8), straight-arm point (13.8), sideways jump (16.1), hands on knees (24), run (43.6). Moves: the walk
+in, the turn, to the phone, the jump, back away, run back, turn and run.
+
+Physics vetoes and changes:
+- A ~65 m wide-body does not fit the old 36 m street (its wings would plough the buildings). North of the crossing the
+  avenue becomes a boulevard: same road, wide plazas, building fronts 80 m apart. The railway is raised to 18.5 m clear (the
+  fin is ~17 m) and moved to 125 m away so it is still at the top of the tight frame; one span, piers outside the boulevard.
+- A plane at true scale with the 2.5x lens: 65 m span at 1,770 m (0:20) = 14% of the width, at 1,050 m (0:30) = 23%, at
+  470 m (0:38) = 50%, wider than the frame from ~230 m (0:41). No cheat needed.
+- The fuel runs down the lanes, not the gutter: the gutter is outside the tight frame, and 9,000 gallons is enough to cover
+  the whole road ~1 cm deep, so it spreads across it.
+- The dogs pass within 2 m of the camera, but at that point they are below the frame (a camera at eye height with a long
+  lens can't see the ground 2 m away); they are big as they come at us, 15-5 m out.
+
+As built (Dec 4):
+- The cars at the red creep into the crossing as soon as their drivers go (they're in Drive), so the jam's front starts 20 m away, not
+  25 m; it is pushed at you at a steady walking pace from 0:09.5 (10 m at 0:20, 5 m at 0:30, ~3.5 m at the end). Low sedans at its front
+  so the jet's slide shows over them.
+- The rolling car comes down the middle of the frame: you jump to your right and it rolls through your spot and past the camera's left.
+- The falling signal: the south-west pole's mast arm over the lanes in front of you snaps off when a wreck knocks the pole, swings down
+  and slams onto the road 2 m in front of you (a whole pole falling onto the jam was hidden behind the jam's cars).
+- The point at the jet: you turn ~50 degrees right first, so the arm (40 degrees up) shows from behind instead of pointing into the lens.
+- The camera follows you smoothly (it steps back when you back off), eases right to the bus, and stops following in the last second so
+  the jet's nose comes straight at the lens while you run out of frame to the right.

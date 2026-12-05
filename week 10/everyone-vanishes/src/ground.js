@@ -1,7 +1,7 @@
 // The ground: the avenue (two lanes each way, a double yellow line), the cross street, the crosswalks (wide white
 // bars), stop lines, concrete sidewalks with curbs. In the weeks after (uDecay) litter and grime gather.
 import * as THREE from 'three';
-import { AV, FX, CZ, CR, FZ, XWALK_S, XWALK_N, STOP_NB, STOP_SB, RAIL } from './layout.js';
+import { AV, FX, FXN, CZ, CR, FZ, XWALK_S, XWALK_N, STOP_NB, STOP_SB, RAIL } from './layout.js';
 
 export const GU = {
   uTime: { value: 0 }, uDecay: { value: 0 }, uNight: { value: 0 },
@@ -68,13 +68,17 @@ export function makeGround(scene) {
           c = mix(c, vec3(0.86, 0.86, 0.82) * wear, paint * 0.92);
           c = mix(c, vec3(0.85, 0.66, 0.14) * wear, yellow * 0.9);
         } else {
-          // concrete sidewalk slabs
-          vec2 t = fract(P / 1.5);
+          // concrete sidewalk slabs (on the boulevard's plazas north of the crossing: bigger stone slabs, a darker band)
+          bool plaza = P.y < -36.0 && ax > ${f(AV + 4)};
+          float sl = plaza ? 3.0 : 1.5;
+          vec2 t = fract(P / sl);
           float joint = min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y));
-          c = vec3(0.6, 0.58, 0.55) * (0.88 + 0.2 * g21(floor(P / 1.5))) * (0.9 + 0.15 * n);
-          c *= 0.84 + 0.16 * smoothstep(0.0, 0.03 + aw, joint);
+          c = (plaza ? vec3(0.66, 0.6, 0.53) : vec3(0.6, 0.58, 0.55)) * (0.88 + 0.2 * g21(floor(P / sl))) * (0.9 + 0.15 * n);
+          c *= 0.84 + 0.16 * smoothstep(0.0, 0.03 + aw, joint / sl * 1.5);
+          if (plaza) c *= 1.0 - 0.18 * band(fract(ax / 12.0), 0.0, 0.17, aw / 12.0);
           // (the building lots past the fronts: darker)
-          if (ax > ${f(FX + 0.5)} && dz > ${f(FZ + 0.5)}) c *= 0.7;
+          float fxz = P.y < -36.0 ? ${f(FXN)} : ${f(FX)};
+          if (ax > fxz + 0.5 && dz > ${f(FZ + 0.5)}) c *= 0.7;
         }
         // the weeks after: grime and litter
         float lit = step(0.985, g21(floor(P * 3.0))) * uDecay;

@@ -1,128 +1,152 @@
-// You: what you do, second by second (never one pose for more than ~3 s). Where you stand and which way you face (PATH),
-// and a pose per beat (POSES, blended). Hands are IK targets in your own frame (x to your left, y up, z ahead), so every
-// pose blends with every other. Steps: the feet are planted while you move (stride from the distance walked).
+// You: the body on top of the footsteps (youpath.js). The pelvis rides between the feet (a blend of your path and the
+// feet's midpoint, so a planted foot is never left far behind), as high as both legs can reach; the legs are solved in 3D
+// to the feet's spots, so a planted foot stays on its spot of the road. One reaction per beat, each a different outline from
+// behind and used once; between them you stand (breathing, weight shifting from foot to foot, head turns). Hands are IK
+// targets in your own frame (x to your left, y up, z ahead) and travel on arcs that settle in 0.3-0.5 s (one fast flinch).
 import * as THREE from 'three';
-import { YOU } from './layout.js';
-import { V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_TRAIN, V_FIRE, V_TRAIN_STOP, V_SIGNAL, T_TD, T_HIT } from './timeline.js';
+import { youPathAt, footAt } from './youpath.js';
+import { V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_FIRE, V_SIGNAL, T_TD } from './timeline.js';
 import { smooth, clamp, lerp, wobble } from './util.js';
 
-const N = Math.PI, E = Math.PI / 2;
-// [t, x, z, yaw]: walking east across the crosswalk in the crowd; stop dead; turn up the avenue; ...
-const PATH = [
-  [-1.6, YOU.x - 2.75, YOU.z + 0.00, E], [V_EVENT, YOU.x - 0.05, YOU.z + 0.00, E], [V_EVENT + 0.45, YOU.x + 0.25, YOU.z + 0.00, E + 0.05],
-  [1.3, YOU.x + 0.25, YOU.z + 0.00, E + 0.3], [2.1, YOU.x + 0.20, YOU.z - 0.05, N - 0.15], [2.9, YOU.x + 0.20, YOU.z - 0.05, N + 0.15],
-  [V_TANKER + 0.5, YOU.x + 0.05, YOU.z + 0.25, N], [4.4, YOU.x + 0.04, YOU.z + 0.30, N - 0.55], [5.6, YOU.x - 0.09, YOU.z + 0.75, N - 0.65],
-  [V_BUS + 0.15, YOU.x - 0.10, YOU.z + 0.80, N + 0.2], [V_BUS + 1.1, YOU.x - 0.36, YOU.z + 1.35, N + 0.35], [7.9, YOU.x - 0.40, YOU.z + 1.30, N + 0.1],
-  [V_DOGS + 0.2, YOU.x - 0.29, YOU.z + 1.00, N - 0.2], [V_DOGS + 1.2, YOU.x - 0.12, YOU.z + 0.90, N - 1.1], [10.3, YOU.x - 0.11, YOU.z + 0.85, N - 1.3],
-  [11.4, YOU.x - 0.11, YOU.z + 0.60, N - 0.3], [V_JET + 0.4, YOU.x - 0.14, YOU.z + 0.45, N], [14.2, YOU.x - 0.10, YOU.z + 0.00, N + 0.05],
-  [V_TRAIN + 0.6, YOU.x - 0.05, YOU.z - 0.25, N - 0.15], [17.2, YOU.x - 0.05, YOU.z - 0.30, N - 0.2], [18.9, YOU.x - 0.00, YOU.z + 0.55, N - 0.05],
-  [V_FIRE + 0.4, YOU.x - 0.03, YOU.z + 0.70, N + 0.15], [21.3, YOU.x - 0.02, YOU.z + 0.65, N - 0.35], [23.2, YOU.x + 0.02, YOU.z + 0.40, N - 0.25],
-  [25.0, YOU.x + 0.08, YOU.z + 0.10, N + 0.1], [V_TRAIN_STOP + 0.3, YOU.x + 0.20, YOU.z - 0.10, N - 0.1], [V_SIGNAL, YOU.x + 0.20, YOU.z - 0.10, N],
-  [V_SIGNAL + 0.5, YOU.x - 0.07, YOU.z + 0.90, N + 0.1], [31.6, YOU.x - 0.09, YOU.z + 1.00, N + 0.75], [32.8, YOU.x - 0.09, YOU.z + 1.00, N + 0.1],
-  [35.0, YOU.x - 0.05, YOU.z + 0.80, N - 0.05], [37.0, YOU.x - 0.19, YOU.z + 1.50, N + 0.05], [39.2, YOU.x - 0.24, YOU.z + 1.80, N - 0.1],
-  [T_TD + 0.2, YOU.x - 0.24, YOU.z + 1.80, N], [T_TD + 1.4, YOU.x - 0.28, YOU.z + 2.00, N - 0.9], [T_HIT, YOU.x - 0.39, YOU.z + 2.60, N - 1.3],
-  [T_HIT + 3, YOU.x - 0.39, YOU.z + 2.60, N - 1.3],
-];
-// poses: head [down, turn left], lean (forward), sink (crouch, m), armsOut, hands (your frame) R / L, elbow poles
-const REST_R = [-0.24, 0.84, 0.04], REST_L = [0.24, 0.84, 0.04];
+// ---- poses: hands R / L (your frame), elbow poles, head [down, left], lean, sink, twist (hips, chest), shrug, hunch, curl ----
 const P = {
-  walk: { head: [0.05, 0], lean: 0.04, sink: 0, R: REST_R, L: REST_L },
-  startle: { head: [-0.05, 0], lean: -0.06, sink: 0.04, R: [-0.42, 1.0, 0.2], L: [0.42, 1.0, 0.2] },
-  lookL: { head: [-0.05, 0.75], lean: 0, sink: 0.02, R: [-0.3, 0.92, 0.12], L: [0.3, 0.92, 0.1] },
-  lookR: { head: [-0.05, -0.75], lean: 0, sink: 0.02, R: [-0.3, 0.92, 0.1], L: [0.3, 0.92, 0.12] },
-  flinch: { head: [0.35, 0], lean: 0.18, sink: 0.12, R: [-0.08, 1.55, 0.2], L: [0.08, 1.55, 0.2] },
-  headHands: { head: [0.1, 0], lean: 0.02, sink: 0.03, R: [-0.13, 1.84, -0.02], L: [0.13, 1.84, -0.02] },
-  watch: { head: [-0.1, 0], lean: -0.03, sink: 0.0, R: [-0.26, 0.9, 0.12], L: [0.26, 0.9, 0.12] },
-  down: { head: [0.65, 0], lean: 0.14, sink: 0.08, R: [-0.24, 0.95, 0.18], L: [0.24, 0.95, 0.18] },
-  up: { head: [-0.55, 0], lean: -0.05, sink: 0, R: [-0.28, 0.95, 0.14], L: [0.2, 1.58, 0.22] },
-  shade: { head: [-0.45, 0], lean: -0.04, sink: 0, R: [-0.05, 1.68, 0.12], L: [0.28, 0.9, 0.12] },
-  armFace: { head: [0.25, -0.2], lean: 0.12, sink: 0.1, R: [0.05, 1.56, 0.24], L: [0.3, 1.0, 0.15] },
-  point: { head: [-0.35, 0], lean: 0.0, sink: 0, R: [-0.16, 1.62, 0.6], L: [0.26, 0.9, 0.08] },
-  spread: { head: [-0.3, 0], lean: -0.08, sink: 0.06, R: [-0.55, 1.15, 0.12], L: [0.55, 1.15, 0.12] },
-  brace: { head: [0.15, 0.2], lean: 0.1, sink: 0.18, R: [-0.12, 1.5, 0.26], L: [0.12, 1.5, 0.26] },
-  back: { head: [-0.1, -0.6], lean: -0.05, sink: 0.02, R: [-0.38, 1.0, 0.0], L: [0.36, 1.05, 0.1] },
+  walk: { R: [-0.27, 0.86, 0.02], L: [0.27, 0.86, 0.02] },
+  stand: { R: [-0.27, 0.85, 0.04], L: [0.27, 0.85, 0.04] },
+  startle: { R: [-0.36, 0.95, 0.12], L: [0.36, 0.95, 0.12], head: [-0.12, 0], lean: -0.04, shrug: 0.02, curl: 0.25 },
+  flinch: { R: [-0.1, 1.18, 0.24], L: [0.1, 1.18, 0.24], head: [0.35, 0], lean: 0.08, sink: 0.12, shrug: 0.06, hunch: 0.28, curl: 0.9, poleR: [-0.4, 0.8, -0.3], poleL: [0.4, 0.8, -0.3] },
+  armsWide: { R: [-0.74, 1.2, 0.14], L: [0.74, 1.2, 0.14], head: [-0.06, -0.12], lean: -0.03, curl: 0.15, poleR: [-0.8, 0.6, -0.5], poleL: [0.8, 0.6, -0.5] },
+  halfTurn: { R: [-0.25, 0.88, 0.1], L: [0.3, 0.9, -0.02], head: [0.05, 0.75], twist: 0.3, chest: 0.45 },
+  crouch: { R: [-0.04, 0.17, 0.52], L: [0.17, 0.58, 0.34], head: [0.4, 0.05], lean: 0.42, sink: 0.42, curl: 0.3, poleR: [-0.5, 0.7, 0.4], poleL: [0.6, 0.8, 0.2] },
+  // (you face ~50 degrees right of the jet: the arm points up the street at it, 40 degrees up, so it shows from behind)
+  point: { R: [-0.27, 0.86, 0.06], L: [0.5, 1.72, 0.26], head: [-0.16, 0.7], lean: -0.02, curl: 0.4, poleL: [0.9, 1.0, -0.5], chest: 0.12 },
+  jump: { R: [-0.6, 1.38, 0.08], L: [0.62, 1.42, 0.02], head: [-0.05, 0.45], lean: -0.06, curl: 0.2, poleR: [-0.8, 0.5, -0.4], poleL: [0.8, 0.5, -0.4] },
+  land: { R: [-0.35, 0.82, 0.12], L: [0.45, 0.95, 0.2], head: [0.05, 0.6], lean: 0.12, sink: 0.16, curl: 0.4 },
+  handsKnees: { R: [-0.16, 0.6, 0.3], L: [0.16, 0.6, 0.3], head: [0.15, 0], lean: 0.62, sink: 0.16, curl: 0.45, poleR: [-0.7, 1.1, -0.2], poleL: [0.7, 1.1, -0.2] },
+  backoff: { R: [-0.33, 1.12, 0.36], L: [0.46, 0.98, -0.05], head: [0.0, 0.0], lean: -0.08, curl: 0.2, poleR: [-0.5, 0.6, 0.0] },
+  lookBack: { R: [-0.24, 0.86, -0.04], L: [0.3, 0.87, 0.1], head: [0.0, -0.95], chest: -0.4, twist: -0.12 },
+  tense: { R: [-0.34, 0.9, 0.1], L: [0.34, 0.9, 0.1], head: [-0.08, 0], lean: 0.06, shrug: 0.035, curl: 1.0 },
+  brace: { R: [-0.42, 1.0, 0.26], L: [0.42, 1.0, 0.26], head: [-0.05, 0], lean: 0.14, sink: 0.14, curl: 0.6, poleR: [-0.8, 0.6, -0.1], poleL: [0.8, 0.6, -0.1] },
+  recoil: { R: [-0.3, 0.84, -0.2], L: [0.3, 0.84, -0.2], head: [-0.2, 0], lean: -0.12, curl: 0.3, poleR: [-0.6, 1.0, 0.3], poleL: [0.6, 1.0, 0.3] },
+  run: { R: [-0.24, 1.0, 0.1], L: [0.24, 1.0, 0.1], head: [-0.05, 0], lean: 0.16, curl: 0.9, poleR: [-0.4, 0.7, -0.6], poleL: [0.4, 0.7, -0.6] },
 };
-// [t, pose name] — each blends in over ~0.35 s (faster for a flinch)
+const DEF = { head: [0, 0], lean: 0, sink: 0, twist: 0, chest: 0, shrug: 0, hunch: 0, curl: 0.55, poleR: [-0.75, 0.9, -0.45], poleL: [0.75, 0.9, -0.45] };
+for (const k in P) P[k] = { ...DEF, ...P[k] };
+// [t, pose, blend s]: every reaction once (the flinch is the one fast move)
 const SEQ = [
-  [-9, 'walk'], [V_EVENT + 0.05, 'startle'], [1.2, 'lookL'], [2.0, 'lookR'], [2.6, 'watch'],
-  [V_TANKER + 0.08, 'flinch'], [3.9, 'lookR'], [5.4, 'watch'], [V_BUS + 0.05, 'flinch'], [6.9, 'headHands'],
-  [V_DOGS, 'lookR'], [9.9, 'down'], [11.3, 'watch'], [V_JET + 0.2, 'up'], [13.6, 'shade'], [V_TRAIN + 0.2, 'watch'],
-  [17.0, 'lookL'], [18.3, 'back'], [V_FIRE + 0.05, 'armFace'], [21.4, 'watch'], [23.0, 'headHands'], [25.4, 'lookR'],
-  [V_TRAIN_STOP, 'watch'], [V_SIGNAL + 0.05, 'flinch'], [30.6, 'back'], [32.4, 'up'], [33.8, 'point'], [35.6, 'spread'],
-  [37.6, 'up'], [39.4, 'shade'], [T_TD + 0.05, 'brace'], [42.2, 'back'], [43.6, 'brace'],
+  [-9, 'walk', 0.4], [V_EVENT + 0.12, 'startle', 0.45], [1.3, 'stand', 0.5],
+  [V_TANKER + 0.02, 'flinch', 0.13], [3.8, 'stand', 0.5],
+  [V_BUS + 0.1, 'armsWide', 0.42], [7.7, 'stand', 0.5],
+  [9.3, 'halfTurn', 0.5], [10.75, 'walk', 0.45],
+  [12.05, 'crouch', 0.5], [13.45, 'stand', 0.45], [13.8, 'point', 0.42], [15.55, 'stand', 0.35],
+  [15.85, 'jump', 0.18], [16.35, 'land', 0.25], [17.1, 'stand', 0.5],
+  [24.0, 'handsKnees', 0.5], [26.3, 'stand', 0.5],
+  [30.85, 'backoff', 0.35], [32.3, 'stand', 0.5],
+  [34.3, 'lookBack', 0.45], [35.8, 'stand', 0.45], [36.9, 'tense', 0.45], [38.9, 'brace', 0.45],
+  [T_TD + 0.05, 'recoil', 0.35], [43.45, 'run', 0.25],
 ];
-const FAST = new Set(['flinch', 'armFace', 'startle', 'brace']);
-
+// head turns on top of the pose: [t, down, left] (0.4 s blends)
+const HEAD = [
+  [-9, 0.05, 0], [0.7, -0.08, 0.5], [1.45, -0.05, -0.6], [2.2, 0, 0.15], [2.8, -0.04, 0],
+  [V_BUS - 0.2, -0.05, -0.2], [8.0, 0, 0.1], [8.7, 0.08, 0.15],
+  [V_JET - 0.3, -0.06, 0.05], [15.4, 0.1, -0.2], [17.0, 0.05, 0.35], [18.2, -0.05, 0],
+  [V_FIRE - 0.1, 0.05, 0.25], [21.0, 0.15, 0], [22.8, -0.05, -0.1], [27.0, -0.1, -0.3], [28.2, -0.05, 0],
+  [V_SIGNAL - 0.1, 0.12, 0.25], [30.4, 0.1, 0], [32.8, -0.05, 0.2], [33.6, -0.05, -0.1],
+  [37.5, -0.08, 0], [40.0, -0.1, 0.12], [41.0, -0.08, 0],
+];
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
-function pathAt(v) {
+const ease = (u) => { u = clamp(u); return 1 + 1.6 * (u - 1) ** 3 + 0.6 * (u - 1) ** 2; };     // (a little overshoot, then settles)
+function lerpPose(a, b, k, out) {
+  for (const key of ['lean', 'sink', 'twist', 'chest', 'shrug', 'hunch', 'curl']) out[key] = lerp(a[key], b[key], k);
+  out.head = [lerp(a.head[0], b.head[0], k), lerp(a.head[1], b.head[1], k)];
+  for (const key of ['R', 'L', 'poleR', 'poleL']) out[key] = a[key].map((x, j) => lerp(x, b[key][j], k));
+  return out;
+}
+// the pose at v: the last pose blended in from where the one before it was (cached), the hands on an arc
+const memo = new Map();
+function poseAt(v, depth = 0) {
   let i = 0;
-  while (i < PATH.length - 2 && v > PATH[i + 1][0]) i++;
-  const a = PATH[i], b = PATH[i + 1];
-  if (v <= a[0]) return { x: a[1], z: a[2], yaw: a[3] };
-  const lin = i === 0;                          // (the walk in the crowd: steady)
-  const k = lin ? clamp((v - a[0]) / (b[0] - a[0])) : smooth(a[0], b[0], v);
-  return { x: lerp(a[1], b[1], k), z: lerp(a[2], b[2], k), yaw: lerp(a[3], b[3], k) };
+  while (i < SEQ.length - 1 && v >= SEQ[i + 1][0]) i++;
+  const [t0, name, dur] = SEQ[i];
+  const cur = P[name];
+  if (i === 0 || depth > 40) return { ...cur, k: 1 };
+  let prev = memo.get(i);
+  if (!prev) { prev = poseAt(t0 - 1e-4, depth + 1); memo.set(i, prev); }
+  const u = clamp((v - t0) / dur), k = ease(u);
+  const out = lerpPose(prev, cur, k, {});
+  // the hands swing out on an arc between the two poses (outward and a little forward)
+  const b = Math.sin(Math.PI * clamp(u)) * (dur < 0.2 ? 0.03 : 0.08);
+  out.R[0] -= b; out.R[2] += b * 0.8; out.L[0] += b; out.L[2] += b * 0.8;
+  out.name = name; out.k = k;
+  return out;
 }
-// distance walked (for the feet), sampled once
-const DT = 1 / 60, T0 = -2, T1 = 48;
-const DIST = new Float32Array(Math.ceil((T1 - T0) / DT) + 2), SPD = new Float32Array(DIST.length);
-{
-  let d = 0, prev = pathAt(T0);
-  for (let k = 0; k < DIST.length; k++) {
-    const p = pathAt(T0 + k * DT);
-    // signed: forward along your facing is +
-    const dx = p.x - prev.x, dz = p.z - prev.z, f = dx * Math.sin(p.yaw) + dz * Math.cos(p.yaw);
-    const step = Math.hypot(dx, dz) * (f < -1e-6 ? -1 : 1) + Math.abs(p.yaw - prev.yaw) * 0.18;
-    d += step; DIST[k] = d; SPD[k] = Math.abs(step) / DT; prev = p;
-  }
-}
-const sampleF = (a, v) => { const f = clamp((v - T0) / DT, 0, a.length - 1.001), k = Math.floor(f), u = f - k; return a[k] * (1 - u) + a[k + 1] * u; };
-function poseAt(v) {
-  let cur = P.walk, prev = P.walk, t0 = -9, fast = false;
-  for (let i = 0; i < SEQ.length; i++) {
-    if (v >= SEQ[i][0]) { prev = i ? blendOut(i - 1, SEQ[i][0]) : P.walk; cur = P[SEQ[i][1]]; t0 = SEQ[i][0]; fast = FAST.has(SEQ[i][1]); }
-  }
-  const k = smooth(0, fast ? 0.16 : 0.38, v - t0);
-  return mix(prev, cur, k);
-}
-const cache = new Map();
-function blendOut(i, at) { const key = i; if (cache.has(key)) return cache.get(key); const r = poseAt(at - 1e-4); cache.set(key, r); return r; }
-function mix(a, b, k) {
-  const L = (x, y) => x + (y - x) * k;
-  return { head: [L(a.head[0], b.head[0]), L(a.head[1], b.head[1])], lean: L(a.lean, b.lean), sink: L(a.sink, b.sink),
-    R: a.R.map((x, j) => L(x, b.R[j])), L: a.L.map((x, j) => L(x, b.L[j])) };
+function headAt(v) {
+  let i = 0;
+  while (i < HEAD.length - 1 && v >= HEAD[i + 1][0]) i++;
+  const a = HEAD[Math.max(0, i - 1)], b = HEAD[i];
+  if (i === 0) return [b[1], b[2]];
+  const k = smooth(b[0], b[0] + 0.45, v);
+  // (blend from wherever the previous key had got to)
+  return [lerp(a[1], b[1], k), lerp(a[2], b[2], k)];
 }
 
-const tmp = new THREE.Vector3();
+const HIP_REACH = 0.818, HIP_Y = 0.91;
+const tmp = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
 export function poseYou(you, v) {
-  const pa = pathAt(v), po = poseAt(v);
-  const sp = sampleF(SPD, v), dist = sampleF(DIST, v);
-  // the gait: a stride of 1.35 m when walking (0.68 m steps), shorter when shuffling
-  const amp = clamp(sp / 1.1), S = 1.35 * (0.35 + 0.65 * amp);
-  const phase = dist / S;
-  const fz = [0, 0], lift = [0, 0];
-  for (const i of [0, 1]) {
-    const u = ((phase + 0.5 * i) % 1 + 1) % 1;
-    if (u < 0.5) fz[i] = S / 4 - (u / 0.5) * (S / 2);
-    else { const w = (u - 0.5) / 0.5; fz[i] = -S / 4 + w * (S / 2); lift[i] = 0.09 * Math.sin(w * Math.PI) * amp; }
-    fz[i] *= Math.min(1, amp * 2.5);
-  }
-  const swing = 0.35 * (fz[0] / Math.max(S / 4, 0.01)) * amp;
-  // breathing, a tremble when scared
-  const fear = smooth(V_EVENT, V_EVENT + 1, v);
-  const tr = 0.006 * fear * Math.sin(v * 23);
+  const pa = youPathAt(v), po = poseAt(v), hd = headAt(v);
+  const F = [footAt(0, v), footAt(1, v)];
   const yaw = pa.yaw;
-  you.root.position.set(pa.x, 0, pa.z);
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), lx = Math.cos(yaw), lz = -Math.sin(yaw);
+  // ankles in the world: the foot's spot, lifted, and rolled onto its ball (heel up) or its heel (toe up)
+  const feetW = F.map((f) => {
+    const sx = Math.sin(f.yaw), sz = Math.cos(f.yaw), p = f.pitch;
+    let df, du;
+    if (p >= 0) { df = 0.13 - 0.13 * Math.cos(p) + 0.075 * Math.sin(p); du = 0.13 * Math.sin(p) + 0.075 * Math.cos(p); }
+    else { const q = -p; df = -0.07 + 0.07 * Math.cos(q) - 0.075 * Math.sin(q); du = 0.07 * Math.sin(q) + 0.075 * Math.cos(q); }
+    return { ax: f.x + sx * df, ay: f.y + du, az: f.z + sz * df, yaw: f.yaw, pitch: p };
+  });
+  // the pelvis: between your path and the feet's midpoint; weight shifting from foot to foot while you stand
+  const still = 1 - clamp(pa.moving || 0);
+  const mx = (F[0].x + F[1].x) / 2, mz = (F[0].z + F[1].z) / 2;
+  let cx = lerp(pa.x, mx, 0.45), cz = lerp(pa.z, mz, 0.45);
+  const shift = 0.032 * Math.sin(v * 1.45 + 0.6) * still;
+  cx += lx * shift; cz += lz * shift;
+  // breathing (faster after you back off and the fire)
+  const breath = Math.sin(v * (v > 31 && v < 36 ? 5.2 : 2.3)) * (v > 31 && v < 36 ? 0.03 : 0.012);
+  // a shiver for a second after everyone goes
+  const shiv = (v > 1.15 && v < 2.4 ? 1 - smooth(1.6, 2.4, v) : 0) * smooth(1.15, 1.3, v);
+  const tr = 0.012 * shiv * Math.sin(v * 71) * Math.sin(v * 23 + 1);
+  // hip height: what the pose asks for, but never more than both legs can reach
+  let hipH = HIP_Y - po.sink + (pa.y || 0) - 0.006 * breath / 0.03;
+  for (let i = 0; i < 2; i++) {
+    const s = i === 0 ? -1 : 1;
+    const hx = cx + lx * 0.105 * s, hz = cz + lz * 0.105 * s;
+    const dh = Math.hypot(feetW[i].ax - hx, feetW[i].az - hz);
+    const reach = feetW[i].ay + Math.sqrt(Math.max(HIP_REACH * HIP_REACH - dh * dh, 0.01)) + 0.01;
+    hipH = Math.min(hipH, reach);
+  }
+  // place the figure: its pelvis (local x 0.105) over (cx, cz)
   you.root.rotation.set(0, yaw, 0);
+  // (the figure's +x is its left: local (0.105, 0, 0) is 0.105 to the left of the root)
+  you.root.position.set(cx - 0.105 * lx, 0, cz - 0.105 * lz);
   you.root.updateMatrixWorld(true);
-  const toW = (a, dz = 0) => tmp.set(a[0], a[1], a[2] + dz).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw).add(you.root.position).clone();
-  const sw = (a, s) => [a[0], a[1], a[2] + s];
+  // walking: the arms swing against the legs
+  const fwdOf = (f) => (f.x - cx) * fx + (f.z - cz) * fz;
+  const walking = po.name === 'walk' || po.name === 'stand' || po.name === 'run' ? 1 : 0.25;
+  const sw = clamp((fwdOf(F[1]) - fwdOf(F[0])) / 0.7, -1, 1) * walking * (po.name === 'run' ? 0.32 : 0.2) * (pa.moving ? 1 : 0.3);
+  const twist = po.twist + (pa.moving && pa.gait === 'walk' ? -0.12 * sw : 0);
+  const toW = (a, dz = 0, dy = 0) => {
+    tmp.set(a[0], a[1] + dy, a[2] + dz).applyAxisAngle(up, twist * 0.6 + po.chest * 0.6);
+    tmp.applyAxisAngle(up, yaw).add(new THREE.Vector3(cx, 0, cz));
+    return tmp.clone();
+  };
+  const fear = smooth(V_EVENT, V_EVENT + 1, v);
   const q = {
-    head: [po.head[0] + 0.03 * wobble(v * 0.8, 2), po.head[1] + 0.06 * wobble(v * 0.6, 5) * fear],
-    lean: po.lean + tr, sink: po.sink, fz, lift, curl: 0.5,
-    holdR: toW(sw(po.R, -swing * 0.25)), holdL: toW(sw(po.L, swing * 0.25)),
-    poleR: toW([-0.75, 0.9, -0.45]), poleL: toW([0.75, 0.9, -0.45]), curlR: 0.55, curlL: 0.55,
+    head: [po.head[0] + hd[0] + 0.02 * wobble(v * 0.8, 2), po.head[1] + hd[1] + 0.04 * wobble(v * 0.5, 5) * fear],
+    lean: po.lean + tr + 0.01 * breath, hipH, shiftX: 0, twist, chestTwist: po.chest + tr * 2, hunch: po.hunch, shrug: po.shrug + breath * 0.4,
+    curl: 0.5, feetW, kneeW: feetW.map((f, i) => new THREE.Vector3(f.ax + Math.sin(f.yaw) * 1.2 + lx * (i ? 0.15 : -0.15), 0.6, f.az + Math.cos(f.yaw) * 1.2 + lz * (i ? 0.15 : -0.15))),
+    holdR: toW(po.R, sw, po.name === 'run' ? 0.08 * Math.abs(sw) : 0), holdL: toW(po.L, -sw, po.name === 'run' ? 0.08 * Math.abs(sw) : 0),
+    poleR: toW(po.poleR), poleL: toW(po.poleL), curlR: po.curl, curlL: po.curl,
   };
   you.pose(q);
 }
-export { pathAt as youPathAt };
+export { youPathAt };

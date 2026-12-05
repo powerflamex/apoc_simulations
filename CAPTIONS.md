@@ -3867,58 +3867,67 @@ Cover: `week 10/disaster-ladder/out/disaster-ladder_v4_cover.png` (`node render.
 
 ## Next Short. What if everyone disappeared except you? — `week 10/everyone-vanishes/out/everyone-vanishes_v4_1080x1920_60fps_tiktok.mp4`
 
-45.4 s, loops (built Dec 3 from the owner's brief; beat list in `week 10/everyone-vanishes/BEATS.md`). One spot the whole video, real time:
-you (red hoodie) on the south crosswalk of a downtown crossing at evening rush hour, seen from behind your left shoulder, looking up the
-avenue: the intersection, a railway bridge 60 m ahead, the avenue's far end beyond it. Counter: PEOPLE ON EARTH, 8.3 billion -> 1 in the
-first 1.5 s. From 0:12 the one line under it: PLANE REACHES YOU IN 0:xx.
+45.4 s, loops (built Dec 3, reworked Dec 4 from the owner's notes; beat list in `week 10/everyone-vanishes/BEATS.md`). One spot the
+whole video, real time: you (red hoodie) on the south crosswalk of a downtown crossing at evening rush hour, seen from behind your left
+shoulder, looking up the street. North of the crossing it is a wide boulevard (the jet's wings fit), a railway bridge 125 m ahead.
+Counter: PEOPLE ON EARTH, 8.3 billion -> 1 as the last person beside you goes (~1.2 s); once the title has gone the big number is the
+countdown PLANE REACHES YOU IN 0:xx, with PEOPLE ON EARTH: 1 as a small line above it.
 In order:
-0:00 the crosswalk packed round you, people walking both ways, cross-street traffic moving; title (~5 s) and the counter racing down.
-0:00.5 everyone but you is gone at once: phones, bags and coffee drop where they were; the owner's gasp, then near silence (engines idling).
-0:03 a fuel tanker with nobody at the wheel rams the back of the queue ~45 m up the street; cars keep rolling past in front of you.
-0:06 a bus that was pulling in to its stop goes on up the kerb and into a shop front up the street on the left (glass, dust).
-0:07 a different picture from frame 0: nobody, wrecks steaming, you alone. Caption "Over a billion cars just lost their drivers."
-0:09 two dogs run past on your right trailing their leads; phones on the ground light up and buzz (alarms: nobody is left to call).
-Caption "900 million dogs, and nobody coming home."
-0:12 popup NO PILOTS; the landing lights of a jet coming in to land show at the end of the avenue (2.3 km). Caption "About 20,000 planes are
-in the air. Not one has a pilot."
-0:15 a train comes onto the bridge braking, sparks under it. 0:16-0:33 the pile-up of cars creeping on in Drive comes across the intersection
-at you (25 m, 15 m, then ~10 m); cross-street cars crash into it.
-0:19.6 the tanker's spilled fuel catches: flames and a black smoke column. Caption "9,000 gallons of fuel, burning 40 m from you."
-0:27 the train stops over the avenue, lit and empty. Caption "The driver let go, so the train braked itself: 350 m to stop."
-0:29.4 a wreck shoves the corner traffic signal over; it falls across the street. Caption "Nobody runs the power plants. Within hours, the
-lights start going out."
-0:31-0:41 the jet bigger every time you look (a plane shape by 0:31, gear down, crabbed into the wind). Caption "A 60-ton jet, coming in at
-160 mph. Nobody to stop it." (0:37)
-0:41.3 it touches down 230 m away and rolls at you; the gear folds, it drops onto one wing and slews round, sliding under the stopped train,
-through the burning tanker (fireball) and the pile-up (cars flung up and aside). 0:44.7 its nose fills the frame: white (~0.45 s), which clears
-onto frame 0.
+0:00 the crosswalk packed round you, you walking east in the crowd, cross-street traffic moving; title (~5 s) and the counter racing down.
+0:00.3-1.2 people vanish in a wave from the far end toward you, the ones beside you last; each one's phone, bag and coffee drop as they go.
+You slow to a stop and shiver; the owner's gasp, then near silence (engines idling).
+0:03 a fuel tanker with nobody at the wheel rams the back of the queue 40 m up the street (your one fast flinch).
+0:03-0:06 the camera moves in behind your left shoulder and the lens tightens 2.5x: you big in the lower right, the crossing in the middle,
+the bridge at the top, the jet's landing lights already in the gap under it.
+0:05.3 the countdown appears: PLANE REACHES YOU IN 0:40. Caption "A car left in Drive rolls on by itself, at about 4 mph."
+0:06.3 a bus that was turning in to its stop keeps the wheel over, crosses the plaza and goes through a cafe's glass front under the bridge
+(you: arms wide).
+0:08-0:10 two dogs bolt out of the crossing straight at the camera, one 1 m past your left side (you half-turn to watch them go); phones on
+the road buzz and light up. Caption "900 million dogs, and nobody coming home."
+0:10 the jam (20 m away) starts moving at you: the tanker, still in Drive, pushes it at walking pace. You walk to a buzzing phone and crouch.
+0:12 popup NO PILOTS; the jet is a plane shape in the gap (~10% of the width). Caption "About 20,000 planes are in the air. Not one has a pilot."
+0:12-0:16 an empty car squeezed out of the jam rolls straight at you; you stand and point at the jet; at 0:16 you jump aside and the car
+rolls through where you stood, right at the camera.
+0:15 a train comes onto the bridge braking, sparks under it.
+0:19.6 the tanker's fuel catches; the burning fuel runs down the road at you. Caption "9,000 gallons of burning fuel, running downhill at you."
+0:20 the jam 10 m away; you back away; hands on your knees.
+0:27 the train stops over the street. Caption "The driver let go, so the train braked itself: 350 m to stop."
+0:29.4 a wreck knocks the corner signal: its arm snaps off and slams onto the road 2 m in front of you.
+0:30 the jam 5 m away. Caption "Nobody runs the power plants. Within hours, the lights start going out." 0:31 the fire reaches 3 m from you:
+you back off fast.
+0:31-0:41 the jet bigger every time (23% of the width at 0:30, ~45% at 0:38). Caption "A 200-ton jet, coming in at 160 mph. Nobody to
+stop it." (0:37)
+0:41.3 it touches down 230 m away and rolls at you, wings over the plaza, under the stopped train; you turn and run; it ploughs through the
+jam (cars thrown aside), the gear folds; 0:44.7 its nose fills the frame: white (~0.45 s), which clears onto frame 0.
 
-Facts (checked Dec 3, 2026): 8.3 billion people (UN World Population Prospects 2024, end of 2026); over a billion vehicles in use (OICA
-counted 1.28 billion in 2015); ~900 million dogs (an estimate, 700 million to 1 billion); ~20,000 aircraft in the air at a busy moment
-(Flightradar24 sees 16,000+ on summer afternoons, records 22,000-24,000); a gasoline tanker carries ~9,000 US gallons; a train's dead-man's
-handle applies the emergency brake when let go, ~1 m/s² (the train here: 60 mph -> 0 in 26.5 s, 350 m); a car in Drive with no foot on the
-pedals creeps at walking pace; roads slope ~2% to the gutter, so coasting cars drift to the kerb; the power grid: the sources only agree
-that lights start failing within hours (most dark within a day or two); an A320-size jet landing weighs ~60 t and comes in at ~140 kt
-(160 mph) on a 3° path. Vetoed from the brief: a jet that has just taken off keeps climbing for a minute or more with nobody at the
-controls, so this one is coming in to land (nobody to level it off or flare); phones don't ring (nobody to call). Made up: the city, and
-that the approach runs straight down the avenue; the pile-up's advance is timed to land its distances on the beats.
+Facts (checked Dec 3-4, 2026): 8.3 billion people (UN World Population Prospects 2024, end of 2026); ~900 million dogs (an estimate, 700
+million to 1 billion); ~20,000 aircraft in the air at a busy moment (Flightradar24 sees 16,000+ on summer afternoons, records 22,000-24,000);
+a gasoline tanker carries ~9,000 US gallons (34 m3: enough to cover ~3,400 m2 of road 1 cm deep, so it spreads across the lanes); a car with
+an automatic gearbox left in Drive creeps at walking pace (~2-6 mph); a train's dead-man's handle applies the emergency brake when let go,
+~1 m/s² (here: 60 mph -> 0 in 26.5 s, 350 m); the power grid: lights start failing within hours (most dark within a day or two); a wide-body
+twin (A350-900 size: 64.75 m span, ~200 t on landing) comes in at ~140 kt (160 mph) on a 3° path. True scale with the 2.5x lens: its wings
+are 12% of the width at 0:20, 21% at 0:30, ~45% at 0:38, wider than the frame from ~0:42. Vetoed or changed: a jet that has just taken off
+keeps climbing, so it is coming in to land; phones don't ring (nobody to call); a 65 m wingspan does not fit a 36 m street, so north of the
+crossing the street is a boulevard with building fronts 80 m apart, and the railway is raised to 18.5 m (the fin is ~17 m); the cars at the
+red creep forward as soon as their drivers go, so the jam starts 20 m away, not 25; the fuel runs down the lanes rather than the gutter (the
+gutter is outside the tight frame). The jet's paint skips most of the evening haze so it reads at 2 km (its size is true). Made up: the city,
+and that the approach runs straight down the boulevard.
 
 **YouTube title (52 chars, emoji counted as 2)**
 What if everyone disappeared except you? 😳 #whatif
 
 **YouTube description**
 8.3 billion people, gone in one second. Only you are left.
-Over a billion cars lose their drivers. The ones in Drive creep on, the moving ones crash.
-A fuel tanker hits the line of cars: 9,000 gallons of fuel catch fire.
+Every car left in Drive rolls on by itself. A fuel tanker rams the jam, and its 9,000 gallons of fuel catch fire.
 A train's dead-man's handle brakes it by itself: 350 m to stop.
-About 20,000 planes are in the air. Not one has a pilot, and one was coming in to land.
+About 20,000 planes are in the air. Not one has a pilot, and a 200-ton jet was coming in to land.
 Nobody runs the power plants: within hours, the lights start going out.
 
 What would you do first? 👇
 
 #whatif #science #simulation #apocalypse
 
-Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node render.mjs --cover 44.1`: the jet sliding at you on its belly under the stopped train, a car flung up in the fireball, you in the lower right; "WHAT IF EVERYONE / disappeared / except you?").
+Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node render.mjs --cover 43.0`, remade Dec 4: the jet head-on on the street under the bridge, landing lights blazing, engines and wings spread, the jam and the burning fuel in front, you in the lower right; "WHAT IF EVERYONE / disappeared / except you?").
 
 ## Next Short. What if Mars crashed into Earth? — `week 10/mars-hits/out/mars-hits_v4_1080x1920_60fps_tiktok.mp4`
 

@@ -4,7 +4,7 @@
 // crowd planner keeps people clear of.)
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { AWNINGS, SIGNALS, CZ } from './layout.js';
+import { AWNINGS, SIGNALS, CZ, SIG_FALL } from './layout.js';
 const PROPS = [], ROOFTOP = [];
 
 export function makeProps(scene, ctx) {
@@ -69,7 +69,7 @@ export function makeProps(scene, ctx) {
     const blade = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.36, 0.03), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }), SIGNALS.length);
     const walk = new THREE.InstancedMesh(new THREE.BoxGeometry(0.34, 0.34, 0.24), ctx.plainMat(0x1d1f14, 0.6), SIGNALS.length);
     SIGNALS.forEach((sg, i) => {
-      if (i === 1) { blade.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); walk.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); return; }   // (the one that falls)
+      if (i === SIG_FALL) { blade.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); walk.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0)); return; }   // (the one that falls)
       blade.setMatrixAt(i, m4.makeRotationY(sg.z > CZ ? 0 : Math.PI).setPosition(sg.x, 7.0, sg.z));
       walk.setMatrixAt(i, m4.makeTranslation(sg.x + (sg.x > 0 ? -0.25 : 0.25), 2.7, sg.z));
     });

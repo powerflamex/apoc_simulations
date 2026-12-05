@@ -3,14 +3,17 @@
 // Population Prospects 2024, end of 2026). Everything with nobody at the controls carries on: the cars in Drive creep on at
 // walking pace, the ones that were moving coast and crash, a fuel tanker rams the queue, a bus pulling in to its stop goes on
 // up the kerb, a train's dead-man's handle brakes it to a stop, and a jet on its way in to land comes down on the avenue.
-// The counter: PEOPLE ON EARTH (8.3 billion -> 1 by 1.5 s). From V_JET the line under it counts down to the jet.
+// The counter: PEOPLE ON EARTH (8.3 billion -> 1 as the last one near you goes, ~1.2 s). Once the title has gone (~5 s) the big
+// number is the countdown to the jet, with PEOPLE ON EARTH: 1 as a small line above it.
 import { smooth, clamp, lerp } from './util.js';
 
 export const STORY_START = 0;
 export const V_EVENT = 0.5;              // everyone but you is gone
 export const V_TANKER = 3.0;             // the tanker rams the back of the queue (~52 m from you)
 export const V_BUS = 6.3;                // the bus goes into the shop front
-export const V_DOGS = 8.6;               // two dogs run past
+export const V_DOGS = 7.6;               // two dogs bolt out of the crossing, straight at you and past
+export const V_WAVE0 = 0.3, V_WAVE1 = 1.2;   // people vanish in a wave from the far end toward you (the ones beside you last)
+export const V_CAR = 16.05;              // the empty car that rolled out of the jam reaches you (you jump aside)
 export const V_JET = 12.0;               // NO PILOTS: the jet's landing lights at the end of the avenue
 export const V_TRAIN = 15.0;             // the train comes onto the bridge, braking
 export const V_FIRE = 19.6;              // the tanker's spilled fuel catches
@@ -24,23 +27,21 @@ export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
 export const PEOPLE = 8.3e9;
 export const HITS = [V_EVENT, V_TANKER, V_BUS, V_JET, V_FIRE, V_SIGNAL, T_TD];
 
-// the pile-up's front: how far it is from you (m), a step nearer every few seconds from 0:15 (25 m, 15 m, 8 m)
-export const pileD = (v) => (v < 15 ? 24.5 : v < 24 ? lerp(24.5, 15, smooth(15, 24, v)) : lerp(15, 6.5, smooth(24.5, 33, v)));
 
-// ---- the counter: people on Earth, racing down from 8.3 billion to 1 ----
+// ---- the counter: people on Earth, racing down from 8.3 billion to 1 as the last person near you goes (V_WAVE1) ----
 export function peopleAt(v) {
   if (v <= 0.02) return PEOPLE;
-  const k = smooth(0.02, 1.5, v);
+  const k = smooth(0.02, V_WAVE1, v);
   // through the decades: log-linear from 8.3e9 to 1
   return Math.max(1, Math.round(Math.exp(Math.log(PEOPLE) * (1 - k))));
 }
 export function fmtPeople(n) { return n.toLocaleString('en-US'); }
 
-// ---- the line under the counter (from V_JET): the countdown to the jet ----
-export function lineAt(v) {
-  if (v < V_JET + 0.3) return '';
+// ---- after the title: the big number is the countdown to the jet ----
+export const T_COUNT = 5.3;
+export function countdownAt(v) {
   const s = Math.max(0, Math.ceil(T_HIT - v - 0.05));
-  return `PLANE REACHES YOU IN 0:${String(s).padStart(2, '0')}`;
+  return `0:${String(s).padStart(2, '0')}`;
 }
 
 // ---- popups (gold, a phrase, no number) and captions (one per beat, never together; within ~1 s after a popup) ----
@@ -56,13 +57,13 @@ export function popupAt(v) {
   return null;
 }
 export const CAPTIONS = [
-  [5.6, 8.4, 'Over a billion cars just lost their drivers.'],
+  [5.7, 8.5, 'A car left in Drive rolls on by itself, at about 4 mph.'],
   [9.0, 11.7, '900 million dogs, and nobody coming home.'],
-  [V_JET + POP + 0.15, V_JET + POP + 3.6, 'About 20,000 planes are in the air. Not one has a pilot.'],
-  [V_FIRE + 1.0, V_FIRE + 4.0, '9,000 gallons of fuel, burning 40 m from you.'],
+  [V_JET + POP + 0.15, V_JET + POP + 3.4, 'About 20,000 planes are in the air. Not one has a pilot.'],
+  [V_FIRE + 1.0, V_FIRE + 4.0, '9,000 gallons of burning fuel, running downhill at you.'],
   [V_TRAIN_STOP - 0.6, V_TRAIN_STOP + 2.3, 'The driver let go, so the train braked itself: 350 m to stop.'],
   [30.8, 33.6, 'Nobody runs the power plants. Within hours, the lights start going out.'],
-  [37.0, 40.3, 'A 60-ton jet, coming in at 160 mph. Nobody to stop it.'],
+  [37.0, 40.3, 'A 200-ton jet, coming in at 160 mph. Nobody to stop it.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
@@ -83,7 +84,7 @@ export function state(v) {
   s.white = whiteAt(v);
   s.title = 1 - smooth(4.9, 5.3, v);
   s.people = peopleAt(v);
-  s.stackUp = smooth(5.0, 5.6, v);       // the counter slides up once the title has gone
+  s.stackUp = smooth(5.0, 5.6, v);       // once the title has gone: the countdown in, the people count shrinks to a line above it
   return s;
 }
 export { lerp, smooth, clamp };

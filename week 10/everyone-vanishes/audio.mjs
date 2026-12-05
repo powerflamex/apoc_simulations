@@ -12,8 +12,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_TRAIN, V_FIRE, V_TRAIN_STOP, V_SIGNAL, T_TD, T_HIT } from './src/timeline.js';
-import { CRASHES, planeAt, trainAt } from './src/sim.js';
+import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_TRAIN, V_FIRE, V_TRAIN_STOP, V_SIGNAL, V_CAR, V_WAVE0, V_WAVE1, T_COUNT, T_TD, T_HIT } from './src/timeline.js';
+import { CRASHES, planeAt, trainAt, bodyAt, ROLLER } from './src/sim.js';
+import { camAt } from './src/campath.js';
+import { fuelFrontAt } from './src/burn.js';
 import { CAM0 } from './src/layout.js';
 import { rng, smooth, clamp } from './src/util.js';
 
@@ -54,17 +56,21 @@ export function makeSoundtrack(outFile) {
   const CR = [];
   for (const c of CRASHES) {
     if (c.jet || c.rel < 2.6 || c.t > T_TD + 0.5) continue;           // (once the jet is down its roar covers everything)
-    const d = Math.hypot(c.x - CAM0.x, c.z - CAM0.z);
+    const cp = camAt(c.t), d = Math.hypot(c.x - cp.x, c.z - cp.z);
     if (d > 90) continue;
     if (CR.some((o) => Math.abs(o.t - c.t) < 0.35 && Math.hypot(o.x - c.x, o.z - c.z) < 12)) continue;
-    CR.push({ t: c.t, x: c.x, z: c.z, g: Math.min(1, 16 / d) * clamp(c.rel / 9, 0.3, 1.2), pan: clamp((c.x - CAM0.x) / 22, -0.8, 0.8), f: new SVF(), f2: new SVF(), lp: new OnePole(500) });
+    CR.push({ t: c.t, x: c.x, z: c.z, g: Math.min(1, 16 / d) * clamp(c.rel / 9, 0.3, 1.2), pan: clamp((c.x - cp.x) / 22, -0.8, 0.8), f: new SVF(), f2: new SVF(), lp: new OnePole(500) });
   }
   // the big ones by hand
-  CR.push({ t: V_BUS - 0.05, g: 1.1, pan: -0.5, f: new SVF(), f2: new SVF(), lp: new OnePole(500), glass: true });
+  CR.push({ t: V_BUS - 0.05, g: 0.75, pan: 0.45, f: new SVF(), f2: new SVF(), lp: new OnePole(500), glass: true });
+  // the wreck knocking the signal's pole, the arm's bracket snapping, the arm slamming down in front of you, then dropping flat
+  CR.push({ t: V_SIGNAL, g: 0.45, pan: -0.6, f: new SVF(), f2: new SVF(), lp: new OnePole(500) });
+  const METAL = [{ t: V_SIGNAL + 0.3, g: 0.35, f: 1300 }, { t: V_SIGNAL + 1.05, g: 1.0, f: 700 }, { t: V_SIGNAL + 1.27, g: 0.55, f: 520 }].map((m) => ({ ...m, pan: -0.25, f1: new SVF(), ph: 0 }));
   const ALARMS = CR.filter((c) => c.g > 0.35).slice(0, 4).map((c, i) => ({ t: c.t + 0.7 + i * 0.5, f0: 620 + 190 * i, rate: 1.4 + 0.45 * i, pan: c.pan, g: 0.011, ph: 0, lp: new OnePole(1800) }));
-  const FEET = Array.from({ length: 260 }, () => ({ t: T0 + R0() * (V_EVENT - T0), f: 110 + R0() * 70, g: 0.012 + 0.014 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
-  const THUMPS = Array.from({ length: 34 }, () => ({ t: V_EVENT + 0.32 + R0() * 0.3, f: 90 + R0() * 90, g: 0.025 + 0.03 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
-  const PAWS = Array.from({ length: 40 }, (_, i) => ({ t: V_DOGS + 2.6 + i * 0.075 + R0() * 0.02, f: 140 + R0() * 60, g: 0.01 * Math.exp(-Math.pow((i - 20) / 10, 2)), pan: -0.1 + 0.4 * (i / 40), ph: 0 }));
+  const FEET = Array.from({ length: 260 }, () => ({ t: T0 + R0() * (V_WAVE1 - T0) * (1 - 0.0 * R0()), f: 110 + R0() * 70, g: 0.012 + 0.014 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
+  for (const f of FEET) { f.foot = true; f.gone = V_WAVE0 + (V_WAVE1 - V_WAVE0) * ((f.pan + 0.8) / 1.6); }
+  const THUMPS = Array.from({ length: 34 }, () => ({ t: V_WAVE0 + 0.3 + R0() * (V_WAVE1 - V_WAVE0), f: 90 + R0() * 90, g: 0.025 + 0.03 * R0(), pan: R0() * 1.6 - 0.8, ph: 0 }));
+  const PAWS = Array.from({ length: 40 }, (_, i) => ({ t: V_DOGS + 1.6 + i * 0.05 + R0() * 0.02, f: 140 + R0() * 60, g: 0.01 * Math.exp(-Math.pow((i - 20) / 10, 2)), pan: -0.1 + 0.4 * (i / 40), ph: 0 }));
   const HORNS = [{ t: -0.9, f: 420, d: 0.3 }, { t: 0.15, f: 380, d: 0.22 }].map((h) => ({ ...h, ph: 0, lp: new OnePole(1600) }));
   // phones: alarm chimes (a soft marimba figure) from a few of them, and buzzing
   const CHIMES = [];
@@ -78,6 +84,7 @@ export function makeSoundtrack(outFile) {
   const cityLP = new OnePole(220), cityLP2 = new OnePole(260), idleLP = new OnePole(70);
   const talkF = Array.from({ length: 8 }, () => new SVF()), talkE = Array.from({ length: 8 }, () => new OnePole(3));
   const windF = [new SVF(), new SVF()], jetF = [new SVF(), new SVF()], jetLP = [new OnePole(140), new OnePole(160)], whineF = new SVF(), grindF = [new SVF(), new SVF()];
+  const rollLP = new OnePole(90), rollF = new SVF(), whooshF = new SVF(), landF = new SVF(), flameF = new SVF();
   const squealF = new SVF(), hissF = new SVF(), fireF = [new SVF(), new SVF()], fireLP = new OnePole(60), creakF = new SVF(), sigF = new SVF();
   const gaspDuck = { v: 0 };
   const droneLP = [new OnePole(300), new OnePole(300)], subLP = new OnePole(70), beatLP = new OnePole(120), riserF = new SVF();
@@ -101,7 +108,7 @@ export function makeSoundtrack(outFile) {
         const amp = talkE[q].run(Math.max(0, Math.sin(v * (2.3 + q * 0.7) + q * 1.3) + white() * 0.2));
         cv += talkF[q].run(white(), (q < 4 ? 180 + q * 90 : 360 + q * 160) + 70 * Math.sin(v * (1.1 + q * 0.3)), 0.25).bp * amp;
       }
-      const talk = live * (v > V_EVENT - 0.02 ? 1 - smooth(V_EVENT - 0.02, V_EVENT, v) : 1);
+      const talk = 1 - smooth(V_WAVE0 - 0.05, V_WAVE1, v);              // (the voices go with the wave: far ones first)
       l += cv * 0.055 * talk; r += cv * 0.05 * talk;
       // after: the engines left idling all round (a low purr), a little wind between the buildings
       const after = smooth(V_EVENT, V_EVENT + 1.5, v);
@@ -112,6 +119,7 @@ export function makeSoundtrack(outFile) {
     }
     for (const f of [...FEET, ...THUMPS, ...PAWS]) {
       const dt = v - f.t;
+      if (f.foot && f.t > f.gone) continue;
       if (dt < 0 || dt > 0.12) continue;
       f.ph += f.f / SR;
       const fv = Math.sin(TAU * f.ph) * env(dt, 0.008, 0.028) * f.g;
@@ -157,9 +165,9 @@ export function makeSoundtrack(outFile) {
       l += bv; r += bv * 0.8;
     }
     // --- the jet: a far rumble that grows as 1/distance, the engines' whine over it ---
-    if (v > V_JET - 1 && v < T_HIT + 0.2) {
+    if (v > T_COUNT - 1 && v < T_HIT + 0.2) {
       const pa = planeAt(v), d = Math.max(pa.d, 18);
-      const g = Math.min(1.0, 90 / d) * smooth(V_JET - 1, V_JET + 0.8, v);
+      const g = Math.min(1.0, 110 / d) * smooth(T_COUNT - 1, T_COUNT + 1.5, v);
       const rum = jetLP[0].run(brownL) * 1.4 + jetF[0].run(white(), 260 + 900 * Math.min(1, 60 / d), 0.5).bp * 0.35;
       const rum2 = jetLP[1].run(brownR) * 1.4 + jetF[1].run(white(), 280 + 900 * Math.min(1, 60 / d), 0.5).bp * 0.35;
       ph[1] += (2400 + 60 * Math.sin(v * 0.7)) / SR;
@@ -175,6 +183,34 @@ export function makeSoundtrack(outFile) {
         const gr = (grindF[0].run(white(), 900 + 300 * Math.sin(v * 9), 0.4).bp * 0.4 + grindF[1].run(white(), 160, 0.6).bp * 0.6) * 0.6 * gk;
         l += thump + gr; r += thump + gr * 0.95; wet += gr * 0.3;
       }
+    }
+    // --- the empty car rolling at you: tyres on the road and its idling engine, louder as it comes, a rush as it passes ---
+    if (v > 9.4 && v < V_CAR + 3.5) {
+      const rb = bodyAt(ROLLER, v, {}), cp = camAt(v), d = Math.max(1.2, Math.hypot(rb.x - cp.x, rb.z - cp.z));
+      const g = Math.min(1, 3.5 / d) * smooth(9.4, 11, v) * clamp(rb.sp / 2);
+      const rv = (rollLP.run(brownL) * 1.6 + rollF.run(white(), 240 + 40 * Math.sin(v * 8), 0.5).bp * 0.12) * g * 0.5;
+      const pan = clamp((rb.x - cp.x) / 4, -0.9, 0.9);
+      dl += rv * (1 - pan); dr += rv * (1 + pan);
+      const wt = v - (V_CAR + 0.55);
+      if (wt > -0.4 && wt < 0.8) { const wv = whooshF.run(white(), 900 + 600 * Math.exp(-Math.abs(wt) * 4), 0.6).bp * Math.exp(-wt * wt * 10) * 0.18; dl += wv * 1.3; dr += wv * 0.6; }
+    }
+    // you land from the jump: two quick scuffs
+    { const lt = v - 16.36; if (lt > 0 && lt < 0.3) { const lv = landF.run(white(), 380, 0.7).bp * (env(lt, 0.004, 0.05) + env(lt - 0.05, 0.004, 0.04)) * 0.35; l += lv; r += lv; } }
+    // the signal's arm: metal on metal, then on the road
+    for (const m of METAL) {
+      const dt = v - m.t;
+      if (dt < 0 || dt > 1.2) continue;
+      m.ph += (m.f * (1 + 0.3 * Math.exp(-dt * 20))) / SR;
+      const mv = (Math.sin(TAU * m.ph) * 0.35 + Math.sin(TAU * m.ph * 2.76) * 0.25 + m.f1.run(white(), m.f * 1.8, 0.4).bp * 0.5) * env(dt, 0.003, 0.22) * m.g * 0.6
+        + Math.sin(TAU * (60 + 30 * Math.exp(-dt * 12)) * dt) * env(dt, 0.005, 0.15) * m.g * 0.5;
+      dl += mv * (1 - m.pan) * 0.6; dr += mv * (1 + m.pan) * 0.6; wet += mv * 0.35;
+    }
+    // the burning fuel running at you: a crackling hiss that grows as its front nears
+    if (v > V_FIRE + 0.5 && v < T_HIT + 0.2) {
+      const ff = fuelFrontAt(v), cp = camAt(v), d = Math.max(3, Math.hypot(ff.x - cp.x, ff.z - cp.z));
+      const crk = (R0() < 0.0009 ? 1 : 0) * (0.5 + R0());
+      const fv = (flameF.run(white(), 1800 + 600 * Math.sin(v * 3), 0.5).bp * 0.08 + crk * 0.5) * Math.min(1, 9 / d) * smooth(V_FIRE + 0.5, V_FIRE + 3, v);
+      dl += fv * 1.1; dr += fv * 0.8;
     }
     // --- the train: brakes from V_EVENT (far off at first), an air hiss as it stops ---
     {
@@ -200,8 +236,7 @@ export function makeSoundtrack(outFile) {
     {
       const dt = v - V_SIGNAL;
       if (dt > 0 && dt < 0.9) { const cr = creakF.run(white(), 380 + 140 * dt, 0.08).bp * env(dt, 0.08, 0.4) * 0.05; dl += cr; dr += cr * 0.7; }
-      const lt = v - (V_SIGNAL + 1.15);
-      if (lt > 0 && lt < 1.2) { const th = (Math.sin(TAU * (70 + 40 * Math.exp(-lt * 12)) * lt) * 0.6 + sigF.run(white(), 900, 0.7).bp * 0.4) * env(lt, 0.008, 0.2) * 0.8; dl += th * 0.8; dr += th * 0.6; wet += th * 0.5; }
+
     }
     // --- a low drone, rising toward the end; a deep hit on every beat; a riser into the white ---
     {

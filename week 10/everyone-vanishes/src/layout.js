@@ -6,6 +6,10 @@
 import { rng } from './util.js';
 
 export const AV = 10, WALK = 8, FX = AV + WALK;             // avenue road half-width, sidewalk width, building fronts (36 m apart)
+// north of the crossing the avenue is a boulevard: the same road with wide plazas, the building fronts 80 m apart (the jet's
+// ~65 m wings fit between them)
+export const FXN = 40;
+export const frontX = (z) => (z < -36 ? FXN : FX);
 export const CZ = -22, CR = 8, FZ = CR + 6;                 // the cross street's centre line, road half-width, its building fronts
 export const YOU = { x: -0.6, z: -11.0 };                   // you, on the south crosswalk, in the middle of the avenue
 export const CAM0 = { x: -1.55, z: -5.9 };                  // behind your left shoulder
@@ -16,10 +20,9 @@ export const XWALK_S = [CZ + CR + 1.0, CZ + CR + 5.0];      // [-13, -9]
 export const XWALK_N = [CZ - CR - 5.0, CZ - CR - 1.0];      // [-35, -31]
 export const STOP_NB = XWALK_S[1] + 1.2, STOP_SB = XWALK_N[0] - 1.2;
 // the elevated railway: a steel deck on piers, crossing the avenue (along x) at VZ; the underside 12.5 m up
-export const RAIL = { z: -72, y: 13.0, t: 1.7, w: 9.0, tracks: [-2.1, 2.1] };
-// the bus stop on the west kerb, and the shop the bus goes into
-export const BUS_STOP = { x: -AV - 0.6, z: -68 };
-export const BUS_SHOP = { x: -FX, z: -62 };
+export const RAIL = { z: -136, y: 18.5, t: 2.0, w: 9.0, tracks: [-2.1, 2.1] };
+// the cafe in the east plaza just past the bridge (the bridge is 125 m from you): a one-storey glass pavilion, its front facing you (the bus goes into it)
+export const CAFE = { x0: 19.5, x1: 28.5, z0: -159, z1: -150, h: 4.2 };
 
 // ---- buildings: { x, y, z, w (along x), d (along z), h, kind, col } ----
 // kind 0: stone/concrete offices, 1: glass tower, 2: older brick block (cornices), 3: far city, 4: tall glass towers
@@ -43,13 +46,13 @@ export const BLD = [];
         let h = 24 + R() * 30;
         if (Math.abs(zc - CZ) < 70) h = 30 + R() * 36;
         if (zc < -400) h = 18 + R() * 26;          // (lower toward the river, so the far end of the avenue stays open sky)
-        add(side * (FX + w / 2), zc, w, d - 0.6, h, kindOf());
+        add(side * (frontX(zc) + w / 2), zc, w, d - 0.6, h, kindOf());
         z -= d;
       }
     }
     // along the cross street, east and west of the avenue
     for (const zs of [-1, 1]) {
-      let x = FX + 40;
+      let x = (zs < 0 ? FXN : FX) + 40;
       while (x < 520) {
         const w = 14 + R() * 20, d = 26 + R() * 14;
         add(side * (x + w / 2), CZ + zs * (FZ + d / 2), w - 0.6, d, 26 + R() * 40 + (R() < 0.15 ? 40 + R() * 60 : 0), kindOf());
@@ -63,7 +66,9 @@ export const BLD = [];
     if (Math.abs(z - CZ) < FZ + 40) continue;
     if (Math.abs(z - RAIL.z) < 12) continue;
     const far = Math.abs(x) > 180 || z < -300;
-    add(x, z, 24 + R() * 30, 24 + R() * 30, (far ? 36 : 30) + R() * (far ? 80 : 50) + (R() < 0.15 ? 60 + R() * 110 : 0), R() < 0.35 ? 4 : 3);
+    const bw = 24 + R() * 30;
+    if (z < -36 && Math.abs(x) - bw / 2 < FXN + 30) continue;
+    add(x, z, bw, 24 + R() * 30, (far ? 36 : 30) + R() * (far ? 80 : 50) + (R() < 0.15 ? 60 + R() * 110 : 0), R() < 0.35 ? 4 : 3);
   }
 }
 
@@ -74,47 +79,52 @@ export const SIGNS = [];
   for (const side of [-1, 1]) for (let z = 120; z > -260; z -= 7 + R() * 7) {
     if (Math.abs(z - CZ) < FZ + 2 || Math.abs(z - RAIL.z) < 9) continue;
     if (R() < 0.2) continue;
-    SIGNS.push({ x: side * (FX - 0.06), y: 4.3, z, w: 4.5 + R() * 3, h: 1.1, yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2, cell: Math.floor(R() * 8) });
+    SIGNS.push({ x: side * (frontX(z) - 0.06), y: 4.3, z, w: 4.5 + R() * 3, h: 1.1, yaw: side < 0 ? Math.PI / 2 : -Math.PI / 2, cell: Math.floor(R() * 8) });
   }
-  for (const side of [-1, 1]) for (const zs of [-1, 1]) for (let x = FX + 3; x < 140; x += 7 + R() * 7) {
+  for (const side of [-1, 1]) for (const zs of [-1, 1]) for (let x = (zs < 0 ? FXN : FX) + 3; x < 140; x += 7 + R() * 7) {
     if (R() < 0.25) continue;
     SIGNS.push({ x: side * x, y: 4.3, z: CZ + zs * (FZ - 0.06), w: 4.5 + R() * 3, h: 1.1, yaw: zs > 0 ? Math.PI : 0, cell: Math.floor(R() * 8) });
   }
 }
 // ---- big lit screens on the corner buildings facing the avenue ----
 export const SCREENS = [
-  { x: -FX + 0.25, y: 13, z: -44, w: 11, h: 7, yaw: Math.PI / 2, seed: 2 },
-  { x: FX - 0.25, y: 15, z: -48, w: 13, h: 8, yaw: -Math.PI / 2, seed: 5 },
-  { x: -FX + 0.25, y: 20, z: -95, w: 10, h: 14, yaw: Math.PI / 2, seed: 8 },
+  { x: -FXN + 0.25, y: 14, z: -142, w: 14, h: 9, yaw: Math.PI / 2, seed: 2 },
+  { x: FXN - 0.25, y: 16, z: -160, w: 16, h: 10, yaw: -Math.PI / 2, seed: 5 },
+  { x: -FXN + 0.25, y: 22, z: -205, w: 12, h: 16, yaw: Math.PI / 2, seed: 8 },
 ];
 
 // ---- street furniture: lamps, signals, trees ----
 export const LAMPS = [], TREES = [], SIGNALS = [];
 for (const side of [-1, 1]) for (let z = 140; z > -700; z -= 26) {
   if (Math.abs(z - CZ) < FZ + 3 || Math.abs(z - RAIL.z) < 8) continue;
-  LAMPS.push({ x: side * (AV + 0.7), z, dir: -side, axis: 'x' });
+  // (north of the crossing: on the plazas' outer edge, clear of the jet's wings)
+  LAMPS.push({ x: side * (z < -36 ? FXN - 4.5 : AV + 0.7), z, dir: -side, axis: 'x' });
 }
 for (const side of [-1, 1]) for (const zs of [-1, 1]) for (let x = FX + 12; x < 300; x += 28) LAMPS.push({ x: side * x, z: CZ + zs * (CR + 0.7), dir: -zs, axis: 'z' });
 {
   const R = rng(92);
   for (const side of [-1, 1]) for (let z = 110; z > -420; z -= 11 + R() * 3) {
-    if (Math.abs(z - CZ) < FZ + 5 || Math.abs(z - RAIL.z) < 10 || Math.abs(z - BUS_STOP.z) < 9) continue;
-    if (LAMPS.some((l) => Math.abs(l.x - side * (AV + 0.7)) < 1 && Math.abs(l.z - z) < 3)) continue;
-    TREES.push({ x: side * (AV + 1.4), z, h: 4.5 + R() * 2, r: 1.8 + R() * 0.7, seed: R() });
+    if (Math.abs(z - CZ) < FZ + 5 || Math.abs(z - RAIL.z) < 10) continue;
+    const tx = z < -36 ? FXN - 5.5 : AV + 1.4;
+    if (LAMPS.some((l) => Math.abs(Math.abs(l.x) - tx) < 2 && Math.sign(l.x) === side && Math.abs(l.z - z) < 3)) continue;
+    if (side > 0 && z < CAFE.z1 + 4 && z > CAFE.z0 - 4) continue;
+    TREES.push({ x: side * tx, z, h: 4.5 + R() * 2, r: 1.8 + R() * 0.7, seed: R() });
   }
-  for (const side of [-1, 1]) for (const zs of [-1, 1]) for (let x = FX + 5; x < 200; x += 12 + R() * 4) {
+  for (const side of [-1, 1]) for (const zs of [-1, 1]) for (let x = (zs < 0 ? FXN : FX) + 5; x < 200; x += 12 + R() * 4) {
     if (LAMPS.some((l) => Math.abs(l.x - side * x) < 3 && Math.abs(l.z - (CZ + zs * (CR + 0.7))) < 1)) continue;
     TREES.push({ x: side * x, z: CZ + zs * (CR + 1.3), h: 4.5 + R() * 2, r: 1.9 + R() * 0.8, seed: R() });
   }
 }
-// the four corners' signal poles, each with a mast arm over the road it faces. The north-west one (index 1) is shoved over
-// by the pile-up and falls across the street.
+// the four corners' signal poles, each with a mast arm over the road it faces. The south-west one (index 2, its arm over the
+// south-bound lanes right in front of you) is shoved by a wreck at V_SIGNAL and its arm swings down onto the jam.
 SIGNALS.push(
-  { x: AV + 0.6, z: CZ + CR + 0.6, arm: 'x', dir: -1, group: 'av', face: 1 },
-  { x: -AV - 0.6, z: CZ - CR - 0.6, arm: 'x', dir: 1, group: 'av', face: -1 },
-  { x: -AV - 0.6, z: CZ + CR + 0.6, arm: 'z', dir: -1, group: 'cr', face: -1 },
-  { x: AV + 0.6, z: CZ - CR - 0.6, arm: 'z', dir: 1, group: 'cr', face: 1 },
+  // (face: which way the lamps look, +z / -z for the avenue's, +x / -x for the cross street's)
+  { x: AV + 0.6, z: CZ - CR - 0.6, arm: 'x', dir: -1, group: 'av', face: 1 },
+  { x: -AV - 0.6, z: CZ - CR - 0.6, arm: 'z', dir: 1, group: 'cr', face: 1 },
+  { x: -AV - 0.6, z: CZ + CR + 0.6, arm: 'x', dir: 1, group: 'av', face: -1 },
+  { x: AV + 0.6, z: CZ + CR + 0.6, arm: 'z', dir: -1, group: 'cr', face: -1 },
 );
+export const SIG_FALL = 2;
 export const BIN = { x: -AV - 0.75, z: CZ + CR + 7.5 };
 
 // ---- awnings over shop doors (yaw points them out over the sidewalk) ----
@@ -124,7 +134,6 @@ export const AWNINGS = [];
   const AW = [0xc8302a, 0x2a6a4a, 0x2a3a7a, 0xe0a020, 0x6a2a5a, 0x1d1d1d];
   for (const side of [-1, 1]) for (let z = 40; z > -200; z -= 6 + R() * 8) {
     if (Math.abs(z - CZ) < FZ + 3 || Math.abs(z - RAIL.z) < 8 || R() < 0.35) continue;
-    if (side < 0 && Math.abs(z - BUS_SHOP.z) < 6) continue;
-    AWNINGS.push({ x: side * (FX - 0.02), z, w: 2.8 + R() * 2, yaw: side > 0 ? Math.PI : 0, col: AW[Math.floor(R() * AW.length)] });
+    AWNINGS.push({ x: side * (frontX(z) - 0.02), z, w: 2.8 + R() * 2, yaw: side > 0 ? Math.PI : 0, col: AW[Math.floor(R() * AW.length)] });
   }
 }

@@ -1,10 +1,12 @@
-// The buildings, shop signs, big screens, street lamps, traffic signals (the north-west one is shoved over at V_SIGNAL),
+// The buildings, shop signs, big screens, street lamps, traffic signals (the south-west one is shoved over at V_SIGNAL),
 // street trees (autumn) and the elevated railway's steel bridge. One instanced box per building with its front drawn in the shader (window grids that
 // mirror the sky, glass towers, older brick blocks, shop fronts at street level). After dark the windows light up; when
 // the grid fails (uPowerP: the share of blocks still powered, uFlick: the whole grid flickering) they go out block by
 // block; in the weeks after (uDecay) the shops stand dark and empty.
 import * as THREE from 'three';
-import { BLD, SIGNS, LAMPS, TREES, SIGNALS, BIN, AV, FX, CZ, CR, RAIL, SCREENS } from './layout.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+const mergeG = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
+import { BLD, SIGNS, LAMPS, TREES, SIGNALS, BIN, AV, FX, FXN, CZ, CR, RAIL, SCREENS, CAFE, SIG_FALL } from './layout.js';
 import { V_SIGNAL } from './timeline.js';
 import { smooth } from './util.js';
 
@@ -252,18 +254,18 @@ export function makeCity(scene, ctx) {
   SIG_LAMPS.length = 0;
   SIGNALS.forEach((s, i) => {
     sigPole.setMatrixAt(i, m4.makeScale(1, 6.6, 1).setPosition(s.x, 0, s.z));
-    const L = 9.5;
+    const L = s.group === 'av' ? 10.0 : 9.5;
     if (s.arm === 'x') sigArm.setMatrixAt(i, m4.makeScale(L, 1, 1).setPosition(s.x + s.dir * L / 2, 6.3, s.z));
     else sigArm.setMatrixAt(i, m4.makeRotationY(Math.PI / 2).scale(sc.set(L, 1, 1)).setPosition(s.x, 6.3, s.z + s.dir * L / 2));
     // heads: two on the arm (over the lanes) and one on the pole
-    [3.0, 6.8, 0].forEach((d, k) => {
+    (s.group === 'av' ? [5.0, 8.7, 0] : [3.0, 6.8, 0]).forEach((d, k) => {
       const hx = s.arm === 'x' ? s.x + s.dir * d : s.x + (k === 2 ? 0.35 * s.face : 0), hz = s.arm === 'z' ? s.z + s.dir * d : s.z + (k === 2 ? 0.35 * s.face : 0);
       const hy = k === 2 ? 3.4 : 5.6;
       sigHead.setMatrixAt(i * 3 + k, m4.makeRotationY(s.arm === 'x' ? 0 : Math.PI / 2).setPosition(hx, hy, hz));
       // the lamps face the traffic they control: avenue lights face along z, cross street lights along x
       // (the lamps face the traffic they control)
-      const nx = s.group === 'cr' ? (s.x < 0 ? -0.17 : 0.17) : 0, nz = s.group === 'av' ? (s.z > CZ ? 0.17 : -0.17) : 0;
-      SIG_LAMPS.push({ x: hx + nx, z: hz + nz, y: hy, group: s.group });
+      const nx = s.group === 'cr' ? 0.17 * s.face : 0, nz = s.group === 'av' ? 0.17 * s.face : 0;
+      SIG_LAMPS.push({ x: hx + nx, z: hz + nz, y: hy, group: s.group, sig: i, face: s.face });
     });
   });
   for (const m of [sigPole, sigArm, sigHead]) { m.frustumCulled = false; m.castShadow = true; scene.add(m); }
@@ -295,6 +297,25 @@ export function makeCity(scene, ctx) {
   // ---- a litter bin ----
   { const bin = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.95, 12).translate(0, 0.475, 0), ctx.plainMat(0x2a4a3a, 0.6)); bin.position.set(BIN.x, 0, BIN.z); ctx.shadowy(bin); scene.add(bin); }
 
+  // ---- the cafe in the east plaza: a one-storey glass pavilion with a flat roof, its glass front facing you (the bus goes in) ----
+  {
+    const w = CAFE.x1 - CAFE.x0, d = CAFE.z1 - CAFE.z0, cx = (CAFE.x0 + CAFE.x1) / 2, cz = (CAFE.z0 + CAFE.z1) / 2;
+    const frame = ctx.plainMat(0x2a2c30, 0.5, { metalness: 0.5 });
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 0.45, d + 1.2).translate(cx, CAFE.h + 0.2, cz), ctx.plainMat(0xe8e2d6, 0.7));
+    const back = new THREE.Mesh(new THREE.BoxGeometry(w, CAFE.h, 0.3).translate(cx, CAFE.h / 2, CAFE.z0 + 0.15), ctx.plainMat(0xb07a5c, 0.85));
+    const sides = new THREE.Mesh(new THREE.BoxGeometry(0.3, CAFE.h, d).translate(CAFE.x1 - 0.15, CAFE.h / 2, cz), ctx.plainMat(0xb07a5c, 0.85));
+    // the lit room inside (warm), seen through the glass
+    const inside = new THREE.Mesh(new THREE.BoxGeometry(w - 0.8, CAFE.h - 0.4, d - 0.8).translate(cx, CAFE.h / 2, cz), new THREE.MeshStandardMaterial({ color: 0x6a4a34, roughness: 0.9, emissive: 0xffc890, emissiveIntensity: 0.35, side: THREE.BackSide }));
+    const mullions = [];
+    for (let k = 0; k <= 6; k++) mullions.push(new THREE.BoxGeometry(0.14, CAFE.h, 0.14).translate(CAFE.x0 + (k / 6) * w, CAFE.h / 2, CAFE.z1));
+    for (let k = 0; k <= 4; k++) mullions.push(new THREE.BoxGeometry(0.14, CAFE.h, 0.14).translate(CAFE.x0, CAFE.h / 2, CAFE.z0 + (k / 4) * d));
+    mullions.push(new THREE.BoxGeometry(w, 0.16, 0.16).translate(cx, CAFE.h - 0.05, CAFE.z1));
+    const mul = new THREE.Mesh(mergeG(mullions), frame);
+    // its sign over the front
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(6, 0.8, 0.12).translate(cx, CAFE.h + 0.95, CAFE.z1 + 0.3), new THREE.MeshStandardMaterial({ color: 0x1d5a3a, roughness: 0.6, emissive: 0x2a8a5a, emissiveIntensity: 0.4 }));
+    for (const m of [roof, back, sides, inside, mul, sign]) { ctx.shadowy(m); scene.add(m); }
+  }
+
   // ---- the elevated railway: a steel box-girder deck on piers (none in the avenue: one span crosses it), rails, a parapet ----
   {
     const steel = ctx.plainMat(0x4a5058, 0.55, { metalness: 0.45 }), conc = ctx.plainMat(0x8c877e, 0.9);
@@ -305,8 +326,8 @@ export function makeCity(scene, ctx) {
     ribs.forEach((x, i) => rib.setMatrixAt(i, m4.makeTranslation(x, RAIL.y + RAIL.t * 0.45, RAIL.z)));
     const par = [-1, 1].map((sd) => new THREE.Mesh(new THREE.BoxGeometry(1400, 1.1, 0.25).translate(0, RAIL.y + RAIL.t + 0.55, RAIL.z + sd * (RAIL.w / 2 - 0.12)), steel));
     const xs = [];
-    for (let x = -600; x <= 600; x += 36) if (Math.abs(x) > FX + 4) xs.push(x);
-    xs.push(-FX - 3.5, FX + 3.5);
+    for (let x = -600; x <= 600; x += 36) if (Math.abs(x) > FXN + 8) xs.push(x);
+    xs.push(-FXN - 4, FXN + 4);
     const piers = new THREE.InstancedMesh(new THREE.BoxGeometry(2.2, RAIL.y, 2.2).translate(0, RAIL.y / 2, 0), conc, xs.length * 2);
     xs.forEach((x, i) => { for (const k of [0, 1]) piers.setMatrixAt(i * 2 + k, m4.makeTranslation(x, 0, RAIL.z + (k ? 3.2 : -3.2))); });
     const railsM = new THREE.InstancedMesh(new THREE.BoxGeometry(1400, 0.16, 0.08), ctx.plainMat(0x9a9ca0, 0.35, { metalness: 0.7 }), 4);
@@ -339,26 +360,41 @@ export function makeCity(scene, ctx) {
   SCREENS.forEach((sc0, i) => screens.setMatrixAt(i, m4.makeRotationY(sc0.yaw).scale(sc.set(sc0.w, sc0.h, 1)).setPosition(sc0.x, sc0.y, sc0.z)));
   screens.frustumCulled = false; scene.add(screens);
 
-  // the signal that falls: its pole, arm and heads turn about the pole's foot, toppling south across the street
-  const SIG = 1, sg = SIGNALS[SIG];
+  // the signal that falls: a wreck knocks its pole at V_SIGNAL; the pole shudders and leans, the mast arm's bracket snaps and
+  // the arm swings down off the pole (hinged at the pole for a moment), slams its far end onto the road right in front of you,
+  // then drops flat across the lanes
+  const SIG = SIG_FALL, sg = SIGNALS[SIG];
   const sigMats = { pole: new THREE.Matrix4(), arm: new THREE.Matrix4(), heads: [0, 1, 2].map(() => new THREE.Matrix4()) };
   sigPole.getMatrixAt(SIG, sigMats.pole); sigArm.getMatrixAt(SIG, sigMats.arm); for (let k = 0; k < 3; k++) sigHead.getMatrixAt(SIG * 3 + k, sigMats.heads[k]);
-  const pivot = new THREE.Matrix4(), rotM = new THREE.Matrix4(), back = new THREE.Matrix4(), tmpM = new THREE.Matrix4();
+  const AJ = new THREE.Vector3(sg.x, 6.3, sg.z);        // the arm's joint on the pole
+  const ARM_L = 10.0, PHI_HIT = -Math.asin(6.2 / ARM_L);   // (the angle at which its far end meets the road)
+  const rotM = new THREE.Matrix4(), tmpM = new THREE.Matrix4(), tr = new THREE.Matrix4(), tb = new THREE.Matrix4();
   return {
     mesh, signMat, headMat, sigFall: 0,
     frame(v, s) {
       const t = v - V_SIGNAL;
-      // it leans as the wreck shoves it, then goes over and hits the road (a bounce)
-      let th = 0;
-      if (t > 0) { const u = Math.min(t, 1.3); th = Math.min(1.36, 0.08 * Math.min(t / 0.3, 1) + 0.9 * u * u); if (t > 1.15) th = 1.36 - 0.06 * Math.exp(-(t - 1.15) * 6) * Math.abs(Math.sin((t - 1.15) * 18)); }
-      this.sigFall = th;
-      pivot.makeTranslation(sg.x, 0, sg.z); back.makeTranslation(-sg.x, 0, -sg.z);
-      rotM.makeRotationAxis(new THREE.Vector3(1, 0, -0.35).normalize(), th);
-      const T = tmpM.multiplyMatrices(pivot, rotM).multiply(back);
-      sigPole.setMatrixAt(SIG, m4.multiplyMatrices(T, sigMats.pole)); sigArm.setMatrixAt(SIG, m4.multiplyMatrices(T, sigMats.arm));
-      for (let k = 0; k < 3; k++) sigHead.setMatrixAt(SIG * 3 + k, m4.multiplyMatrices(T, sigMats.heads[k]));
+      // the pole: a shudder and a lean to the north-west (shoved at its foot)
+      const lean = t > 0 ? 0.1 * smooth(0, 0.35, t) + 0.025 * Math.exp(-t * 4) * Math.sin(t * 40) : 0;
+      const P = tmpM.makeTranslation(sg.x, 0, sg.z).multiply(rotM.makeRotationAxis(new THREE.Vector3(1, 0, 0.4).normalize(), lean)).multiply(tr.makeTranslation(-sg.x, 0, -sg.z));
+      sigPole.setMatrixAt(SIG, m4.multiplyMatrices(P, sigMats.pole));
+      sigHead.setMatrixAt(SIG * 3 + 2, m4.multiplyMatrices(P, sigMats.heads[2]));
+      // the arm: hinged swing (gravity on a 10 m arm: ~0.75 s down), a bounce off the road, then the joint end drops
+      let phi = 0, drop = 0;
+      const ts = t - 0.3;                                  // (the bracket gives way 0.3 s after the knock)
+      if (ts > 0) {
+        const swing = Math.min(1, (ts / 0.75) ** 2);
+        phi = PHI_HIT * swing;
+        if (ts > 0.75) { const b = ts - 0.75; phi = PHI_HIT + 0.07 * Math.exp(-b * 7) * Math.abs(Math.sin(b * 16)); drop = smooth(0.12, 0.42, b); }
+      }
+      // (once it drops, the joint end comes down too: the arm ends up flat on the road)
+      const jy = AJ.y * (1 - drop) + 1.3 * drop;              // (it ends propped on its signal heads)
+      const ang = phi * (1 - drop) + (-0.01) * drop;
+      const A = tb.makeTranslation(AJ.x, jy, AJ.z).multiply(rotM.makeRotationZ(ang)).multiply(tr.makeTranslation(-AJ.x, -AJ.y, -AJ.z));
+      if (t <= 0.3) A.copy(P);
+      sigArm.setMatrixAt(SIG, m4.multiplyMatrices(A, sigMats.arm));
+      for (let k = 0; k < 2; k++) sigHead.setMatrixAt(SIG * 3 + k, m4.multiplyMatrices(A, sigMats.heads[k]));
       for (const m of [sigPole, sigArm, sigHead]) m.instanceMatrix.needsUpdate = true;
-      this.sigT = T;
+      this.sigFall = Math.max(0, -phi) + drop;
       const lit = 1;
       signMat.emissiveIntensity = (0.2 + 1.1 * CU.uNight.value) * lit;
       headMat.emissiveIntensity = 3.5 * CU.uNight.value * lit;
