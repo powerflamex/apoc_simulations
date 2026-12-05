@@ -1361,3 +1361,19 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   magnet 54.5K, rain 250.6K, faster 704.2K. The five Shorts since Nov 30 are all under 50K.
 - Channel, Shorts per day (views / engaged / revenue): Dec 3 137,676 / 63,208 / CA$24.54. Three days up in a row (118K, 131K,
   138K) and the pay per 1,000 engaged views rose with it: CA$0.27, CA$0.31, CA$0.39.
+
+## Dec 5 read (4:20 PM): everyone disappeared at 6 h, every natural disaster at 30 h, new topics checked
+
+- Everyone disappeared except you (posted Dec 5 10 AM, 45.4 s, id Boqw1gxd584): 2,748 at 1 h, 5,930 at 2 h, 6,999 at 3 h,
+  8,511 at 5 h, 9,178 at 6 h (typical for this age 11.5K-17.6K). Stayed 63.8%, average watched 0:29 of 0:45, 178 likes.
+  About twice disaster (4,255) and baseball (4,908) at 6 h, and the best first hour since planet swap; it slowed to ~700 an
+  hour after hour 2. Too early for a verdict.
+- Every natural disaster at 30 h: 14,051 (typical 56K-101K), stayed 56.7%, average watched 0:28. A miss.
+- Content list: baseball 31.6K, tsunami rework 49.0K, rings 13.8K, moon monsters 46.4K, back hours 81.0K, planet swap 157.4K.
+- Channel, Shorts: Dec 4 123,846 views / 56,279 engaged (revenue not in yet); Dec 3 137,676 / 63,208 / CA$24.54.
+- YouTube checks for new topics (Dec 5). Picked: Earth split in half (long: AumSum 8.3M in a month, 2.0M, 1.7M; Shorts 853K,
+  106K, the rest ~2K) and all the ice melted (long 26M, 12M, 7.6M, 3.0M, and 1.6M three weeks ago; every Short under 5K).
+  In reserve: Earth stopped spinning for 5 seconds (long 6.7M and 305K three weeks ago; Shorts 361K, 9K). Dropped: wind doubling
+  every few seconds (long 114-119K, a dozen 1K Shorts already), Moon disappeared (Short 50K, no danger), gamma-ray burst (Short
+  1.7M but nothing comes at you), Sun moving closer (done here already), air gone for 5 seconds (a 4.3M Short exists, but our
+  oxygen-5s was one of the lows).
