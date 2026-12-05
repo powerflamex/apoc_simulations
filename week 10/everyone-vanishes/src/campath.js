@@ -51,6 +51,8 @@ export function camAt(v) {
     const over = b - 4.2;
     if (over > 0) yaw -= over * 0.85 * DEG * z1 * (1 - sm(T_HIT - 1.7, T_HIT - 1.0, v));
   }
+  // up a little while the train comes to its stop on the bridge (so it sits below the countdown, not behind it)
+  pitch += 5.8 * DEG * sm(25.6, 26.6, v) * (1 - sm(28.6, 29.6, v));
   // and up with the jet in the last seconds (its tail and the bridge stay in)
   pitch += 3.0 * DEG * sm(T_TD - 1, T_HIT, v);
   return { x, y, z, yaw, pitch, fov };

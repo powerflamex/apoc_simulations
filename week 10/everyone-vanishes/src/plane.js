@@ -116,7 +116,10 @@ export function makePlane(scene, ctx) {
       // wingtip lights (red left, green right), strobes, the red beacon
       wl(-32.3, 1.9, 10.2, 1.5 + 6 * far, 6, 0.3, 0.2);
       wl(32.3, 1.9, 10.2, 1.5 + 6 * far, 0.2, 6, 1.0);
-      if ((v * 1.1) % 1 < 0.06) { wl(-32.4, 2.0, 10.8, 2.5 + 8 * far, 9, 9, 9); wl(32.4, 2.0, 10.8, 2.5 + 8 * far, 9, 9, 9); }
+      // the strobes: a double flash every second; while you point at it (0:12-0:20) they are what the eye catches, big and bright
+      const ph = (v * 1.0) % 1, flash = ph < 0.05 || (ph > 0.14 && ph < 0.19);
+      const big = smooth(V_JET - 0.5, V_JET + 0.3, v) * (1 - smooth(19, 21, v));
+      if (flash) { const sz = (2.5 + 8 * far) * (1 + 2.2 * big), I = 9 * (1 + 1.2 * big); wl(-32.4, 2.0, 10.8, sz, I, I, I); wl(32.4, 2.0, 10.8, sz, I, I, I); wl(0, R0 + 0.2, 26, sz * 0.8, I, I, I); }
       const bea = 0.5 + 0.5 * Math.sin(v * 7);
       wl(0, -R0 - 0.1, -4, 1.5 + 5 * far, 5 * bea, 0.4 * bea, 0.2 * bea);
       wl(0, R0 + 0.1, 6, 1.5 + 5 * far, 5 * bea, 0.4 * bea, 0.2 * bea);

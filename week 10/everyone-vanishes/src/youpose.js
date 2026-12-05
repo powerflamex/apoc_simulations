@@ -5,7 +5,7 @@
 // targets in your own frame (x to your left, y up, z ahead) and travel on arcs that settle in 0.3-0.5 s (one fast flinch).
 import * as THREE from 'three';
 import { youPathAt, footAt } from './youpath.js';
-import { V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_FIRE, V_SIGNAL, T_TD } from './timeline.js';
+import { V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_FIRE, V_SIGNAL, V_RUN, T_TD } from './timeline.js';
 import { smooth, clamp, lerp, wobble } from './util.js';
 
 // ---- poses: hands R / L (your frame), elbow poles, head [down, left], lean, sink, twist (hips, chest), shrug, hunch, curl ----
@@ -27,6 +27,11 @@ const P = {
   tense: { R: [-0.34, 0.9, 0.1], L: [0.34, 0.9, 0.1], head: [-0.08, 0], lean: 0.06, shrug: 0.035, curl: 1.0 },
   brace: { R: [-0.42, 1.0, 0.26], L: [0.42, 1.0, 0.26], head: [-0.05, 0], lean: 0.14, sink: 0.14, curl: 0.6, poleR: [-0.8, 0.6, -0.1], poleL: [0.8, 0.6, -0.1] },
   recoil: { R: [-0.3, 0.84, -0.2], L: [0.3, 0.84, -0.2], head: [-0.2, 0], lean: -0.12, curl: 0.3, poleR: [-0.6, 1.0, 0.3], poleL: [0.6, 1.0, 0.3] },
+  hipsHands: { R: [-0.2, 0.98, -0.06], L: [0.2, 0.98, -0.06], head: [0.05, 0.3], lean: -0.02, curl: 0.8, poleR: [-0.9, 1.0, -0.2], poleL: [0.9, 1.0, -0.2] },
+  handsUp: { R: [-0.24, 1.3, 0.32], L: [0.24, 1.3, 0.32], head: [-0.05, 0], lean: -0.1, sink: 0.05, curl: 0.1, poleR: [-0.7, 0.8, -0.2], poleL: [0.7, 0.8, -0.2] },
+  lookDown: { R: [-0.4, 0.9, 0.06], L: [0.4, 0.9, 0.06], head: [0.5, 0], lean: 0.08, curl: 0.3 },
+  shield: { R: [-0.36, 0.92, -0.12], L: [-0.02, 1.52, 0.2], head: [0.3, -0.6], lean: 0.12, sink: 0.12, hunch: 0.25, shrug: 0.05, curl: 0.7, poleL: [0.8, 1.3, 0.1], chest: -0.2 },
+  point2: { R: [-0.34, 1.86, 0.24], L: [0.27, 0.86, 0.06], head: [-0.16, -0.7], lean: -0.02, curl: 0.4, poleR: [-0.9, 1.0, -0.5], chest: -0.12 },
   run: { R: [-0.24, 1.0, 0.1], L: [0.24, 1.0, 0.1], head: [-0.05, 0], lean: 0.16, curl: 0.9, poleR: [-0.4, 0.7, -0.6], poleL: [0.4, 0.7, -0.6] },
 };
 const DEF = { head: [0, 0], lean: 0, sink: 0, twist: 0, chest: 0, shrug: 0, hunch: 0, curl: 0.55, poleR: [-0.75, 0.9, -0.45], poleL: [0.75, 0.9, -0.45] };
@@ -39,19 +44,20 @@ const SEQ = [
   [9.3, 'halfTurn', 0.5], [10.75, 'walk', 0.45],
   [12.05, 'crouch', 0.5], [13.45, 'stand', 0.45], [13.8, 'point', 0.42], [15.55, 'stand', 0.35],
   [15.85, 'jump', 0.18], [16.35, 'land', 0.25], [17.1, 'stand', 0.5],
-  [24.0, 'handsKnees', 0.5], [26.3, 'stand', 0.5],
-  [30.85, 'backoff', 0.35], [32.3, 'stand', 0.5],
-  [34.3, 'lookBack', 0.45], [35.8, 'stand', 0.45], [36.9, 'tense', 0.45], [38.9, 'brace', 0.45],
-  [T_TD + 0.05, 'recoil', 0.35], [43.45, 'run', 0.25],
+  [19.75, 'hipsHands', 0.45], [21.6, 'stand', 0.45],
+  [23.65, 'handsUp', 0.2], [24.7, 'stand', 0.45], [25.6, 'lookDown', 0.45], [27.0, 'stand', 0.45],
+  [28.02, 'shield', 0.15], [29.3, 'stand', 0.4], [29.95, 'recoil', 0.25], [30.85, 'backoff', 0.35], [32.2, 'stand', 0.45],
+  [32.85, 'brace', 0.3], [34.25, 'lookBack', 0.4], [35.7, 'stand', 0.45], [36.05, 'tense', 0.3],
+  [37.3, 'point2', 0.42], [39.35, 'startle', 0.4], [V_RUN, 'run', 0.25],
 ];
 // head turns on top of the pose: [t, down, left] (0.4 s blends)
 const HEAD = [
   [-9, 0.05, 0], [0.7, -0.08, 0.5], [1.45, -0.05, -0.6], [2.2, 0, 0.15], [2.8, -0.04, 0],
   [V_BUS - 0.2, -0.05, -0.2], [8.0, 0, 0.1], [8.7, 0.08, 0.15],
   [V_JET - 0.3, -0.06, 0.05], [15.4, 0.1, -0.2], [17.0, 0.05, 0.35], [18.2, -0.05, 0],
-  [V_FIRE - 0.1, 0.05, 0.25], [21.0, 0.15, 0], [22.8, -0.05, -0.1], [27.0, -0.1, -0.3], [28.2, -0.05, 0],
-  [V_SIGNAL - 0.1, 0.12, 0.25], [30.4, 0.1, 0], [32.8, -0.05, 0.2], [33.6, -0.05, -0.1],
-  [37.5, -0.08, 0], [40.0, -0.1, 0.12], [41.0, -0.08, 0],
+  [V_FIRE - 0.1, 0.05, 0.25], [21.6, 0.15, 0], [22.8, -0.05, -0.1], [26.9, -0.28, 0.0], [27.9, -0.05, 0],
+  [V_SIGNAL - 0.1, 0.12, 0.0], [32.3, -0.05, 0.2], [33.6, -0.05, -0.1], [35.8, -0.05, 0.1],
+  [39.4, -0.1, 0.12], [40.4, -0.08, -0.1],
 ];
 const V3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const ease = (u) => { u = clamp(u); return 1 + 1.6 * (u - 1) ** 3 + 0.6 * (u - 1) ** 2; };     // (a little overshoot, then settles)

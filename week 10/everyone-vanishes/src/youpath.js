@@ -28,11 +28,19 @@ export const MOVES = [
   { t0: 15.4, t1: 15.85, x: X0 - 0.62, z: Z0 - 1.65, yaw: N - 0.3, gait: 'pivot' },         // (sees the car)
   { t0: 15.95, t1: 16.38, x: X0 + 0.42, z: Z0 - 1.6, yaw: N - 0.1, gait: 'jump' },           // jump aside from the car (to your right)
   { t0: 16.55, t1: 16.95, x: X0 + 0.42, z: Z0 - 1.6, yaw: N + 0.35, gait: 'pivot' },         // (after it)
-  { t0: 20.9, t1: 23.0, x: X0 - 0.1, z: Z0 - 0.25, yaw: N, gait: 'back' },                  // back away from the burning fuel
-  { t0: 27.2, t1: 27.6, x: X0 - 0.1, z: Z0 - 0.25, yaw: N + 0.25, gait: 'pivot' },
+  { t0: 18.0, t1: 18.4, x: X0 + 0.42, z: Z0 - 1.6, yaw: N, gait: 'pivot' },
+  { t0: 19.8, t1: 20.2, x: X0 + 0.42, z: Z0 - 1.6, yaw: N + 0.32, gait: 'pivot' },          // (the fire goes up, on your left)
+  { t0: 23.75, t1: 24.45, x: X0 + 0.32, z: Z0 - 1.0, yaw: N + 0.05, gait: 'back' },          // a car slams the burning one: step back
+  { t0: 25.6, t1: 27.0, x: X0 - 0.1, z: Z0 - 0.25, yaw: N, gait: 'back' },                   // the fuel reaches your crosswalk: back away
+  { t0: 28.05, t1: 28.45, x: X0 - 0.1, z: Z0 - 0.25, yaw: N - 0.55, gait: 'pivot' },        // (the tanker blows: turn your face away)
+  { t0: 29.3, t1: 29.7, x: X0 - 0.1, z: Z0 - 0.25, yaw: N - 0.1, gait: 'pivot' },
   { t0: 30.9, t1: 32.0, x: X0 + 0.15, z: Z0 + 2.1, yaw: N - 0.1, gait: 'back', fast: true }, // back off fast: the fuel is at your feet
-  { t0: 35.5, t1: 35.9, x: X0 + 0.15, z: Z0 + 2.1, yaw: N + 0.15, gait: 'pivot' },
-  { t0: 43.55, t1: 44.95, x: X0 + 1.4, z: Z0 + 4.8, yaw: N - 2.85, gait: 'run' },            // turn and run
+  { t0: 33.0, t1: 33.4, x: X0 + 0.15, z: Z0 + 2.1, yaw: N + 0.2, gait: 'pivot' },
+  { t0: 34.3, t1: 34.7, x: X0 + 0.15, z: Z0 + 2.1, yaw: N - 0.4, gait: 'pivot' },           // (look behind you)
+  { t0: 35.7, t1: 36.1, x: X0 + 0.15, z: Z0 + 2.1, yaw: N, gait: 'pivot' },
+  { t0: 37.2, t1: 37.6, x: X0 + 0.15, z: Z0 + 2.1, yaw: N + 0.5, gait: 'pivot' },          // (turned a little left: the right arm points up at the jet)
+  { t0: 39.3, t1: 39.7, x: X0 + 0.15, z: Z0 + 2.1, yaw: N, gait: 'pivot' },
+  { t0: 41.0, t1: 44.95, x: X0 + 1.5, z: Z0 + 12.0, yaw: N - 2.85, gait: 'run' },            // turn and run
 ];
 
 // ---- the body's path through a move: trapezoid speed (eased first and last step, steady between) ----
@@ -59,7 +67,7 @@ const PLAN = [];
   for (const m of MOVES) {
     const dx = m.x - cur.x, dz = m.z - cur.z, d = Math.hypot(dx, dz), dyaw = m.yaw - cur.yaw;
     const n = nSteps(m, d, dyaw);
-    PLAN.push({ ...m, from: { ...cur }, n, d, r: n ? Math.min(0.5, 1 / n) : 0.5 });
+    PLAN.push({ ...m, from: { ...cur }, n, d, r: n ? (m.gait === 'run' ? 0.32 : Math.min(0.5, 1 / n)) : 0.5 });   // (a run picks up speed over its first second)
     cur = { x: m.x, z: m.z, yaw: m.yaw };
   }
 }

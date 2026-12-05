@@ -20,8 +20,8 @@ export const XWALK_S = [CZ + CR + 1.0, CZ + CR + 5.0];      // [-13, -9]
 export const XWALK_N = [CZ - CR - 5.0, CZ - CR - 1.0];      // [-35, -31]
 export const STOP_NB = XWALK_S[1] + 1.2, STOP_SB = XWALK_N[0] - 1.2;
 // the elevated railway: a steel deck on piers, crossing the avenue (along x) at VZ; the underside 12.5 m up
-export const RAIL = { z: -136, y: 18.5, t: 2.0, w: 9.0, tracks: [-2.1, 2.1] };
-// the cafe in the east plaza just past the bridge (the bridge is 125 m from you): a one-storey glass pavilion, its front facing you (the bus goes into it)
+export const RAIL = { z: -186, y: 18.5, t: 2.0, w: 9.0, tracks: [-2.1, 2.1] };    // (175 m from you: the train on it is in the tight frame)
+// the cafe in the east plaza (140 m from you, before the bridge): a one-storey glass pavilion, its front facing you (the bus goes into it)
 export const CAFE = { x0: 19.5, x1: 28.5, z0: -159, z1: -150, h: 4.2 };
 
 // ---- buildings: { x, y, z, w (along x), d (along z), h, kind, col } ----
@@ -121,7 +121,7 @@ SIGNALS.push(
   // (face: which way the lamps look, +z / -z for the avenue's, +x / -x for the cross street's)
   { x: AV + 0.6, z: CZ - CR - 0.6, arm: 'x', dir: -1, group: 'av', face: 1 },
   { x: -AV - 0.6, z: CZ - CR - 0.6, arm: 'z', dir: 1, group: 'cr', face: 1 },
-  { x: -AV - 0.6, z: CZ + CR + 0.6, arm: 'x', dir: 1, group: 'av', face: -1 },
+  { x: -AV - 0.6, z: CZ + CR + 0.6, arm: 'x', dir: 1, group: 'av', face: 1 },     // (two-faced heads: lit toward you too)
   { x: AV + 0.6, z: CZ + CR + 0.6, arm: 'z', dir: -1, group: 'cr', face: -1 },
 );
 export const SIG_FALL = 2;

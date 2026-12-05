@@ -3873,32 +3873,29 @@ shoulder, looking up the street. North of the crossing it is a wide boulevard (t
 Counter: PEOPLE ON EARTH, 8.3 billion -> 1 as the last person beside you goes (~1.2 s); once the title has gone the big number is the
 countdown PLANE REACHES YOU IN 0:xx, with PEOPLE ON EARTH: 1 as a small line above it.
 In order:
-0:00 the crosswalk packed round you, you walking east in the crowd, cross-street traffic moving; title (~5 s) and the counter racing down.
+0:00 the crosswalk packed round you, you walking east in the crowd, cross-street traffic moving, the corner signal red above;
+title (~5 s) and the counter racing down.
 0:00.3-1.2 people vanish in a wave from the far end toward you, the ones beside you last; each one's phone, bag and coffee drop as they go.
 You slow to a stop and shiver; the owner's gasp, then near silence (engines idling).
-0:03 a fuel tanker with nobody at the wheel rams the back of the queue 40 m up the street (your one fast flinch).
-0:03-0:06 the camera moves in behind your left shoulder and the lens tightens 2.5x: you big in the lower right, the crossing in the middle,
-the bridge at the top, the jet's landing lights already in the gap under it.
-0:05.3 the countdown appears: PLANE REACHES YOU IN 0:40. Caption "A car left in Drive rolls on by itself, at about 4 mph."
-0:06.3 a bus that was turning in to its stop keeps the wheel over, crosses the plaza and goes through a cafe's glass front under the bridge
-(you: arms wide).
-0:08-0:10 two dogs bolt out of the crossing straight at the camera, one 1 m past your left side (you half-turn to watch them go); phones on
-the road buzz and light up. Caption "900 million dogs, and nobody coming home."
-0:10 the jam (20 m away) starts moving at you: the tanker, still in Drive, pushes it at walking pace. You walk to a buzzing phone and crouch.
-0:12 popup NO PILOTS; the jet is a plane shape in the gap (~10% of the width). Caption "About 20,000 planes are in the air. Not one has a pilot."
-0:12-0:16 an empty car squeezed out of the jam rolls straight at you; you stand and point at the jet; at 0:16 you jump aside and the car
-rolls through where you stood, right at the camera.
-0:15 a train comes onto the bridge braking, sparks under it.
+0:02.8-0:03.8 the fuel tanker comes down the outer lane, nobody at the wheel, and rams the back of the queue: the cars shunted forward,
+a jolt, glass (your one fast flinch).
+0:03-0:06 the camera moves in behind your left shoulder and the lens tightens 2.5x; the countdown appears: PLANE REACHES YOU IN 0:40.
+Caption "A car left in Drive rolls on by itself, at about 4 mph."
+0:06.3 the bus, wheel turned for its stop, goes through a cafe's glass front up the street (you: arms wide).
+0:08-0:10 two dogs bolt straight at the camera, one 1 m past you; phones on the road buzz. Caption "900 million dogs, and nobody coming home."
+0:12 popup NO PILOTS; the jet's strobes flash. 0:13.6 caption "Can you see it? Right there, in the sky." while you point at it; meanwhile
+a red car squeezed out of the jam rolls down the lane straight at you; at 0:16 you jump aside and it rolls through your spot.
+0:17 caption "About 20,000 planes are in the air. Not one has a pilot."
 0:19.6 the tanker's fuel catches; the burning fuel runs down the road at you. Caption "9,000 gallons of burning fuel, running downhill at you."
-0:20 the jam 10 m away; you back away; hands on your knees.
-0:27 the train stops over the street. Caption "The driver let go, so the train braked itself: 350 m to stop."
-0:29.4 a wreck knocks the corner signal: its arm snaps off and slams onto the road 2 m in front of you.
-0:30 the jam 5 m away. Caption "Nobody runs the power plants. Within hours, the lights start going out." 0:31 the fire reaches 3 m from you:
-you back off fast.
-0:31-0:41 the jet bigger every time (23% of the width at 0:30, ~45% at 0:38). Caption "A 200-ton jet, coming in at 160 mph. Nobody to
-stop it." (0:37)
-0:41.3 it touches down 230 m away and rolls at you, wings over the plaza, under the stopped train; you turn and run; it ploughs through the
-jam (cars thrown aside), the gear folds; 0:44.7 its nose fills the frame: white (~0.45 s), which clears onto frame 0.
+0:23.6 an empty car rolling down from the crossing slams the burning car at the front of the jam: a metre nearer (you throw your hands up).
+0:25.5 the burning fuel reaches your crosswalk: you back away. 0:27 the train stops on the bridge, in view.
+Caption "The driver let go, so the train braked itself: 350 m to stop."
+0:28 the tanker blows: a ball of fire, you shield your face. 0:30 the corner signal's arm snaps and slams onto the road in front of you.
+0:31 the fire is at your feet: you back off fast. Caption "Nobody runs the power plants. Within hours, the lights start going out."
+0:32.8 and 0:36 two more cars slam the burning one, a metre nearer each time; you brace, look behind you, clench your fists.
+0:37 caption "A 200-ton jet, coming in at 160 mph. Nobody to stop it."; 0:37.3 you point up at it.
+0:41 you turn and run, toward the camera. 0:41.3 the jet touches down and rolls at you through the jam; 0:44.7 its nose fills the frame:
+white (~0.45 s), which clears onto frame 0.
 
 Facts (checked Dec 3-4, 2026): 8.3 billion people (UN World Population Prospects 2024, end of 2026); ~900 million dogs (an estimate, 700
 million to 1 billion); ~20,000 aircraft in the air at a busy moment (Flightradar24 sees 16,000+ on summer afternoons, records 22,000-24,000);
@@ -3918,7 +3915,7 @@ What if everyone disappeared except you? 😳 #whatif
 
 **YouTube description**
 8.3 billion people, gone in one second. Only you are left.
-Every car left in Drive rolls on by itself. A fuel tanker rams the jam, and its 9,000 gallons of fuel catch fire.
+Every car left in Drive rolls on by itself. A fuel tanker rams the jam, its 9,000 gallons of fuel catch fire, and it blows.
 A train's dead-man's handle brakes it by itself: 350 m to stop.
 About 20,000 planes are in the air. Not one has a pilot, and a 200-ton jet was coming in to land.
 Nobody runs the power plants: within hours, the lights start going out.
@@ -3927,42 +3924,47 @@ What would you do first? 👇
 
 #whatif #science #simulation #apocalypse
 
-Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node render.mjs --cover 43.0`, remade Dec 4: the jet head-on on the street under the bridge, landing lights blazing, engines and wings spread, the jam and the burning fuel in front, you in the lower right; "WHAT IF EVERYONE / disappeared / except you?").
+Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node render.mjs --cover 41.2`, remade Dec 4 fix pass: the jet touching down on the street, wings, engines and landing lights spread, the train on the bridge above, the burning car and you in front; "WHAT IF EVERYONE / disappeared / except you?" up over the bridge).
 
 ## Next Short. What if Mars crashed into Earth? — `week 10/mars-hits/out/mars-hits_v4_1080x1920_60fps_tiktok.mp4`
 
-47.5 s, loops (built Dec 3, reworked the same night). One viewpoint the whole video: the top of a steep waterfront street (a 26%
-grade) on a clear morning, the low Sun behind you, you in a red hoodie seen from behind, a crowd all round you; the street drops
-to a harbour with a long pier and the open sea fills about a fifth of the picture. Mars comes in low over the sea and lands on
-YOU: at the touch its centre is straight above your head. Its face is NASA's (the Viking colour mosaic and the MOLA heights).
-Counter: MARS HITS YOU IN 30:00 racing to 00:00 at the white; under it TIME-LAPSE, then SLOW MOTION for the last real second.
+47.5 s, loops (built Dec 3, reworked the same night, fix pass Dec 4). One viewpoint the whole video: the top of a steep waterfront
+street (a 29% grade) on a clear morning, the low Sun behind you, a front row of people right by the camera and you in a red
+hoodie a few steps down, the street dropping to a harbour with a long pier; the bay fills about a fifth of the picture. Mars comes
+in low over the sea and lands on YOU: at the touch its centre is straight above your head. Its face is NASA's (the Viking colour
+mosaic and the MOLA heights). Counter: MARS HITS YOU IN 30:00 racing to the touch; under it TIME-LAPSE, then SLOW MOTION for the
+last real second, which the counter shows in tenths (1.0 ... 0.1), then hundredths for its last tenth.
 Beat list: `week 10/mars-hits/BEATS.md`. In order:
 0:00 Mars, 12.8 degrees wide (a third of the frame), low over the sea between the towers, its canyon and volcanoes showing; the
-full bay with boats along the pier; the crowd points and films; a scream. 0:02-0:03.5 the harbour drains and the boats drop on
-the mud, the pier left standing on its piles; the shoreline races out (2 km by 0:10). Popup THE SEA RUNS TO MARS (0:05.2), caption
-"Its pull on the sea is 50,000x the Moon's. The bay at your feet empties." (0:06.8).
-0:06 the street cracks down the middle just in front of you and the crack races down the hill; glass rains from the fronts.
-Popup THE GROUND SNAPS (0:10.4), caption "Windows 40 floors up shatter and rain down on you." (0:12). 0:09 cars slide down the
-street; 0:12 the waterfront tower's top comes down.
-0:09.5 Phobos, Mars's moon, a dark lumpy rock, comes out past Mars's left edge and crosses its lower face, growing; 0:15 it breaks
-into a string of pieces (popup ITS MOON BREAKS UP; caption "Its moon is torn apart. The pieces hit first, at 40,000 mph."
-0:16.75). The string stretches out under Mars; one by one pieces leave it and fly their own paths down the sky, catching fire, to
-their own landings: far out at sea and inland, and, each nearer: the bare seabed (0:18), the pier (0:20.8), the bottom of the
-street (0:23.6, a car thrown), 60 m (0:26.4), 25 m (0:29, people knocked flat).
-0:15-0:35 the far sea heaps up into a hill of water under Mars (popup THE SEA STANDS UP 0:21; caption "The sea is pulled up into a
-hill a mile high, out under Mars." 0:22.6); by 0:35 it climbs the strip of sky under Mars's edge to meet it.
-0:16 Mars is wider than the frame; popup THE SKY IS MARS (0:27); caption "You weigh 10% less: Mars is pulling you up." (0:28.6);
-0:32 the crowd sways, lighter; 0:35 the people further down run up the street; Mars is the whole sky with a 6 degree strip of
-daylight over the sea; its craters overhead (popup ITS GROUND IS OVERHEAD 0:36.4); caption "You weigh almost a third less: Mars is
-lifting you." (0:38). 0:38.5 the air under it glows, the palms and shops catch, the crowd turns its back; 0:40.7 Mars covers the
-Sun (the street stays lit by the glowing air and the fires).
-0:42 SLOW MOTION, the last real second: its ground 2.2 km up, coming down through the clouds; caption "It lands on you at 40,000
-mph."; it touches the tallest roofs and crushes the towers from the top down, dust bursting out; at 0:46.95 it reaches your
-phone: white; the loop cuts inside it to frame 0.
+full bay with boats along the pier; the crowd points and films; a scream. 0:00.4-0:01.8 the water slides down the pier's legs;
+then the bay drains in stages: a ragged line of foam retreats out to sea with foam streaming after it, leaving dark shining wet
+mud with pools and runnels mirroring the sky, rocks and weed; the boats settle on the mud and tip over one by one as it passes
+them; the harbour is bare by 0:05 and the edge races on toward the horizon until ~0:12. Popup THE SEA RUNS TO MARS (0:05.2),
+caption "Its pull on the sea is 50,000x the Moon's. The bay at your feet empties." (0:06.8).
+0:06 the street cracks down the middle just below you and the crack races down the hill; glass rains from the fronts.
+Popup THE GROUND SNAPS (0:10.4), caption "Windows 40 floors up shatter and rain down on you." (0:12). 0:12 the waterfront tower's top.
+0:09.5 Phobos, Mars's moon, a pale grey lumpy rock, comes out past Mars's left edge and crosses its lower face, growing;
+0:14.2-0:15 bright cracks open across it; 0:15 it stretches along a line, 0:15.4 splits in two, 0:15.9 each half breaks again,
+sparks and dust between the pieces (popup ITS MOON BREAKS UP; caption "Its moon is torn apart. The pieces hit first, at 40,000
+mph." 0:16.75). The pieces (grey, faceted, tumbling, of different sizes) spread across the sky and grow as they come; one by one
+each leaves on its own slanted path, catches fire and lands at its own spot: far out at sea and inland, and, each nearer: the
+seabed (0:19), the pier (0:21.4), the bottom of the street (0:23.8, a car thrown), 60 m (0:26.2), 25 m (0:28.6).
+0:15-0:30 the far sea heaps up under Mars (popup THE SEA STANDS UP 0:21; caption "The sea is pulled up into a hill a mile high,
+out under Mars." 0:22.6). Popup THE SKY IS MARS (0:27); caption "You weigh 10% less: Mars is pulling you up." (0:28.6).
+0:31 the heap rises into the strip of sky under Mars as a wall of water, foam on its face and ships carried up it; 0:33.6 a tower
+on the right goes over into the street; 0:35 the people further down run up the street; popup ITS GROUND IS OVERHEAD (0:36.4) with
+its craters right over the street; 0:37 people hop on the spot and go up a third higher than they could; caption "You weigh almost
+a third less: Mars is lifting you." (0:38); 0:38.5 the air under it glows, the palms and shops catch; 0:39.6 everyone drops flat,
+the phone goes down with them and looks up; 0:40.7 Mars covers the Sun (the street stays lit by the glowing air and the fires).
+0:42 SLOW MOTION, the last real second (caption "It lands on you at 40,000 mph."): its ground comes down from 2 km through the
+clouds, its rocks and boulders rushing bigger; the strip of water under its edge is pressed flat and closes; it touches the
+tallest roofs and crushes them floor by floor from the top, glass and pieces raining down their faces; then the lower buildings
+and the palms; the gap under it fills with glowing air and dust down to the crowd; at 0:46.95 it reaches the phone: white; the loop
+cuts inside it to frame 0.
 Sound: the crowd, a deep drone climbing as Mars comes in, the bay's rushing hiss, the ground's shake and the street tearing, glass
 pinging down, a crash for the tower, whooshes and far thuds for the pieces, a rising roar and a boom for each near hit, the glowing
 air's roar and the fires' crackle growing, dropping an octave in the slow motion, a last boom into the white; the owner's scream
-(0:00.15), gasp (the first hit, 0:18.15), "oh my god" (0:27.3) and "nooo" (0:39.4).
+(0:00.15), gasp (the first hit, 0:19.15), "oh my god" (0:27.3) and "nooo" (0:39.4).
 
 The numbers (`week 10/mars-hits/physics2.mjs`, top of `src/timeline.js`): Mars, 6,779 km wide, comes in on a straight path 7 degrees
 above the horizon, 15 km/s far out and 17.8 km/s (39,700 mph) when it lands; at 30:00 it is 30,500 km away and 12.8 degrees wide.

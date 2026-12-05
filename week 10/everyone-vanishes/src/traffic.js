@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFleet } from './cars.js';
 import { BODIES, CRASHES, bodyAt, BUS_HIT } from './sim.js';
-import { V_BUS, V_EVENT } from './timeline.js';
+import { V_BUS, V_EVENT, V_TANKER, V_BLAST, SLAMS } from './timeline.js';
 import { rng, smooth, clamp } from './util.js';
 
 const G = (geos) => mergeGeometries(geos.map((g) => (g.index ? g.toNonIndexed() : g)));
@@ -43,7 +43,8 @@ function makeTanker(ctx) {
   g.add(new THREE.Mesh(G([new THREE.BoxGeometry(2.2, 0.95, 0.06).translate(0, 2.75, -8.02)]), glass));
   const tank = new THREE.CylinderGeometry(1.25, 1.25, 10.6, 24).rotateX(Math.PI / 2).scale(1, 0.85, 1).translate(0, 2.35, 1.95);
   const ends = [-1, 1].map((s) => new THREE.SphereGeometry(1.25, 20, 10).scale(1, 0.85, 0.25).translate(0, 2.35, 1.95 + s * 5.3));
-  g.add(new THREE.Mesh(G([tank, ...ends]), steel));
+  const tankMesh = new THREE.Mesh(G([tank, ...ends]), steel);
+  g.add(tankMesh); g.userData.tank = tankMesh;
   g.add(new THREE.Mesh(G([
     new THREE.BoxGeometry(1.5, 1.0, 0.08).translate(0, 1.65, -9.52), new THREE.BoxGeometry(2.55, 0.35, 0.3).translate(0, 0.75, -9.55),
     new THREE.BoxGeometry(1.0, 0.25, 15.6).translate(0, 0.95, -0.2),
@@ -70,6 +71,16 @@ export function makeTraffic(scene, ctx) {
   const shardMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ color: 0xcfe4ee, roughness: 0.05, metalness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }), SH);
   shardMesh.frustumCulled = false;
   scene.add(shardMesh);
+  // glass from the tanker's hit and from each slam: where the crash list puts them, thrown the way the hit went
+  const NB = 70, BURSTS = [];
+  {
+    const tk = CRASHES.find((c) => Math.abs(c.t - V_TANKER) < 0.01 && c.b === -3);
+    if (tk) BURSTS.push({ t: V_TANKER, x: tk.x, z: tk.z, dz: 1 });
+    for (const c of CRASHES) if (c.slam) BURSTS.push({ t: c.t, x: c.x, z: c.z + 2, dz: 1 });
+    for (const B of BURSTS) B.items = Array.from({ length: NB }, () => ({ y: 0.6 + R() * 0.8, vx: (R() - 0.5) * 4, vy: 0.5 + R() * 2.5, vz: B.dz * (0.5 + R() * 4), s: 0.05 + R() * 0.12, sp: R() * 9 }));
+  }
+  const burstMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), shardMesh.material, Math.max(1, BURSTS.length * NB));
+  burstMesh.frustumCulled = false; scene.add(burstMesh);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), sc = new THREE.Vector3();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const at = {};
@@ -123,6 +134,9 @@ export function makeTraffic(scene, ctx) {
       }
       // the tanker
       place(tankB, v); tank.position.set(at.x, at.y, at.z); tank.quaternion.copy(q); tank.updateMatrixWorld();
+      // after it blows: the tank is gone, the cab and chassis left burnt black
+      if (v > V_BLAST && !tank.userData.burnt) { tank.userData.burnt = true; tank.userData.tank.visible = false; tank.traverse((o) => { if (o.isMesh && o.material.color) { o.userData.c0 = o.material.color.clone(); o.material = o.material.clone(); o.material.color.setRGB(0.05, 0.045, 0.04); } }); }
+      if (v <= V_BLAST && tank.userData.burnt) { tank.userData.burnt = false; tank.userData.tank.visible = true; tank.traverse((o) => { if (o.isMesh && o.userData.c0) o.material.color.copy(o.userData.c0); }); }
       {
         const fx = -Math.sin(at.yaw), fz = -Math.cos(at.yaw);
         for (const sd of [-1, 1]) glows.add(at.x + fx * 9.65 - fz * sd * 0.9, 1.0, at.z + fz * 9.65 + fx * sd * 0.9, 0.5, 2.2, 2.0, 1.7);
@@ -140,6 +154,17 @@ export function makeTraffic(scene, ctx) {
         shardMesh.setMatrixAt(i, m4.compose(p.set(x, y, z), q, sc.set(sh.s, sh.s * 0.7, 1)));
       });
       shardMesh.instanceMatrix.needsUpdate = true;
+      BURSTS.forEach((B, bi) => {
+        const dtb = v - B.t;
+        B.items.forEach((sh, i) => {
+          if (dtb < 0 || dtb > 2.5) { burstMesh.setMatrixAt(bi * NB + i, zero); return; }
+          const t = Math.min(dtb, 0.9 + (i % 5) * 0.08);
+          let y = sh.y + sh.vy * t - 4.9 * t * t; if (y < 0.01) y = 0.01;
+          e.set(sh.sp * t + (y < 0.02 ? Math.PI / 2 : 0), sh.sp * 0.7, sh.sp * t * 0.6); q.setFromEuler(e);
+          burstMesh.setMatrixAt(bi * NB + i, m4.compose(p.set(B.x + sh.vx * t, y, B.z + sh.vz * t), q, sc.set(sh.s, sh.s * 0.7, 1)));
+        });
+      });
+      burstMesh.instanceMatrix.needsUpdate = true;
       // dust from the shop the bus went into
       if (smoke && tb > 0) {
         for (let k = 0; k < 26; k++) {

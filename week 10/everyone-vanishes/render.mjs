@@ -276,7 +276,7 @@ async function renderSegment(w, seg) {
 
 // ---- upload copy: each finished segment is re-encoded on the CPU (one at a time, lowest priority, 4 cores, more when the PC is idle) while
 // the GPU renders the next ones, then the pieces are joined. Same x264 settings as the old whole-file pass.
-// The watermark is off for the first 5.4 s (this video's title stays up ~5 s, and the watermark sits beside its first line) and fades out before the loop point (video length minus ~1 s).
+// The watermark (lower left, clear of the countdown labels and the captions) is off for the first 5.4 s and fades out before the loop point (video length minus ~1 s).
 const UPLOAD = arg('upload', null);
 const WATERMARK = arg('watermark', null);
 // how many CPU cores each piece may use: the render gate (render-gate.sh) writes it, 4 while the owner is at the
@@ -293,7 +293,7 @@ function queueUpload(seg) {
     const off = START + seg.f0 / FPS;   // video time of the segment's first frame
     const wm = WATERMARK ? ['-framerate', String(FPS), '-loop', '1', '-i', WATERMARK, '-filter_complex',
       `[1:v]setpts=PTS+${off}/TB,format=rgba,colorchannelmixer=aa=0.5,fade=in:st=5.4:d=0.5:alpha=1,` +
-      `fade=out:st=${END - 2.8}:d=1:alpha=1,setpts=PTS-STARTPTS[w];[0:v][w]overlay=74:180:shortest=1[v]`, '-map', '[v]'] : [];
+      `fade=out:st=${END - 2.8}:d=1:alpha=1,setpts=PTS-STARTPTS[w];[0:v][w]overlay=60:1268:shortest=1[v]`, '-map', '[v]'] : [];
     try {
       await run('ffmpeg', ['-y', '-loglevel', 'error', '-i', seg.file, ...wm, '-c:v', 'libx264', '-threads', upThreads(),
         '-preset', 'medium', '-crf', '18', '-maxrate', '24M', '-bufsize', '48M', '-pix_fmt', 'yuv420p',

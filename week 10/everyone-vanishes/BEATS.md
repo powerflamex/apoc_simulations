@@ -114,3 +114,31 @@ As built (Dec 4):
 - The point at the jet: you turn ~50 degrees right first, so the arm (40 degrees up) shows from behind instead of pointing into the lens.
 - The camera follows you smoothly (it steps back when you back off), eases right to the bus, and stops following in the last second so
   the jet's nose comes straight at the lens while you run out of frame to the right.
+
+## Fix pass (Dec 4, owner's notes): beat list
+
+Kept: the opening, the vanish, the camera, the walk, the jet ending, the length. Changed, in viewer order:
+| time | on screen | seen coming |
+|---|---|---|
+| 0:02.8-0:03.8 | the tanker, headlights on, rolls down the outer lane into the back of the queue: the cars shunted forward, a jolt, glass; the cross street kept clear in front of it | 1 s |
+| 0:12 | NO PILOTS; the jet's strobes flash big and bright | |
+| 0:13.6-0:16.4 | caption "Can you see it? Right there, in the sky." while you point; meanwhile a red car squeezed out of the jam rolls straight at you down the clear lane (lit, in the sun) | 2+ s |
+| 0:16 | you jump aside, it rolls through your spot and away past the camera's left (never from the bottom edge) | |
+| 0:17 | caption "About 20,000 planes..." | |
+| 0:21 | "9,000 gallons..." the fuel running at you | |
+| 0:23.6 | slam 1: a white car knocked loose in the crossing rolls down the clear right lane into the burning front car: shoved 1 m nearer; you throw your hands up | 1.5 s |
+| 0:25.5 | the burning fuel reaches your crosswalk; you step back | |
+| 0:27 | the train stops on the bridge, in the frame (bridge moved to 175 m) | |
+| 0:28 | the tanker blows: a fireball, the shock; you shield your face | (its fire since 0:19.6) |
+| 0:30 | the signal's arm snaps and falls across the frame in front of you | |
+| 0:31 | fuel at your feet: you back off fast | |
+| 0:32.8 | slam 2 (a taxi): the car shoved another metre | 1.5 s |
+| 0:34.5 | you look behind you | |
+| 0:36 | slam 3 (a blue car): another metre, ~2 m from you | 1.5 s |
+| 0:38 | you point at the jet | |
+| 0:39.5 | you brace | |
+| 0:41 | you turn and run (the camera backs off with you, then holds on the jet) | |
+Lighting: the low sun now comes straight down the street (it was off to one side, putting the whole crossing in shade, so near
+cars read as black blobs and "popped" when they rolled into the light), plus a warm fill from behind the camera.
+Text: the watermark moves to the lower left; the labels over the countdown are bigger and heavier. Frame 0's dark T over the
+sky is the corner signal's arm seen from behind: its heads now face you, lit.

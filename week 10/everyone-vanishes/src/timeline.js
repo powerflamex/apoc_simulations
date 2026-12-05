@@ -9,7 +9,7 @@ import { smooth, clamp, lerp } from './util.js';
 
 export const STORY_START = 0;
 export const V_EVENT = 0.5;              // everyone but you is gone
-export const V_TANKER = 3.0;             // the tanker rams the back of the queue (~52 m from you)
+export const V_TANKER = 3.8;             // the tanker rams the back of the queue (seen coming from ~2.8 s)
 export const V_BUS = 6.3;                // the bus goes into the shop front
 export const V_DOGS = 7.6;               // two dogs bolt out of the crossing, straight at you and past
 export const V_WAVE0 = 0.3, V_WAVE1 = 1.2;   // people vanish in a wave from the far end toward you (the ones beside you last)
@@ -18,14 +18,17 @@ export const V_JET = 12.0;               // NO PILOTS: the jet's landing lights 
 export const V_TRAIN = 15.0;             // the train comes onto the bridge, braking
 export const V_FIRE = 19.6;              // the tanker's spilled fuel catches
 export const V_TRAIN_STOP = 27.0;        // it stops over the avenue
-export const V_SIGNAL = 29.4;            // the corner traffic signal is shoved over
+export const V_SIGNAL = 29.9;            // the corner signal's arm snaps and falls in front of you
+export const V_BLAST = 28.0;             // the tanker blows
+export const SLAMS = [23.6, 32.8, 36.0]; // an empty car slams the burning front car of the jam, a metre nearer each time
+export const V_RUN = 41.0;               // you turn and run
 export const T_TD = 41.35;               // the jet touches down on the avenue, 230 m from you
 export const T_HIT = 44.7;               // it reaches you
 export const T_SWITCH = 44.9;            // full white: the loop point (mostly white for ~0.5 s in all)
 export const LOOP = 0.5;
 export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
 export const PEOPLE = 8.3e9;
-export const HITS = [V_EVENT, V_TANKER, V_BUS, V_JET, V_FIRE, V_SIGNAL, T_TD];
+export const HITS = [V_EVENT, V_TANKER, V_BUS, V_JET, V_FIRE, 23.6, V_BLAST, V_SIGNAL, 32.8, 36.0, T_TD];
 
 
 // ---- the counter: people on Earth, racing down from 8.3 billion to 1 as the last person near you goes (V_WAVE1) ----
@@ -59,8 +62,9 @@ export function popupAt(v) {
 export const CAPTIONS = [
   [5.7, 8.5, 'A car left in Drive rolls on by itself, at about 4 mph.'],
   [9.0, 11.7, '900 million dogs, and nobody coming home.'],
-  [V_JET + POP + 0.15, V_JET + POP + 3.4, 'About 20,000 planes are in the air. Not one has a pilot.'],
-  [V_FIRE + 1.0, V_FIRE + 4.0, '9,000 gallons of burning fuel, running downhill at you.'],
+  [V_JET + POP + 0.15, 16.4, 'Can you see it? Right there, in the sky.'],
+  [17.0, 19.9, 'About 20,000 planes are in the air. Not one has a pilot.'],
+  [20.8, 23.4, '9,000 gallons of burning fuel, running downhill at you.'],
   [V_TRAIN_STOP - 0.6, V_TRAIN_STOP + 2.3, 'The driver let go, so the train braked itself: 350 m to stop.'],
   [30.8, 33.6, 'Nobody runs the power plants. Within hours, the lights start going out.'],
   [37.0, 40.3, 'A 200-ton jet, coming in at 160 mph. Nobody to stop it.'],

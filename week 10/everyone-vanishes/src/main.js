@@ -69,7 +69,9 @@ const smoke = makeSmoke(scene, 2600);
 const fire = makeFire(scene, 1200);
 
 // the Sun: low (golden hour), almost straight down the avenue behind you, so the street ahead is lit end to end
-const SUN_EL = 11, SUN_AZX = -0.14;
+// (straight down the street from behind you: the buildings' shadows run along the kerbs and the road and the cars on it stay
+// in the low sun; from one side, the whole crossing sat in shade and near cars read as black blobs)
+const SUN_EL = 11, SUN_AZX = 0.0;
 const SUN = new THREE.Vector3(SUN_AZX, Math.sin(SUN_EL * DEG), Math.cos(SUN_EL * DEG)).normalize();
 const sunL = new THREE.DirectionalLight(0xfff3e2, 3.0);
 sunL.castShadow = true;
@@ -79,6 +81,9 @@ Object.assign(sunL.shadow.camera, { left: -60, right: 60, top: 60, bottom: -60, 
 scene.add(sunL, sunL.target);
 const hemi = new THREE.HemisphereLight(0x9cc0ff, 0x9a8a78, 1.2);
 scene.add(hemi);
+// a warm fill from behind the camera (the lit shop fronts and street lamps behind you): nothing near the lens goes black
+const fillL = new THREE.DirectionalLight(0xffd9b0, 0.9);
+scene.add(fillL, fillL.target);
 // the fires light the street round them
 const fireL = new THREE.PointLight(0xff8a3a, 0, 80, 1.6);
 scene.add(fireL);
@@ -186,7 +191,8 @@ function update(v, cover = -1) {
   sunL.color.copy(C(sc.sun)).lerp(new THREE.Color(1, 1, 1), 0.25);
   hemi.intensity = 1.6;
   hemi.color.copy(C(sc.zen)).multiplyScalar(2.2).lerp(new THREE.Color(0.75, 0.8, 0.95), 0.4);
-  hemi.groundColor.setRGB(0.5, 0.45, 0.4);
+  hemi.groundColor.setRGB(0.55, 0.48, 0.42);
+  fillL.position.copy(camera.position).add(new THREE.Vector3(1.5, 4, 8)); fillL.target.position.copy(camera.position).add(new THREE.Vector3(0, 0, -20)); fillL.target.updateMatrixWorld();
   renderer.toneMappingExposure = 1.12;
 
   glows.begin(camera);

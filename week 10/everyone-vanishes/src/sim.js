@@ -12,7 +12,7 @@
 //   - The jet (kinematic, unstoppable) flings whatever it meets up and aside; scripted cars turn into simulated ones just
 //     before it arrives.
 // Recorded at 60 Hz for the renderer (x, y, z, yaw, pitch, roll per body) with a list of crashes (time, place, speed).
-import { V_EVENT, V_TANKER, V_BUS, V_CAR, V_SIGNAL, T_TD, T_HIT } from './timeline.js';
+import { V_EVENT, V_TANKER, V_BUS, V_CAR, V_SIGNAL, V_BLAST, SLAMS, T_TD, T_HIT } from './timeline.js';
 import { LANES_NB, LANES_SB, LANES_EB, LANES_WB, STOP_NB, STOP_SB, YOU, FX, FXN, CZ, FZ, AV, CAFE, SIGNALS, SIG_FALL } from './layout.js';
 import { youPathAt } from './youpath.js';
 import { camAt } from './campath.js';
@@ -40,7 +40,8 @@ const JAM = new Float32Array(Math.ceil(48 * 60));
   let s = 0;
   for (let k = 0; k < JAM.length; k++) {
     const v = k / 60;
-    const sp = smooth(9.3, 10.3, v) * (1.32 - 0.64 * smooth(19, 23, v) - 0.38 * smooth(29.5, 33, v));
+    // (after ~0:31 the jam itself has stalled: only the slams shove its front car nearer)
+    const sp = smooth(9.3, 10.3, v) * (1.32 - 0.64 * smooth(19, 23, v) - 0.68 * smooth(29.0, 31.0, v));
     s += sp / 60; JAM[k] = s;
   }
 }
@@ -75,13 +76,20 @@ const jamSpeed = (v) => (jamShift(v + 0.05) - jamShift(v - 0.05)) / 0.1;
   const inner = queue(LANES_SB[0], STOP_SB, 1, 4, 'sb', (k) => ({ jam: { lane: 0, rank: k }, col: k === 0 ? 0xc02a2a : JP[k] }), [1, 0, 1, 2]);
   const outer = queue(LANES_SB[1], STOP_SB, 1, 3, 'sb', (k) => ({ jam: { lane: 1, rank: k }, col: JP[(k + 4) % JP.length] }), [0, 1, 2]);
   // the cross street, flowing at speed; the near (east-bound) half only has the cars already at the crossing
-  for (const z of LANES_EB) for (let x = 300 - R() * 10; x > -34; x -= 19 + R() * 16) if (Math.abs(x) > 6) car(x, z, YAW.E, CRUISE, 'eb');
-  for (const z of LANES_WB) for (let x = -300 + R() * 10; x < 300; x += 19 + R() * 16) if (Math.abs(x) > 6) car(x, z, YAW.W, CRUISE, 'wb');
+  // (none of them in front of the tanker's crash while it happens, 2.6-4.4 s: the line from the camera to it crosses the cross
+  // street at x ~ -2..-5, so a car anywhere in -13..+6 then would hide it)
+  const inWay = (x0, dir) => { for (let t = 2.6; t <= 4.4; t += 0.1) { const u = t - V_EVENT, x = x0 + dir * (CRUISE * u - 0.5 * COAST * u * u); if (x > -13 && x < 6) return true; } return false; };
+  for (const z of LANES_EB) for (let x = 300 - R() * 10; x > -34; x -= 19 + R() * 16) if (Math.abs(x) > 6 && !inWay(x, 1)) car(x, z, YAW.E, CRUISE, 'eb');
+  // (nor the two that would reach the crossing at ~0:05 and end up parked in the red car's lane while it rolls at you)
+  for (const z of LANES_WB) for (let x = -300 + R() * 10; x < 300; x += 19 + R() * 16) if (Math.abs(x) > 6 && !inWay(x, -1) && !(z === LANES_WB[1] && x > 40 && x < 120)) car(x, z, YAW.W, CRUISE, 'wb');
   // the fuel tanker (16 m, loaded ~28 t), down the outer south-bound lane at 13 m/s: it rams the back of that queue at V_TANKER
   {
     const tail = Math.min(...outer.map((b) => b.z - b.L / 2));
     BODIES.push({ kind: 'tanker', L: 16.2, W: 2.55, H: 3.7, m: 28000, x: LANES_SB[1], z: 0, yaw: YAW.S, sp: 13, lane: 'sb', col: 0xd8d8d8, ph: 3, jam: { lane: 1, rank: 3, tanker: true, tail } });
   }
+  // three empty cars knocked loose in the crossing that roll down the clear right-hand lanes into the jam's burning front car
+  SLAMS.forEach((t, k) => BODIES.push({ kind: 'car', mesh: [0, 1, 0][k], L: LEN[[0, 1, 0][k]], W: WID[[0, 1, 0][k]], H: HGT[[0, 1, 0][k]], m: 1500, x: 30 + k * 6, z: -60, yaw: 0, sp: 0, lane: 'slam',
+    col: [0xf0f0f0, TAXI, 0x2a5ab0][k], ph: k * 2.1, script: 'slam', slam: k }));
   BODIES.push({ kind: 'bus', L: 12.2, W: 2.55, H: 3.2, m: 13000, x: 0, z: 0, yaw: 0, sp: 0, lane: 'bus', col: 0x2a6ac8, ph: 7, script: 'bus' });
   // the roller: the inner lane's front car
   inner[0].jam = null; inner[0].script = 'roller';
@@ -95,11 +103,13 @@ const JAMC = BODIES.filter((b) => b.jam && !b.jam.tanker);
 const TANK = BODIES.find((b) => b.kind === 'tanker');
 {
   // splay targets (where the jam has spread to by the time it reaches you): lateral offset (m), turn (rad)
-  const SPL = { '0,1': [1.5, 0.32], '0,2': [0.6, -0.2], '0,3': [1.1, 0.12], '1,0': [0, 0], '1,1': [-1.0, 0.25], '1,2': [-0.3, -0.18] };
+  const SPL = { '0,1': [1.5, 0.32], '0,2': [-0.9, -0.28], '0,3': [-0.6, 0.12], '1,0': [0, 0], '1,1': [-1.0, 0.25], '1,2': [-0.3, -0.18] };
   for (const b of JAMC) { b.z0 = b.z; b.x0 = b.x; const sp = SPL[`${b.jam.lane},${b.jam.rank}`] || [0, 0]; b.spl = sp; }
 }
 // the tanker's shove: the outer lane closes up (each car moves on by the gaps behind it), fast then settling
 const SHOVE = [1.0, 2.1, 3.1];
+// a shove: fast at the hit, sliding to a stop over ~0.4 s (1 m)
+const slamKick = (dt) => (dt <= 0 ? 0 : 1 - Math.exp(-dt / 0.12) * (1 + dt / 0.12));
 function jamAt(b, v, out) {
   // creep into the crossing at walking pace from V_EVENT; the fronts stall at ~0:03 against the cross traffic's wrecks
   const creep = 4.2 * smooth(V_EVENT + 0.1, 3.6, v);
@@ -119,6 +129,8 @@ function jamAt(b, v, out) {
   out.x = b.x0 + b.spl[0] * ks;
   out.z = b.z0 + creep + shove + S;
   out.yaw = Math.PI + b.spl[1] * ks + 0.015 * Math.sin(v * 0.7 + b.ph) * k;
+  // the front car: each slam shoves it a metre nearer you (and turns it a little)
+  if (b.jam.lane === 0 && b.jam.rank === 1) for (const t of SLAMS) { const e = slamKick(v - t); out.x -= 0.12 * e; out.z += 1.0 * e; out.yaw += 0.07 * e; }
   out.y = 0; out.pitch = 0; out.roll = 0;
   out.sp = (b.jam.lane === 1 ? 0 : 0) + jamSpeed(v);
   return out;
@@ -138,7 +150,7 @@ function tankerAt(v, out) {
 }
 
 // ---------------- the roller: the inner front car. It creeps into the crossing, is clipped by the cross traffic at ~0:03 and
-// spun; when the jam starts to move (~0:09.5) it is squeezed out and rolls down the slope at you at a steady ~3.6 m/s (8 mph).
+// spun; at ~0:12 the jam's push squeezes it out and it rolls down the slope at you at a steady ~5 m/s (11 mph).
 // Its front reaches the spot you jump out of at V_CAR; it curves away left of the camera and stops.
 const ROLL = (() => {
   const b = BODIES.find((o) => o.script === 'roller');
@@ -160,7 +172,7 @@ const ROLL = (() => {
   // the distance along it where its centre is when its front passes you
   let sPass = 0; for (let i = 0; i < pts.length; i++) if (pts[i][1] <= yp.z - 2.25) sPass = S[i];
   // speed: from rest, 1.2 m/s/s up to 3.6 m/s, steady, then after you it slows (0.7 m/s/s) to a stop
-  const VMAX = 3.6, A = 1.2, D = 0.7, tAcc = VMAX / A, sAcc = 0.5 * A * tAcc * tAcc;
+  const VMAX = 5.0, A = 2.0, D = 0.9, tAcc = VMAX / A, sAcc = 0.5 * A * tAcc * tAcc;
   const tStart = V_CAR - (tAcc + (sPass - sAcc) / VMAX);
   const sStop = Math.min(S.at(-1) - 0.5, sPass + 9);
   const tDec = tStart + tAcc + (sStop - VMAX * VMAX / (2 * D) - sAcc) / VMAX;
@@ -229,7 +241,8 @@ export const BUS_HIT = { x: BUS_FRONT.x, z: BUS_FRONT.z };
 // 230 m from you (nobody to level it off or flare): it touches down at T_TD and rolls at you, nobody braking (the wrecks and
 // the tyres slow it ~2 m/s/s). The gear folds as it ploughs into the jam in the last moment.
 export const JET = { va: 72, dTD: 230, gs: 3 * Math.PI / 180, dec: 2.0 };
-const X_END = -1.0;
+// (where its nose ends up: the camera backs off with you as you run, so the nose ends 4.5 m in front of where the camera stops)
+const X_END = -0.1, Z_END = YOU.z + 7.7;
 export function planeAt(v) {
   const { va, dTD, gs, dec } = JET;
   let d, y, sp;
@@ -245,7 +258,7 @@ export function planeAt(v) {
   // nose up ~3 degrees on the approach (it was being flown slow), level once its wheels are down
   const pitch = v < T_TD ? 0.05 : 0.05 * (1 - smooth(T_TD, T_TD + 0.6, v)) - 0.03 * (1 - gear);
   // (x, z: the nose; y: how high its wheels are; the fuselage's centre is 4.8 m above them, 3 m when the gear has folded)
-  return { x, y, z: YOU.z - d, d, yaw, roll, pitch, sp, gear };
+  return { x, y, z: Z_END - d, d, yaw, roll, pitch, sp, gear };
 }
 export const jetDist = (v) => planeAt(v).d;
 
@@ -297,7 +310,33 @@ function nearestOnBox(b, px, pz) {
   const u = clamp(dx * fx + dz * fz, -b.L / 2, b.L / 2), w = clamp(-dx * fz + dz * fx, -b.W / 2, b.W / 2);
   return [b.x + fx * u - fz * w, b.z + fz * u + fx * w];
 }
-const SCRIPT = { jam: (b, v, o) => jamAt(b, v, o), roller: (b, v, o) => rollerAt(v, o), bus: (b, v, o) => Object.assign(o, busState(v), { y: 0, pitch: 0, roll: 0 }) };
+const FRONT = BODIES.find((b) => b.jam && b.jam.lane === 0 && b.jam.rank === 1);
+function slamAt(b, v, out) {
+  const t = SLAMS[b.slam], fh = jamAt(FRONT, t, {});
+  // where it hits: the front car's back (it faces you, so its back is up the street), a little to its right-hand corner
+  const fx = -Math.sin(fh.yaw), fz = -Math.cos(fh.yaw);
+  // the last 14 m it angles in from the north-bound lane toward the burning car's back, seen over its roof
+  const ang = 0.2 + 0.03 * b.slam, yaw = Math.PI - ang, dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  const back = FRONT.L / 2 + b.L / 2 - 0.25;
+  const hx = fh.x - fx * back + 0.75, hz = fh.z - fz * back;
+  // before that it coasts down the clear north-bound lane from 80 m up the street (it swerved round the tanker's wreck up there),
+  // slowing from 10 to 5.7 m/s: seen coming small and far for ~10 s, big for the last 2
+  const u = v - t, SP = 5.7, T = 10.2, ac = (10 - SP) / T;
+  if (u < -T) { out.x = 40; out.z = -400; out.yaw = 0; out.y = -5; out.pitch = 0; out.roll = 0; out.sp = 0; return out; }   // (not on the street yet)
+  if (u < 0) {
+    const d = SP * -u + 0.5 * ac * u * u;
+    if (d <= 14) { out.x = hx - dx * d; out.z = hz - dz * d; out.yaw = yaw; }
+    else { const ax = hx - dx * 14, az = hz - dz * 14; out.x = ax; out.z = az - (d - 14); out.yaw = Math.PI - ang * Math.max(0, 1 - (d - 14) / 6); }
+  }
+  else {
+    // it glances off the burning car's back and slews off to the east side, out of the next one's way, and stops there
+    const k = 1 - Math.exp(-u / 0.35) * (1 + u / 0.35);
+    out.x = hx + ([4.4, 6.6, 3.6][b.slam] - hx) * k; out.z = hz + 1.2 * k; out.yaw = yaw - (0.9 + 0.15 * b.slam) * k;
+  }
+  out.y = 0; out.pitch = 0; out.roll = 0; out.sp = u < 0 ? SP - ac * u : 0;
+  return out;
+}
+const SCRIPT = { jam: (b, v, o) => jamAt(b, v, o), slam: (b, v, o) => slamAt(b, v, o), roller: (b, v, o) => rollerAt(v, o), bus: (b, v, o) => Object.assign(o, busState(v), { y: 0, pitch: 0, roll: 0 }) };
 const scriptAt = (b, v, o) => (b.kind === 'tanker' ? tankerAt(v, o) : SCRIPT[b.script](b, v, o));
 // the scripted ones become simulated just before the jet reaches them (so it can throw them)
 const T_FREE = T_TD - 0.3;
@@ -456,6 +495,7 @@ const PREV = {};
   // the scripted hits, for the sound and the sparks: the tanker into the queue, the roller clipped, the bus into the cafe
   CRASHES.push({ t: V_TANKER, x: TANK.x, z: tankerAt(V_TANKER, {}).z + 8, rel: 11, a: TANK.i, b: -3 });
   CRASHES.push({ t: 3.3, x: rollerAt(3.3, {}).x - 1, z: rollerAt(3.3, {}).z - 1.5, rel: 5, a: ROLL.b.i, b: -3 });
+  for (const b of BODIES) if (b.script === 'slam') { const t = SLAMS[b.slam], p = slamAt(b, t, {}); CRASHES.push({ t, x: p.x, z: p.z, rel: 6, a: b.i, b: FRONT.i, slam: true }); }
   CRASHES.sort((p, q) => p.t - q.t);
 }
 

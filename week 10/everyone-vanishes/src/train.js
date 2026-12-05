@@ -15,8 +15,8 @@ export function makeTrain(scene, ctx) {
   const under = G([new THREE.BoxGeometry(L - 1, 0.6, W - 0.5).translate(0, 0.45, 0), ...[-1, 1].flatMap((s) => [-1, 1].map((sd) => new THREE.CylinderGeometry(0.45, 0.45, W - 0.4, 12).rotateX(Math.PI / 2).translate(s * (L / 2 - 2.6) + sd * 1.1, 0.45, 0)))]);
   const n = TRAIN.cars;
   const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, n); ctx.shadowy(m); scene.add(m); return m; };
-  const bodyM = mk(body, ctx.plainMat(0xc8ccd0, 0.3, { metalness: 0.7 }));
-  const stripeM = mk(stripe, ctx.plainMat(0xc0302a, 0.5));
+  const bodyM = mk(body, ctx.plainMat(0x1f3c78, 0.35, { metalness: 0.4 }));   // (dark blue: a silver train vanished against the pale evening sky)
+  const stripeM = mk(stripe, ctx.plainMat(0xe8c020, 0.5));
   const winM = mk(wins, new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.3, emissive: 0xfff2d8, emissiveIntensity: 1.1 }));
   const underM = mk(under, ctx.plainMat(0x1c1d20, 0.8));
   const m4 = new THREE.Matrix4();

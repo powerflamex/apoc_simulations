@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_TRAIN, V_FIRE, V_TRAIN_STOP, V_SIGNAL, V_CAR, V_WAVE0, V_WAVE1, T_COUNT, T_TD, T_HIT } from './src/timeline.js';
+import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_EVENT, V_TANKER, V_BUS, V_DOGS, V_JET, V_TRAIN, V_FIRE, V_TRAIN_STOP, V_SIGNAL, V_CAR, V_WAVE0, V_WAVE1, T_COUNT, V_BLAST, SLAMS, T_TD, T_HIT } from './src/timeline.js';
 import { CRASHES, planeAt, trainAt, bodyAt, ROLLER } from './src/sim.js';
 import { camAt } from './src/campath.js';
 import { fuelFrontAt } from './src/burn.js';
@@ -79,12 +79,13 @@ export function makeSoundtrack(outFile) {
     const notes = [[0, 784], [0.18, 988], [0.36, 1175], [0.72, 784], [0.9, 988], [1.08, 1175]];
     for (let rep = 0; rep < 5; rep++) for (const [dt, f] of notes) CHIMES.push({ t: t0 + rep * 1.8 + dt, f: f * (k % 2 ? 0.75 : 1), g: g * Math.exp(-rep * 0.25), pan, ph: 0 });
   }
-  const BEATS = HITS.map((t, n) => ({ t, k: [0.55, 0.6, 0.65, 0.5, 0.55, 0.6, 0.85][n] ?? 0.5, root: 52 * Math.pow(2, -n / 24) }));
+  const BEATS = HITS.map((t, n) => ({ t, k: t === T_TD ? 0.85 : t === V_BLAST ? 0.8 : 0.55, root: 52 * Math.pow(2, -n / 24) }));
 
   const cityLP = new OnePole(220), cityLP2 = new OnePole(260), idleLP = new OnePole(70);
   const talkF = Array.from({ length: 8 }, () => new SVF()), talkE = Array.from({ length: 8 }, () => new OnePole(3));
   const windF = [new SVF(), new SVF()], jetF = [new SVF(), new SVF()], jetLP = [new OnePole(140), new OnePole(160)], whineF = new SVF(), grindF = [new SVF(), new SVF()];
-  const rollLP = new OnePole(90), rollF = new SVF(), whooshF = new SVF(), landF = new SVF(), flameF = new SVF();
+  const tankLP = new OnePole(80), blastLP = new OnePole(90), blastF = new SVF(),
+    rollLP = new OnePole(90), rollF = new SVF(), whooshF = new SVF(), landF = new SVF(), flameF = new SVF();
   const squealF = new SVF(), hissF = new SVF(), fireF = [new SVF(), new SVF()], fireLP = new OnePole(60), creakF = new SVF(), sigF = new SVF();
   const gaspDuck = { v: 0 };
   const droneLP = [new OnePole(300), new OnePole(300)], subLP = new OnePole(70), beatLP = new OnePole(120), riserF = new SVF();
@@ -194,6 +195,12 @@ export function makeSoundtrack(outFile) {
       const wt = v - (V_CAR + 0.55);
       if (wt > -0.4 && wt < 0.8) { const wv = whooshF.run(white(), 900 + 600 * Math.exp(-Math.abs(wt) * 4), 0.6).bp * Math.exp(-wt * wt * 10) * 0.18; dl += wv * 1.3; dr += wv * 0.6; }
     }
+    // the tanker coming in (its diesel and tyres, louder for the second before it hits)
+    { const dt = v - (V_TANKER - 1.4); if (dt > 0 && v < V_TANKER + 0.1) { const tv = tankLP.run(brownL) * 1.6 * smooth(0, 1.4, dt); dl += tv * 1.2; dr += tv * 0.8; } }
+    // the tanker blows: a deep boom, a roar rolling out, crackle
+    { const bt = v - V_BLAST; if (bt > -0.01 && bt < 4) {
+      const bv = Math.sin(TAU * (28 + 40 * Math.exp(-Math.max(bt, 0) * 5)) * Math.max(bt, 0)) * env(bt, 0.01, 0.7) * 1.1 + blastLP.run(white()) * 3.0 * env(bt, 0.02, 1.2) + blastF.run(white(), 1400, 0.6).bp * 0.25 * env(bt, 0.01, 0.5);
+      dl += bv * 1.1; dr += bv * 0.8; wet += bv * 0.35; } }
     // you land from the jump: two quick scuffs
     { const lt = v - 16.36; if (lt > 0 && lt < 0.3) { const lv = landF.run(white(), 380, 0.7).bp * (env(lt, 0.004, 0.05) + env(lt - 0.05, 0.004, 0.04)) * 0.35; l += lv; r += lv; } }
     // the signal's arm: metal on metal, then on the road
