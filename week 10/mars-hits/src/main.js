@@ -20,7 +20,7 @@ import { H, patchHeat } from './heat.js';
 import { makeHarbour, bedY } from './harbour.js';
 import { makeEvents } from './events.js';
 import { makeClouds } from './clouds.js';
-import { CAM0, EYE, groundY, LAMPS } from './layout.js';
+import { CAM0, EYE, groundY, LAMPS, SEA_Y } from './layout.js';
 import { state, VIDEO_DURATION, marsAt, V_SLOW, T_END, B, storyT, seaSlope } from './timeline.js';
 import { keys } from './util.js';
 import { lerp, smooth, wobble, clamp, DEG } from './util.js';
@@ -194,6 +194,8 @@ function update(v, cover = -1) {
 
   // ---------- the camera ----------
   const cam = camAt(av);
+  // the end: the one filming drops down with everyone and looks up at it (the phone from 2.9 m to 1.3 m, tilted up)
+  { const dr = smooth(39.6, 41.8, v); cam.pos.y -= (EYE - 1.6) * dr; cam.pitch += 15 * DEG * dr; }
   const sk = s.hz.camShake || 0;
   cam.pos.x += wobble(av * 31, 3) * sk * 0.3; cam.pos.y += wobble(av * 37, 6) * sk * 0.25;
   cam.pitch += wobble(av * 43, 3) * sk * 0.018 - (s.hz.kick || 0) * 0.35 * DEG;
@@ -235,6 +237,9 @@ function update(v, cover = -1) {
   GU.uSkyHi.value.copy(L.hi); CU.uSkyHi.value.copy(L.hi);
   GU.uSkyLo.value.copy(L.lo); CU.uSkyLo.value.copy(L.lo);
   GU.uHaze.value.copy(L.haze); CU.uHaze.value.copy(L.haze);
+  // the last second: the gap under it fills with glowing air and the city's dust; everything beyond ~100 m sinks into the glow
+  { const g = smooth(V_SLOW + 1.6, T_END - 0.3, v);
+    if (g > 0) { L.hazeD = lerp(L.hazeD, 90, g); L.haze.lerp(tmpC.setRGB(1.35, 0.62, 0.3), g); } }
   GU.uHazeD.value = L.hazeD; CU.uHazeD.value = L.hazeD;
   GU.uSun.value.copy(SUN); CU.uSun.value.copy(SUN);
   GU.uSunCol.value.copy(L.sunCol);
@@ -243,10 +248,16 @@ function update(v, cover = -1) {
   GU.uWet.value = 0; GU.uAsh.value = 0; GU.uFlash.value = 0; GU.uMirage.value = 0;
   // the bay: drawn out toward Mars, the sea tilted up toward it
   // the harbour drains (0:00.5-0:03.5), the shoreline races out (to 0:10 and on), the far sea heaps up toward Mars
-  const level = -7 * smooth(0.4, 2.0, v);
-  const shore = v < 0.5 ? 0 : keys([[0.5, 0], [2.0, 60], [3.5, 520], [6.0, 1400], [10.0, 2700], [25.0, 4200], [42, 4600]], v);
+  // in stages: the water slides down the quay steps and the pier's legs (0:00.4-0:01.8), the harbour empties (by 0:05), the edge
+  // races out toward the horizon (to ~0:12) and creeps on; the level is the seabed's height at the edge
+  const shore = v < 1.8 ? 0 : keys([[1.8, 0], [3.0, 90], [5.0, 300], [7.0, 900], [9.5, 2200], [12.0, 4300], [25.0, 4800], [42, 5200]], v);
+  const bedAt0 = (d) => Math.max(SEA_Y - 2.0 - 0.012 * Math.min(d, 300) - 0.02 * Math.max(d - 300, 0), -125);
+  const level = shore > 0 ? bedAt0(shore) : SEA_Y - 2.0 * smooth(0.4, 1.8, v);
   const tilt = seaSlope(v);
-  GU.uLevel.value = level; GU.uTilt.value = tilt; GU.uShore.value = shore;
+  // the heaped sea rises into a wall of water under Mars (0:31-0:35)
+  const wall = 650 * smooth(30.5, 35.0, v);
+  GU.uLevel.value = level; GU.uTilt.value = tilt; GU.uShore.value = shore; GU.uWall.value = wall;
+  GU.uCeilV.value.set(s.ceil ? s.ceil.x : 0, s.ceil ? s.ceil.y : 1e9, s.ceil ? s.ceil.z : 0, 3389500);
   GU.uSteam.value = smooth(38.5, 41.5, v);
   // the sea mirrors Mars, then the fire
   GU.uFbDir.value.copy(MD); GU.uFbCol.value.setRGB(0.9, 0.42, 0.2).multiplyScalar(0.3 * covK);
@@ -276,7 +287,7 @@ function update(v, cover = -1) {
   people.frame(av, s);
   traffic.frame(av, s, glows, smoke, fire);
   city.frame(v, s);
-  harbour.frame(v, s, level, tilt, events.gone, shore);
+  harbour.frame(v, s, level, tilt, events.gone, shore, wall, s.ceil ? events.ceilAt : null);
   events.late(s);
   smoke.end(); glows.end(); fire.end(); streaks.end();
   fire.mat.uniforms.uTime.value = av; fire.mat.uniforms.uOcc.value = 0.75; fire.mat.uniforms.uGain.value = 1.05;

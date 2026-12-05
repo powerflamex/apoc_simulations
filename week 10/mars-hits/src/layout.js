@@ -1,19 +1,19 @@
 // Where everything stands (metres; x to the right of the avenue's line, y up, z toward you: the camera looks down the avenue,
 // -z, due west, out to sea, where Mars comes from). A waterfront avenue in a sunny coastal city: you stand on the wide paved
-// plaza down the middle (palms, benches), in the crowd, at the top of a steep street (a 26% grade, like the steepest in San
-// Francisco) that runs down 30 m to a harbour (a quay, a long pier, boats) and the open sea to the horizon. You stand on the
+// plaza down the middle (palms, benches), in the crowd, at the top of a steep street (a 30% grade, like the steepest in San
+// Francisco) that runs down 34.5 m to a harbour (a quay, a long pier, boats) and the open sea to the horizon. You stand on the
 // flat top with your phone held high; just past you the street drops away, so the bay fills the middle of the picture. (The engine is disaster-ladder's avenue, re-dressed: white and terracotta fronts, no streetcar.)
 import { rng, smooth } from './util.js';
 import { CAM_Z, YOU_AHEAD } from './timeline.js';
 
 export const PROM = 7, ROAD_X = 15, WALK = 6, FX = ROAD_X + WALK;     // plaza half-width, road edge, sidewalk, building fronts
 export const CAM0 = { x: -1.2, z: CAM_Z };
-export const EYE = 4.0;                                              // (your phone held high over the crowd, from the top step)
+export const EYE = 2.9;                                              // (your phone held up over the crowd)
 export const YOU = { x: CAM0.x, z: CAM0.z - YOU_AHEAD };             // you, seen from behind, in the lower middle of the frame
 export const ROW_END = -76;                                          // the avenue's buildings end here: a square opens onto the quay
 export const QUAY = -124;                                            // the quay's edge: the sea beyond
 // the avenue runs steeply downhill to the harbour (flat round you, 30 m lower at the quay), so you see over the crowd to the sea
-export const DROP = 30, SLOPE_A = -3, SLOPE_B = -118, RND = 0.05;
+export const DROP = 34.5, SLOPE_A = 2, SLOPE_B = -118, RND = 0.05;
 const ramp = (t) => (Math.sqrt(t * t + RND * RND) - Math.sqrt((t - 1) ** 2 + RND * RND) + 1) / 2;
 export const groundY = (z) => -DROP * ramp((z - SLOPE_A) / (SLOPE_B - SLOPE_A));
 export const groundGLSL = (z) => {
@@ -62,6 +62,9 @@ export const HERO = { x: -30, z: QUAY + 24, w: 30, h: 120, brk: 58 };    // the 
     }
   }
   add(44, QUAY + 26, 34, 30, 96, 4, 0x88a6c4);
+  // the tower that comes down at 0:34 (the tallest on the right-hand side you can see): it goes over into the street
+  { let best = null; for (const b of BLD) if (b.x > 0 && b.x < 60 && b.z < -45 && b.z > -100 && b.h > 35 && (!best || b.h > best.h)) best = b;
+    if (best) { best.h = Math.max(best.h, 78); best.fall = { amp: 0.85, delay: 1.0, brk: 0.42 * best.h }; best.second = true; } }
   // blocks behind the fronts, taller further back, so roofs and towers show over the avenue
   for (let i = 0; i < 520; i++) {
     const x = (R() < 0.5 ? -1 : 1) * (64 + R() * 520), z = 290 - R() * (290 - ROW_END);

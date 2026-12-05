@@ -41,7 +41,7 @@ export function makeRockGeometry() {
 export function makeRock(scene) {
   const uniforms = {
     uFront: { value: new THREE.Vector3(0, -1, 0) }, uHot: { value: 0 }, uTime: { value: 0 }, uNear: { value: 0 },
-    uK: { value: 1 }, uVP: { value: new THREE.Matrix4() },
+    uK: { value: 1 }, uVP: { value: new THREE.Matrix4() }, uPale: { value: 0 }, uCrack: { value: 0 },
     uSun: { value: new THREE.Vector3(1, 0.3, 0.3).normalize() }, uSunC: { value: new THREE.Color(1, 0.9, 0.75) }, uSky: { value: new THREE.Color(0.2, 0.28, 0.4) },
   };
   const mat = new THREE.ShaderMaterial({
@@ -55,7 +55,7 @@ export function makeRock(scene) {
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uK; uniform mat4 uVP;
+      uniform float uK; uniform mat4 uVP; uniform float uPale; uniform float uCrack;
       uniform vec3 uFront; uniform float uHot; uniform float uTime; uniform float uNear; uniform vec3 uSun; uniform vec3 uSunC; uniform vec3 uSky;
       varying vec3 vN; varying vec3 vP; varying vec3 vObj;
       float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -69,6 +69,7 @@ export function makeRock(scene) {
         // stone: grey-brown, mottled, with paler dust in the craters' rims
         float m = n3(vObj * 5.0) * 0.55 + n3(vObj * 16.0) * 0.3 + n3(vObj * 40.0) * 0.15;
         vec3 stone = mix(vec3(0.07, 0.06, 0.055), vec3(0.26, 0.22, 0.19), m);
+        stone = mix(stone, mix(vec3(0.1, 0.1, 0.1), vec3(0.26, 0.255, 0.25), m), uPale);
         // the evening Sun from one side: a hard terminator, the dark side lit only by the sky
         float ndl = dot(N, uSun);
         float sun = smoothstep(-0.05, 0.25, ndl) * (0.4 + 0.6 * max(ndl, 0.0));
@@ -91,6 +92,18 @@ export function makeRock(scene) {
         // (small and few: up close big ones read as a leopard pattern)
         float spot = smoothstep(0.76, 0.8, n3(vObj * 30.0 + 11.0)) * smoothstep(0.55, 0.75, n3(vObj * 4.0 + 3.0)) * smoothstep(-0.3, 0.4, facing);
         col = mix(col, vec3(2.2, 0.7, 0.12) * (0.7 + 0.6 * boil), spot * 0.8 * uHot);
+        // fractures opening across it: a few big cells, their seams glowing white-orange, widening
+        if (uCrack > 0.0) {
+          vec3 cq = vObj * 0.95 + 3.3; vec3 ci = floor(cq); float f1 = 9.0, f2 = 9.0;
+          for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+            vec3 o = vec3(float(x), float(y), float(z));
+            vec3 r = o + vec3(h3(ci + o), h3(ci + o + 17.0), h3(ci + o + 41.0)) - fract(cq);
+            float dd = dot(r, r); if (dd < f1) { f2 = f1; f1 = dd; } else if (dd < f2) f2 = dd;
+          }
+          float e = sqrt(f2) - sqrt(f1);
+          float seam = 1.0 - smoothstep(0.004 + 0.022 * uCrack, 0.012 + 0.035 * uCrack, e);
+          col = mix(col, vec3(3.2, 1.9, 0.8) * (0.7 + 0.5 * n3(vObj * 12.0 + uTime * 3.0)), seam * smoothstep(0.0, 0.3, uCrack));
+        }
         gl_FragColor = vec4(col, 1.0);
         // its depth is written as if it were uK times further away along the same ray (the order along each ray is kept, so it still
         // hides its own far side): the asteroid stop pushes it behind every building still standing, and once the blast front has

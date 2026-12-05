@@ -42,21 +42,24 @@ const float PI = 3.14159265;
 // the detail layer: X is a point on Mars's surface in km (fixed to Mars), fp the pixel's footprint (km).
 // Returns an albedo change in .x and the ground's slope (in X.x / X.z) in .yz
 vec3 detail(vec3 X, float fp) {
-  float alb = 0.0; vec2 sl = vec2(0.0);
-  float f = 1.0 / 2.6, a = 0.3;
+  // returns: albedo factor (x), the ground's slope (yz)
   vec2 q = X.xz;
   q += vec2(n2(q * 0.07 + 3.1), n2(q * 0.07 + 7.7)) * 6.0;           // a slow warp, so nothing lines up
-  for (int i = 0; i < 13; i++) {
+  float albF = 1.0; vec2 sl = vec2(0.0);
+  float f = 1.0 / 2.6, a = 0.22;
+  for (int i = 0; i < 14; i++) {
     float k = 1.0 - smoothstep(0.3, 0.9, fp * f);
     if (k <= 0.0) break;
-    vec3 n = n2d(q * f + float(i) * 13.7);
-    // rough ground: ridged on the big scales (mountains, crater rims, mesas), plain bumps smaller
-    float big = i < 5 ? 1.0 : 0.0;
-    float rs = n.x * 2.0 - 1.0;
-    float hgt = mix(n.x, 1.0 - abs(rs), 0.6 * big);
-    alb += (hgt - 0.5) * a * k;
-    sl += n.yz * f * a * k * (0.7 + 0.5 * big) * mix(1.0, -sign(rs) * 1.4, 0.6 * big);
-    f *= 2.13; a *= 0.7;
+    float ang = float(i) * 0.83 + 0.4;
+    mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+    vec3 n = n2d(rot * q * f + float(i) * 13.7);
+    n.yz = n.yz * rot;
+    // patches of dark rock in bright dust, with hard-ish edges, at every scale (outcrops, then boulders, then stones)
+    float rockP = smoothstep(0.58, 0.66, n.x);
+    albF *= mix(1.0, mix(1.15, 0.42, rockP), k * (i < 3 ? 0.55 : 0.8));
+    // gentle relief (rock stands up out of the dust)
+    sl += n.yz * f * a * k * (0.5 + 1.2 * rockP);
+    f *= 2.2; a *= 0.62;
   }
   // dune fields in the low ground: long ridges across one direction, bent by a slow warp
   float df = smoothstep(0.55, 0.75, n2(q * 0.11 + 9.0));
@@ -65,10 +68,10 @@ vec3 detail(vec3 X, float fp) {
     float w = q.x * 0.6 + q.y * 0.8 + 2.0 * n2(q * 0.3);
     float ph = w * 18.0;
     float sp = sin(ph);
-    alb -= 0.12 * pow(abs(sp), 3.0) * df * dk;
-    sl += vec2(0.6, 0.8) * cos(ph) * sign(sp) * 0.8 * df * dk;
+    albF *= 1.0 - 0.15 * pow(abs(sp), 3.0) * df * dk;
+    sl += vec2(0.6, 0.8) * cos(ph) * sign(sp) * 0.6 * df * dk;
   }
-  return vec3(alb, sl);
+  return vec3(albF, sl);
 }
 
 void main() {
@@ -136,11 +139,11 @@ void main() {
     vec2 dsl = vec2(0.0);
     if (dK > 0.0) {
       vec3 dt = detail(X, fpKm);
-      alb *= max(1.0 + dt.x * 2.0 * dK, 0.15);
+      alb *= mix(1.0, dt.x, dK);
       dsl = dt.yz * dK;
     }
     { float cs = cos(-uSpin), sn = sin(-uSpin); nbS = vec3(cs * nbS.x - sn * nbS.z, nbS.y, sn * nbS.x + cs * nbS.z); }
-    vec3 NS = normalize(transpose(uMarsRot) * nbS + vec3(-dsl.x, 0.0, -dsl.y) * 0.8);
+    vec3 NS = normalize(transpose(uMarsRot) * nbS + vec3(-dsl.x, 0.0, -dsl.y) * 0.55);
     // --- light: the Sun behind you (a dusty surface: half Lambert, half Lommel-Seeliger) ---
     float m0 = dot(NS, uSun), m0g = dot(N, uSun);
     float lam = max(m0, 0.0), ls = max(m0, 0.0) / (max(m0, 0.0) + max(mu, 0.05)) * 2.0;

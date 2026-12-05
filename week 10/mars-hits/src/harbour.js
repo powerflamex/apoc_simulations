@@ -7,14 +7,16 @@ import * as THREE from 'three';
 import { SEA_Y, QUAY, CAM0, PIER } from './layout.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 
-export const bedY = (x, z) => { const d = Math.max(-z + QUAY, 0); return Math.max(SEA_Y - 6.0 - 0.022 * d - 3.0 * Math.sin(x * 0.004 + 1.0) * smooth(100, 600, d), -72); };
-// the water's surface over a point z (the same as ground.js's sea): null where the shoreline has run out past it
-export const waterY = (z, level, tilt, shore = 0) => {
+// the seabed (the same big shape as ground.js's bedBase, without its fine relief)
+export const bedY = (x, z) => {
   const d = Math.max(-z + QUAY, 0);
-  if (d < shore - 2) return null;
-  const bedS = Math.max(SEA_Y - 6 - 0.022 * shore, -72);
-  const k = smooth(0, 60, shore), wl0 = (SEA_Y + level) * (1 - k) + (bedS + 0.6) * k;
-  return wl0 + tilt * Math.max(d - shore, 0) - d * d / 12742000;
+  return Math.max(SEA_Y - 2.0 - 0.012 * Math.min(d, 300) - 0.02 * Math.max(d - 300, 0) - 3.0 * Math.sin(x * 0.004 + 1.0) * smooth(100, 600, d), -125) - d * d / 12742000;
+};
+// the water's surface over a point z (the same as ground.js's waterAt): null where the edge has run out past it
+export const waterY = (z, level, tilt, shore = 0, wall = 0) => {
+  const d = Math.max(-z + QUAY, 0);
+  if (shore > 0 && d < shore - 2) return null;
+  return level + tilt * Math.max(d - shore, 0) + wall * smooth(shore + 1500, shore + 4500, d) - d * d / 12742000;
 };
 
 export function makeHarbour(scene, ctx) {
@@ -125,33 +127,48 @@ export function makeHarbour(scene, ctx) {
   scene.add(trawler);
   const TRAW = { x: -160, z: QUAY - 980, yaw: -0.4, L: 30 };
 
-  const place = (g, x, z, L, level, tilt, yaw, roll, v, ph, shore) => {
-    const w0 = waterY(z, level, tilt, shore), b = bedY(x, z);
+  const place = (g, x, z, L, level, tilt, yaw, roll, v, ph, shore, wall = 0) => {
+    const w0 = waterY(z, level, tilt, shore, wall), b = bedY(x, z);
     const w = w0 === null ? b - 10 : w0;
     const draft = L * 0.08;
     const afloat = w - b > draft;
     let y, r = 0, p = 0;
     if (afloat) { y = w + L * 0.02 + 0.08 * L * Math.sin(v * 1.3 + ph) * 0.02; r = 0.03 * Math.sin(v * 1.1 + ph); p = 0.02 * Math.sin(v * 0.9 + ph * 2); }
     else {
-      // aground: it settles over on its side over ~1 s from the moment it touched
+      // aground: it settles on its keel, then over on its side as the water drains from round it
       y = b + L * 0.05;
-      r = roll * clamp((draft - (w - b)) / (L * 0.08));
+      r = roll * smooth(0, 1, clamp((draft - (w - b)) / (L * 0.12)));
     }
     g.position.set(x, y, z);
     g.rotation.set(p, yaw, r);
     return afloat;
   };
+  // ships far out, carried up the face of the heaped sea (container ships and a tanker)
+  const FAR = [[-900, 6800, 0.6], [1600, 9200, -0.5], [-2800, 12800, 0.9], [3600, 16500, 0.2]].map(([x, d, yaw], i) => {
+    const g = ship.clone(); g.rotation.order = 'YXZ'; g.scale.setScalar(i === 3 ? 1.4 : 1); scene.add(g);
+    return { g, x, z: QUAY - d, yaw };
+  });
   return {
     BOATS, ship,
-    frame(v, s, level, tilt, gone, shore) {
+    frame(v, s, level, tilt, gone, shore, wall = 0, ceilAt = null) {
+      for (const f of FAR) {
+        const y = waterY(f.z, level, tilt, shore, wall);
+        const y2 = waterY(f.z - 60, level, tilt, shore, wall), y1 = waterY(f.z + 60, level, tilt, shore, wall);
+        f.g.visible = y !== null;
+        if (y === null) continue;
+        let yy = y + 4;
+        if (ceilAt) yy = Math.min(yy, ceilAt(f.x, f.z) - 30);
+        f.g.position.set(f.x, yy, f.z);
+        f.g.rotation.set(-Math.atan((y2 - y1) / 120), f.yaw, 0.05 * Math.sin(v * 0.7 + f.x));
+      }
       // the outflow: how far the water has carried each boat out to sea (only while it floats)
-      const out = smooth(0.4, 3.2, v);
+      const out = smooth(1.0, 6.0, v);
       for (const b of BOATS) {
         if (gone(b.x, b.z, v)) { b.g.visible = false; continue; }
         b.g.visible = true;
         const zz = b.z - b.drift * out * (1 - 0.5 * smooth(200, 600, -b.z + QUAY));
         const swing = smooth(0.4, 1.6, v);
-        place(b.g, b.x + 6 * out * Math.sin(b.ph), zz, b.L, level, tilt, b.yaw0 * (1 - swing) + Math.PI * 0.08 * Math.sin(b.ph) * swing, b.roll, v, b.ph, shore);
+        place(b.g, b.x + 6 * out * Math.sin(b.ph), zz, b.L, level, tilt, b.yaw0 * (1 - swing) + Math.PI * 0.08 * Math.sin(b.ph) * swing, b.roll, v, b.ph, shore, wall);
       }
       ship.visible = !gone(SHIP.x, SHIP.z, v);
       place(ship, SHIP.x, SHIP.z, 220, level, tilt, SHIP.yaw, 0.18, v, 1.3, shore);

@@ -14,7 +14,7 @@ import * as THREE from 'three';
 import { CAM0, TREES, LAMPS, FX, QUAY, SEA_Y, HERO, BLD, groundY } from './layout.js';
 import { B, HITS, V_SLOW, T_END } from './timeline.js';
 import { crackXAt } from './ground.js';
-import { makeRock, makeRockGeometry } from './rock.js';
+import { makeRock } from './rock.js';
 import { smooth, clamp, lerp, rng, DEG } from './util.js';
 
 // the crack: where its tip is (world z) and how wide it is (half-width, m)
@@ -59,49 +59,109 @@ export function makeEvents(scene, sh) {
   });
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
 
-  // ---------------- Phobos, and the string it breaks into ----------------
+  // ---------------- Phobos, and the pieces it breaks into ----------------
+  // 0:14.2-0:15.0 fractures glow across it; 0:15.0 it stretches along a line; 0:15.4 it splits in two, 0:15.9 into more, dust and
+  // sparks between them; from 0:16.3 the pieces (pale grey, faceted, tumbling, different sizes) spread across the sky and grow as
+  // they come nearer; one by one each leaves on its own slanted path, catches fire in the air and lands at its own spot.
   const phobos = makeRock(scene);
   phobos.mesh.visible = false;
-  phobos.uniforms.uK.value = 1;
-  const NPC = 26;
-  const pieceMat = new THREE.MeshStandardMaterial({ color: 0x4a423c, roughness: 0.95 });
-  const pieces = new THREE.InstancedMesh(makeRockGeometry(), pieceMat, NPC);
-  pieces.frustumCulled = false; pieces.renderOrder = -4;
-  pieces.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-  scene.add(pieces);
-  // each piece: its place along the string (0 = the leading end, lowest), its size, and where it goes: the five HITS, and the rest
-  // to far landings out at sea and over the land on both sides (each leaves the string F seconds before it lands)
+  phobos.uniforms.uK.value = 1; phobos.uniforms.uPale.value = 1;
+  const chunkGeo = (seed) => {
+    const g = new THREE.IcosahedronGeometry(1, 1).toNonIndexed();
+    const R = rng(seed), p = g.attributes.position, q = new THREE.Vector3();
+    const bump = Array.from({ length: 5 }, () => ({ v: new THREE.Vector3(R() * 2 - 1, R() * 2 - 1, R() * 2 - 1).normalize(), k: 0.15 + R() * 0.3 }));
+    const sq = [0.75 + R() * 0.5, 0.6 + R() * 0.4, 0.75 + R() * 0.5];
+    const key = (x) => Math.round(x * 1000);
+    const cache = new Map();
+    for (let i = 0; i < p.count; i++) {
+      q.fromBufferAttribute(p, i);
+      const k = `${key(q.x)},${key(q.y)},${key(q.z)}`;
+      if (!cache.has(k)) { let r = 1; for (const b of bump) r -= b.k * Math.max(0, q.clone().normalize().dot(b.v) - 0.4); cache.set(k, r); }
+      const r = cache.get(k);
+      p.setXYZ(i, q.x * r * sq[0], q.y * r * sq[1], q.z * r * sq[2]);
+    }
+    g.computeVertexNormals();
+    return g;
+  };
+  const CU2 = { uSun: { value: new THREE.Vector3(0, 0.2, 1) }, uTime: { value: 0 } };
+  const chunkMat = () => new THREE.ShaderMaterial({
+    uniforms: { ...CU2, uHot: { value: 0 }, uFront: { value: new THREE.Vector3(0, -1, 0) }, uCrack: { value: 0 } },
+    vertexShader: /* glsl */ `varying vec3 vP; varying vec3 vObj; void main(){ vObj = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uSun; uniform float uTime; uniform float uHot; uniform vec3 uFront; uniform float uCrack; varying vec3 vP; varying vec3 vObj;
+      float h3(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
+      float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+                   mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      void main(){
+        // flat facets (sharp sunlit faces), pale grey stone, a fresh pale face where it broke
+        vec3 N = normalize(cross(dFdx(vP), dFdy(vP)));
+        float m = n3(vObj * 4.0) * 0.6 + n3(vObj * 13.0) * 0.4;
+        vec3 stone = mix(vec3(0.2, 0.2, 0.2), vec3(0.48, 0.47, 0.46), m);
+        // the Sun from behind you lights the faces turned to you; faces turned away are in their own shade (sharp facets)
+        vec3 V = normalize(cameraPosition - vP);
+        float ndl = max(dot(N, normalize(uSun + vec3(0.35, 0.25, 0.0))), 0.0);
+        float face = max(dot(N, V), 0.0);
+        vec3 col = stone * (vec3(1.0, 0.94, 0.86) * (0.08 + 2.2 * ndl * ndl) + vec3(0.42, 0.2, 0.12) * 0.25) * (0.35 + 0.65 * face);
+        // the fractures still glowing a moment after the break
+        col += vec3(2.6, 1.3, 0.45) * uCrack * smoothstep(0.62, 0.8, n3(vObj * 6.0 + 3.0));
+        // in the air: its front white-hot, the rest flushed orange
+        float facing = dot(N, uFront);
+        float heat = smoothstep(0.1, 0.8, facing + 0.3 * (n3(vObj * 8.0 + uTime) - 0.5)) * uHot;
+        col = mix(col, mix(vec3(1.6, 0.45, 0.08), vec3(2.8, 1.8, 0.7), heat), heat * 0.9);
+        col += stone * vec3(1.2, 0.5, 0.15) * uHot * 0.5;
+        gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+  // the pieces: where each sits in the broken moon (along its long axis s, across it c), its size, where it lands and when
   const PIECES = [];
   {
     const R = rng(4040);
-    const far = [[-4200, -9000], [6500, -14000], [-11000, -6000], [2600, -26000], [-7000, -21000], [14000, -9000], [-16000, -15000], [9000, -31000], [-2500, -38000], [4800, -5200], [-6000, -4000], [11000, -18000]];
-    const farT = [16.6, 17.2, 18.9, 19.6, 21.6, 22.3, 24.4, 25.2, 27.1, 27.8, 30.2, 31.5];
-    const HS = [0.88, 0.72, 0.12, 0.02, 0.46];                        // (each from its own part of the string: paths from right, left, middle)
-    HITS.forEach((h, i) => PIECES.push({ s: HS[i], size: 0.9 + 0.3 * R(), land: new THREE.Vector3(h.x, 0, h.z), ground: true, t: h.t, F: 2.6, hit: i }));
-    far.forEach(([x, z], i) => PIECES.push({ s: R(), size: 0.6 + 0.5 * R(), land: new THREE.Vector3(CAM0.x + x, SEA_Y, CAM0.z + z), ground: false, t: farT[i], F: 2.0 + 0.6 * R(), hit: -1 }));
-    while (PIECES.length < NPC) PIECES.push({ s: R(), size: 0.4 + 0.5 * R(), land: null, t: 1e9, F: 2, hit: -1 });
-    PIECES.forEach((p, i) => { p.w = [R() * 2, R() * 2, R() * 2]; p.off = (R() - 0.5) * 1.6; p.seed = R(); p.i = i; });
+    const far = [[-4200, -9000], [6500, -14000], [-11000, -6000], [2600, -26000], [-7000, -21000], [14000, -9000], [-16000, -15000], [9000, -31000], [-2500, -38000], [4800, -5200], [-6000, -4000], [11000, -18000], [-13000, -27000], [17000, -22000]];
+    const farT = [17.4, 18.1, 19.9, 20.4, 22.3, 22.9, 24.6, 25.2, 27.0, 27.6, 29.6, 30.4, 31.2, 31.8];
+    const HS = [0.92, 0.75, 0.12, 0.02, 0.5];                         // (each of the five from its own part of the moon: paths from right, left, middle)
+    HITS.forEach((h, i) => PIECES.push({ s: HS[i], size: 1.1 + 0.3 * R(), land: new THREE.Vector3(h.x, 0, h.z), ground: true, t: h.t, F: 3.0, hit: i }));
+    far.forEach(([x, z], i) => PIECES.push({ s: R(), size: 0.55 + 0.6 * R(), land: new THREE.Vector3(CAM0.x + x, SEA_Y, CAM0.z + z), ground: false, t: farT[i], F: Math.min(2.8 + 1.2 * R(), farT[i] - (B.breakup + 1.6)), hit: -1 }));
+    PIECES.forEach((p, i) => {
+      p.c = (R() - 0.5) * 0.7; p.w = [R() * 3 - 1.5, R() * 3 - 1.5, R() * 3 - 1.5]; p.seed = R(); p.i = i;
+      p.mesh = new THREE.Mesh(chunkGeo(700 + i), chunkMat());
+      p.mesh.frustumCulled = false; p.mesh.visible = false; p.mesh.renderOrder = -4;
+      scene.add(p.mesh);
+    });
   }
-  // the string: from the leading end (lower, ahead) to the trailing end, growing longer as it is pulled apart
-  const stringAt = (v, m, s, off, out) => {
+  const ART = 3000;
+  // the broken moon's cloud: its centre drifts down Mars's face toward you, and grows; each piece's place in it
+  const cloudAt = (v, m) => {
     const p = phobosAt(Math.min(v, B.breakup), m);
-    const g = smooth(B.breakup, B.breakup + 7, v) * 0.75 + 0.25 * smooth(B.breakup, B.breakup + 1.2, v);
-    const L = 30 * g;                                                 // degrees long: it stretches out along its orbit
-    const az = p.az + (s - 0.5) * L + off * g, el = p.el - (s - 0.5) * L * 0.12 - 2.5 * g + off * 0.6 * g + 1.5 * Math.sin(s * 6.0 + 1.0) * g;
+    const g = smooth(B.breakup + 1.3, 27, v);
+    return { az: p.az - 2 * g, el: p.el + 2.5 * g, deg: p.deg * (1 + 1.6 * g) };
+  };
+  const placeIn = (p, v, m, out) => {
+    const cl = cloudAt(v, m);
+    const L = cl.deg;                                                 // the moon's length (degrees)
+    // it splits in two (0:15.4), each half stays one chunk a moment, then breaks into its pieces (0:15.9), then they spread
+    const half = p.s < 0.5 ? -1 : 1, within = p.s - (half > 0 ? 0.75 : 0.25);
+    const s1 = smooth(B.breakup + 0.4, B.breakup + 1.0, v), s2 = smooth(B.breakup + 0.9, B.breakup + 1.6, v), s3 = smooth(B.breakup + 1.3, 25, v);
+    const along = half * L * (0.24 + 0.32 * s1) + within * L * (0.3 + 1.1 * s2) + (p.s - 0.5) * 30 * s3;
+    const across = p.c * L * (0.12 + 0.4 * s2) + p.c * 9 * s3;
+    // the line it stretches along: slanting down to the right (toward the Earth's pull)
+    const az = cl.az + along * 0.94 + across * 0.34, el = cl.el - along * 0.34 + across * 0.94;
     return dirAE(az, el, out);
   };
-  // a piece's place while it flies: its direction slides along the sky from its spot on the string to its landing spot, and its
-  // distance falls from the string's (drawn at 3 km) to the landing's; it catches fire as it comes into the air
-  const ART = 3000;
+  // its size in the sky (degrees): its share of the moon, growing as the cloud comes nearer
+  const pieceDeg = (p, v, m) => cloudAt(v, m).deg * 0.26 * p.size * (1 + 0.55 * (1 - smooth(B.breakup + 0.9, B.breakup + 1.6, v)));
+  // a piece's place while it flies: its direction slides from its spot in the cloud to its landing, its distance falls from the
+  // cloud's (drawn at 3 km) to the landing's; it keeps growing until it is in the air, then it is its fire
   const flyAt = (p, v, m, out) => {
     const u = clamp((v - (p.t - p.F)) / p.F);
-    const d0 = stringAt(p.t - p.F, m, p.s, p.off, new THREE.Vector3());
+    const d0 = placeIn(p, p.t - p.F, m, new THREE.Vector3());
     const L = p.land, gy = !p.ground ? L.y : (L.z < QUAY ? sh.bedAt(L.x, L.z) : groundY(L.z));
     const toL = new THREE.Vector3(L.x - camera.position.x, gy - camera.position.y, L.z - camera.position.z);
     const dL = toL.length(); toL.normalize();
-    const w = Math.pow(u, 2.2);                                        // (slow off the string, fast at the end)
+    const w = Math.pow(u, 1.9);
     const dir = d0.clone().lerp(toL, w).normalize();
-    const dist = Math.exp(lerp(Math.log(ART), Math.log(dL), Math.pow(u, 1.6)));
+    const dist = Math.exp(lerp(Math.log(ART), Math.log(dL), Math.pow(u, 1.5)));
     return { pos: out.copy(dir).multiplyScalar(dist).add(camera.position), u, dist };
   };
 
@@ -140,7 +200,7 @@ export function makeEvents(scene, sh) {
       hz.crackX = crackXAt(CAM0.z - 8);
       // ---- the windows crack and fall out; the tower's top goes ----
       CU.uCrack.value = 0.95 * smooth(B.crack, B.crack + 4, v);
-      CU.uFall.value = smooth(B.tower, B.tower + 3.2, v);
+      CU.uFall.value = smooth(B.tower, B.tower + 3.2, v) + smooth(B.tower2, B.tower2 + 3.0, v);
       // ---- the ceiling: Mars's lowest point, once it is within 60 km of the ground ----
       ceil = m.P[1] - 3389.5 < 60 ? { x: m.P[0] * 1000, y: (m.P[1] - 3389.5) * 1000, z: m.P[2] * 1000, R: 3389500 } : null;
       CU.uCeil.value.set(ceil ? ceil.x : 0, ceil ? ceil.y : 1e9, ceil ? ceil.z : 0, 3389500);
@@ -201,6 +261,15 @@ export function makeEvents(scene, sh) {
           smoke.puff(HERO.x + 4 + (r() - 0.5) * 30 * (0.4 + uu), groundY(-108) + y0, -108 + (r() - 0.5) * 18, rad, 0.5 * smooth(-0.2, 0.6, a) * (1 - smooth(2.5, 6.0, a)), 0.62 + 0.2 * r(), 0, r());
         }
       }
+      // ---------------- the second tower (0:34): dust where its top lands in the street ----------------
+      {
+        const a2 = v - (B.tower2 + 1.8);
+        const t2 = BLD.find((b) => b.second);
+        if (t2 && a2 > -0.2 && a2 < 7) for (let k = 0; k < 24; k++) {
+          const r = rng(2900 + k), uu = clamp(a2 / 3.0), y0 = 4 + 26 * r() * uu, rad = 5 + 7 * r() * (0.4 + uu);
+          smoke.puff(t2.x - 14 - r() * 24, groundY(t2.z) + y0, t2.z + (r() - 0.5) * 30, rad, 0.5 * smooth(-0.2, 0.5, a2) * (1 - smooth(2.5, 6.0, a2)), 0.62 + 0.2 * r(), 0, r());
+        }
+      }
       // ---------------- dust jets out of the crack ----------------
       if (v > B.crack && v < B.crack + 8) {
         const tip = crackTip(v), W = crackW(v);
@@ -213,56 +282,75 @@ export function makeEvents(scene, sh) {
         }
       }
       // ---------------- Phobos ----------------
-      const ph = phobosAt(v, m);
-      const whole = v > B.phobos - 0.3 && v < B.breakup + 0.05;
+      const ph = phobosAt(Math.min(v, B.breakup), m);
+      const whole = v > B.phobos - 0.3 && v < B.breakup + 0.42;
       phobos.mesh.visible = whole;
+      const crackK = smooth(B.breakup - 0.8, B.breakup + 0.2, v);
       if (whole) {
         dirAE(ph.az, ph.el, rd);
         const rr = ART * Math.tan(ph.deg * 0.5 * DEG);
+        // it stretches along the line it will break on
+        const st = 1 + 0.45 * smooth(B.breakup, B.breakup + 0.42, v);
         phobos.mesh.position.copy(rd).multiplyScalar(ART).add(camera.position);
-        phobos.mesh.scale.set(rr * 1.25, rr * 0.82, rr);
-        phobos.mesh.rotation.set(0.6 + v * 0.11, 1.3 + v * 0.07, 0.2);
+        phobos.mesh.scale.set(rr * 1.25 * st, rr * 0.82 / Math.sqrt(st), rr);
+        phobos.mesh.rotation.set(0.3, 0.2, -0.35);
         phobos.mesh.updateMatrixWorld();
         const pu = phobos.uniforms;
-        pu.uSun.value.copy(GU.uSun.value); pu.uSunC.value.setRGB(1.0, 0.88, 0.72); pu.uSky.value.setRGB(0.9, 0.45, 0.25);    // (its fill light is Mars: red)
-        pu.uHot.value = 0; pu.uTime.value = v;
+        pu.uSun.value.copy(GU.uSun.value); pu.uSunC.value.setRGB(1.0, 0.9, 0.78); pu.uSky.value.setRGB(0.9, 0.45, 0.25);
+        pu.uHot.value = 0; pu.uTime.value = v; pu.uCrack.value = crackK;
         pu.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-        // the moment it gives: a flash of light along it
-        const brk = smooth(B.breakup - 0.6, B.breakup, v);
-        if (brk > 0) glows.add(phobos.mesh.position.x, phobos.mesh.position.y, phobos.mesh.position.z, rr * 2.5, 1.2 * brk, 0.7 * brk, 0.4 * brk);
       }
-      // the pieces: along the string, then each on its own path down the sky
-      if (v > B.breakup - 0.05) for (const p of PIECES) {
-        const onString = !p.land || v < p.t - p.F;
-        if ((p.land && v > p.t) || (!p.land && v > 31.5 + p.s * 2)) { pieces.setMatrixAt(p.i, zero); continue; }
+      // the pieces
+      const brk = v > B.breakup + 0.38;
+      CU2.uSun.value.copy(GU.uSun.value); CU2.uTime.value = v;
+      for (const p of PIECES) {
+        const msh = p.mesh;
+        if (!brk || v > p.t) { msh.visible = false; continue; }
+        msh.visible = true;
+        const flying = v > p.t - p.F;
         let pos, dist, u = 0;
-        if (onString) {
-          stringAt(v, m, p.s, p.off, rd);
-          dist = ART; pos = tmp.copy(rd).multiplyScalar(ART).add(camera.position);
-        } else {
-          const f = flyAt(p, v, m, tmp); pos = f.pos; dist = f.dist; u = f.u;
-        }
-        const sz0 = ART * Math.tan(ph.deg * 0.5 * DEG) * 0.32 * p.size * (1 - 0.3 * smooth(B.breakup, B.breakup + 8, v));
-        // (on its way down it shrinks toward its true size, but is never drawn smaller than a few pixels)
-        const sz = Math.max(sz0 * (dist / ART) * (onString ? 1 : 1 - 0.6 * u), dist * 0.0027 * p.size);
-        e4.set(p.w[0] * v, p.w[1] * v, p.w[2] * v);
-        m4.compose(p4.copy(pos), q4.setFromEuler(e4), s4.set(sz * 1.2, sz * 0.8, sz));
-        pieces.setMatrixAt(p.i, m4);
-        if (!onString) {
-          // its fire: the air takes hold of it over the second half of its fall; the trail runs back along its path
-          const fire2 = smooth(0.35, 0.7, u);
+        if (!flying) { placeIn(p, v, m, rd); dist = ART; pos = tmp.copy(rd).multiplyScalar(ART).add(camera.position); }
+        else { const f = flyAt(p, v, m, tmp); pos = f.pos; dist = f.dist; u = f.u; }
+        // its size: its share of the moon, growing as it comes; on the way down it grows on until the air takes it (then the fire
+        // is what you see), and it is never drawn smaller than a few pixels
+        const deg = pieceDeg(p, flying ? p.t - p.F : v, m) * (1 + 2.2 * smooth(0, 0.6, u)) * (1 - 0.7 * smooth(0.7, 0.97, u));
+        const sz = Math.max(dist * Math.tan(deg * 0.5 * DEG), dist * 0.0022 * p.size);
+        msh.position.copy(pos);
+        msh.scale.setScalar(sz);
+        msh.rotation.set(p.w[0] * v * 0.6, p.w[1] * v * 0.6, p.w[2] * v * 0.6);
+        msh.updateMatrixWorld();
+        const mu = msh.material.uniforms;
+        mu.uCrack.value = 1 - smooth(B.breakup + 0.4, B.breakup + 2.2, v);
+        const fire2 = smooth(0.35, 0.7, u);
+        mu.uHot.value = fire2;
+        if (flying) {
+          // its fire: the trail runs back along its own path
+          const back = flyAt(p, Math.max(p.t - p.F, v - 0.12), m, new THREE.Vector3()).pos;
+          mu.uFront.value.copy(pos).sub(back).normalize();
           const pts = [];
-          for (let k = 0; k < 8; k++) { const vv = v - k * 0.06 * p.F; if (vv < p.t - p.F) break; pts.push(flyAt(p, vv, m, new THREE.Vector3()).pos); }
-          const w = clamp(9000 * (p.hit >= 0 ? HITS[p.hit].big : 0.8) / Math.max(dist, 1), 4, 42) * (0.35 + 0.65 * fire2);
+          for (let k = 0; k < 9; k++) { const vv = v - k * 0.05 * p.F; if (vv < p.t - p.F) break; pts.push(flyAt(p, vv, m, new THREE.Vector3()).pos); }
+          const w = clamp(9000 * (p.hit >= 0 ? HITS[p.hit].big : 0.8) / Math.max(dist, 1), 4, 42) * (0.25 + 0.75 * fire2);
           for (let k = 0; k + 1 < pts.length; k++) {
             const a1 = 1 - k / pts.length;
-            streaks.add(pts[k + 1], pts[k], w * a1 * 0.7, w * a1, 3.2 * fire2 + 0.4, 1.8 * fire2 + 0.25, 0.8 * fire2 + 0.15, 4, p.seed + k * 0.07, w);
+            streaks.add(pts[k + 1], pts[k], w * a1 * 0.7, w * a1, 3.2 * fire2 + 0.3, 1.8 * fire2 + 0.25, 0.8 * fire2 + 0.2, 4, p.seed + k * 0.07, w);
           }
-          glows.add(pos.x, pos.y, pos.z, Math.max(sz * 3, dist * 0.004) * (0.4 + fire2), 3.2 * fire2, 2.2 * fire2, 1.1 * fire2);
+          glows.add(pos.x, pos.y, pos.z, Math.max(sz * 3, dist * 0.004) * (0.3 + fire2), 3.2 * fire2, 2.2 * fire2, 1.1 * fire2);
         }
       }
-      pieces.instanceMatrix.needsUpdate = true;
-      pieces.visible = v > B.breakup - 0.05;
+      // dust and sparks between the pieces as it comes apart
+      if (v > B.breakup - 0.1 && v < B.breakup + 3.5) {
+        const k = smooth(B.breakup - 0.1, B.breakup + 0.4, v) * (1 - smooth(B.breakup + 1.5, B.breakup + 3.5, v));
+        for (let j = 0; j < 40; j++) {
+          const r = rng(6000 + j);
+          const q = { s: r(), c: (r() - 0.5) * 0.9 };
+          placeIn(q, v, m, rd);
+          const d2 = ART * (0.98 + 0.04 * r());
+          const P = tmp.copy(rd).multiplyScalar(d2).add(camera.position);
+          const tw = 0.5 + 0.5 * Math.sin(v * 23 + j * 7);
+          if (j < 30) glows.add(P.x + (r() - 0.5) * 60, P.y + (r() - 0.5) * 60, P.z, 5 + 8 * r(), 3.0 * k * tw, 1.7 * k * tw, 0.6 * k * tw);
+          else smoke.puff(P.x, P.y, P.z, 14 + 18 * r() * smooth(B.breakup, B.breakup + 2, v), 0.28 * k, 0.3, 0.1, r());
+        }
+      }
       // where the far ones land near the horizon: a flash and a plume
       for (const p of PIECES) {
         if (p.hit >= 0 || !p.land) continue;
@@ -360,6 +448,13 @@ export function makeEvents(scene, sh) {
           smoke.puff(b.x + Math.cos(a) * spread, Math.min(hc - 3, b.top) - 2 - 6 * r(), b.z + Math.sin(a) * spread * 0.7, 3 + 6 * k * r(), 0.45 * smooth(-2, 4, over), 0.45 + 0.2 * r(), 0.35, r());
         }
         glows.add(b.x, hc - 2, b.z, b.w * 1.4, 1.6 * smooth(-2, 6, over), 0.7 * smooth(-2, 6, over), 0.25 * smooth(-2, 6, over));
+        // glass and pieces of the crushed floors raining down its faces (falling further the deeper it is crushed)
+        if (over > 0) for (let j = 0; j < 26; j++) {
+          const r = rng(7000 + Math.round(b.seed * 1000) + j), side = r() < 0.5 ? -1 : 1, along = (r() - 0.5);
+          const fall = (4 + 18 * r()) * clamp(over / 30) , px = b.x + (r() < 0.5 ? side * b.w * 0.5 : along * b.w), pz = b.z + (r() < 0.5 ? along * b.d : side * b.d * 0.5);
+          const tw = 0.5 + 0.5 * Math.sin(av * 30 + j);
+          glows.add(px + side * fall * 0.15, hc - 3 - fall, pz, 0.5 + 0.6 * r(), 1.8 * tw + 0.4, 1.5 * tw + 0.35, 1.2 * tw + 0.3);
+        }
       }
     },
   };

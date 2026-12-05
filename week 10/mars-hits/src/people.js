@@ -99,6 +99,8 @@ export function posAt(p, v) {
       const x = x0 + R() * (x1 - x0), z = z0 + R() * (z1 - z0);
       if (!clear(x, z)) continue;
       if (tag === 'rail' && Math.abs(x) > 7 && Math.abs(x) < ROAD_X + 1) continue;
+      // (the first stretch of the steep street below you is left clear, so you see over it to the bay)
+      if (!tag && Math.abs(x) < PROM && z < 2 && z > -12) continue;
       const p = { x, z, s: R() < 0.07 ? 0.66 : 0.92 + R() * 0.16, rail: tag === 'rail' };
       p.act = R() < 0.42 ? 'point' : R() < 0.55 ? 'phone' : R() < 0.5 ? 'head' : 'look';
       // (a gap straight ahead of you so the street shows)
@@ -273,6 +275,16 @@ export function makePeople(scene) {
           yaw += k * (Math.PI * 0.92 * p.side);
           armL = lerp(armL, 0.6, k); armR = lerp(armR, 0.65, k); look = lerp(look, -0.5, k); pitch = lerp(pitch, 0.45, k);
           sit = lerp(sit, (p.near ? 0.9 : 0.6) * (0.6 + 0.4 * p.down), k);
+        }
+        // --- 0:37 a third lighter: some hop on the spot to feel it, and go up a third higher than they could (0.65 m, not 0.5) ---
+        if (!a.moving && (p.turn || p.act === 'kid') && !p.rail) {
+          const k = ph(36.9, 0.3) * (1 - ph(39.3, 0.3));
+          if (k > 0) { const per = 0.95, tt = ((v + p.ph * per) % per) / per; y += k * 0.65 * (p.act === 'kid' ? 0.8 : 1) * 4 * tt * (1 - tt); sit *= 1 - k; look = lerp(look, 0.6, k); armL = lerp(armL, 1.1, k * 0.6); armR = lerp(armR, 1.0, k * 0.6); }
+        }
+        // --- 0:39.6 the air glows, the ground of Mars comes down: everyone drops flat ---
+        {
+          const k = ph(39.6, 0.6);
+          if (k > 0 && !a.moving) { sit = lerp(sit, 1.0, k); pitch = lerp(pitch, 1.15, k); armL = lerp(armL, 1.45, k); armR = lerp(armR, 1.45, k); look = lerp(look, -0.3, k); roll *= 1 - k; }
         }
         // --- the crack: nobody stands in it (they step back from its edge as it opens) ---
         {

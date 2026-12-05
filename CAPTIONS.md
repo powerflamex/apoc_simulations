@@ -3998,7 +3998,7 @@ Would you run, or watch? 👇
 
 #whatif #space #mars #science #simulation
 
-Cover: `week 10/mars-hits/out/mars-hits_v4_cover.png` (`node render.mjs --cover 19.6`, remade after the rework: Mars from NASA's map filling the top of the frame, its curved edge over the bare bay and the pier, the canyon across it, the string of Phobos's pieces under its edge and two streaking down, the crowd below; "WHAT IF / Mars / crashed into Earth?").
+Cover: `week 10/mars-hits/out/mars-hits_v4_cover.png` (`node render.mjs --cover 20.3`, remade Dec 4: Mars from NASA's map over the top of the frame, the grey faceted pieces of its moon falling in front of it, one burning in over the bare bay and the pier, the crowd below; "WHAT IF / Mars / crashed into Earth?").
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of

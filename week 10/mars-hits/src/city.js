@@ -150,7 +150,7 @@ function facadeMaterial() {
         if (aFx.x > 0.0 && uFall > 0.0) {
           float sy = length(instanceMatrix[1].xyz), sxx = length(instanceMatrix[0].xyz);
           float wy = transformed.y * sy, wx = transformed.x * sxx, h0 = aFx.z;
-          float f = clamp((uFall - aFx.y) / max(1.0 - aFx.y, 0.1), 0.0, 1.0);
+          float f = clamp(uFall - aFx.y, 0.0, 1.0);
           float hs = instanceMatrix[3].x < 0.0 ? 1.0 : -1.0;
           float th = hs * aFx.x * 1.45 * f * f;
           if (wy > h0) {
@@ -172,7 +172,9 @@ function facadeMaterial() {
           float dx = wp.x - uCeil.x, dz = wp.z - uCeil.z;
           float hc = uCeil.y + (dx * dx + dz * dz) / (2.0 * uCeil.w) - 0.4;
           float base = instanceMatrix[3].y;
-          if (wp.y > hc) { float over = wp.y - hc; wp.y = hc - min(over, (hc - base)) * 0.015; transformed.y = (wp.y - base) / sy; }
+          // (the floors above it are stacked into a crushed band just under it: their windows squeezed together, floor by floor)
+          float top = base + sy;
+          if (wp.y > hc && top > hc) { float t = (wp.y - hc) / max(top - hc, 0.01); float band = min(0.2 * (top - hc), 0.5 * max(hc - base, 0.0)); wp.y = hc - band * (1.0 - t); transformed.y = (wp.y - base) / sy; }
         }
         // the tsunami: once its front reaches a building's sea face, the building goes over toward you (hinged on its bottom edge
         // on the land side), is carried up the street and sinks into the water; the towers only lean back and settle

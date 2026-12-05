@@ -15,7 +15,7 @@ export const GU = {
   uSkyHi: { value: new THREE.Color(0.1, 0.3, 0.78) }, uSkyLo: { value: new THREE.Color(0.62, 0.78, 0.95) }, uSun: { value: new THREE.Vector3(0.3, 0.6, 0.7) },
   uSunCol: { value: new THREE.Color(1, 0.9, 0.7) }, uSunA: { value: 0.02 },
   uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 },
-  uQuake: { value: 0 }, uTilt: { value: 0 }, uShore: { value: 0 }, uFront: { value: 1e6 }, uRed: { value: 0 }, uLevel: { value: 0 }, uWet: { value: 0 }, uAsh: { value: 0 }, uCrackTip: { value: 1e5 }, uCrackW: { value: 0 }, uFlood: { value: 0 }, uFlash: { value: 0 }, uGlowBomb: { value: 0 }, uFbDir: { value: new THREE.Vector3(0, 0.05, -1) }, uFbCol: { value: new THREE.Color(0, 0, 0) },
+  uQuake: { value: 0 }, uTilt: { value: 0 }, uShore: { value: 0 }, uWall: { value: 0 }, uCeilV: { value: new THREE.Vector4(0, 1e9, 0, 3389500) }, uFront: { value: 1e6 }, uRed: { value: 0 }, uLevel: { value: 0 }, uWet: { value: 0 }, uAsh: { value: 0 }, uCrackTip: { value: 1e5 }, uCrackW: { value: 0 }, uFlood: { value: 0 }, uFlash: { value: 0 }, uGlowBomb: { value: 0 }, uFbDir: { value: new THREE.Vector3(0, 0.05, -1) }, uFbCol: { value: new THREE.Color(0, 0, 0) },
 };
 
 const NOISE = /* glsl */ `
@@ -155,61 +155,98 @@ export function makeGround(scene) {
   cg.receiveShadow = true;
   scene.add(cg);
 
-  // ---- the bay: open sea to the horizon ----
+  // ---- the bay: the seabed, the water on it, the open sea ----
+  // The seabed: shallow at the quay (2 m), then down at 1.2% to 300 m out, 2% beyond, a floor at -125 m; a wide swell across it; and
+  // fine relief (bumps, runnels, rocks) drawn in the shaders only. The water: a level surface (uLevel, the height of the water at
+  // its edge) whose edge is wherever it meets that bed, so it is ragged and leaves pools in the dips; beyond the edge (uShore, m
+  // out) it climbs toward Mars at uTilt (its sideways pull / g), with a steeper wall of water further out (uWall, m high); never
+  // higher than Mars's ground over it (uCeilV: its lowest point x, height, z, radius); the Earth's curve drops the far sea.
+  const BAY = /* glsl */ `
+    uniform float uLevel; uniform float uTilt; uniform float uShore; uniform float uWall; uniform vec4 uCeilV;
+    float bedBase(float x, float d) {
+      float b = ${SEA_Y.toFixed(2)} - 2.0 - 0.012 * min(d, 300.0) - 0.02 * max(d - 300.0, 0.0) - 3.0 * sin(x * 0.004 + 1.0) * smoothstep(100.0, 600.0, d);
+      return max(b, -125.0);
+    }
+    float waterAt(float d) {
+      float w = uLevel + uTilt * max(d - uShore, 0.0) + uWall * smoothstep(uShore + 1500.0, uShore + 4500.0, d);
+      return w - d * d / 12742000.0;
+    }
+    float ceilAt(vec2 P) { vec2 q = P - uCeilV.xz; return uCeilV.y + dot(q, q) / (2.0 * uCeilV.w); }
+  `;
+  const RELIEF = /* glsl */ `
+    float relief(vec2 P) {
+      // gentle bumps, a few long runnels draining out to sea, and the odd rock
+      float n = gn(P * 0.045) * 1.1 + gn(P * 0.19) * 0.45 + gn(P * 0.9) * 0.12;
+      float run = 1.0 - smoothstep(0.0, 0.07, abs(gn(vec2(P.x * 0.03, P.y * 0.006)) - 0.5));
+      return (n - 0.85) - 0.9 * run;
+    }
+  `;
   const seaMat = new THREE.ShaderMaterial({
     uniforms: GU,
     vertexShader: /* glsl */ `
-      uniform float uLevel; uniform float uTilt; uniform float uShore;
-      varying vec3 vW; varying float vSlope;
+      ${BAY}
+      varying vec3 vW; varying float vSlope; varying float vPress;
       void main() {
         vec4 w = modelMatrix * vec4(position, 1.0);
-        // the sea's surface: full (uShore 0) it lies at sea level; as Mars pulls it away the shoreline runs out (uShore, m
-        // from the quay) and the water's edge sits on the seabed there; beyond it the surface climbs toward Mars at uTilt
-        // (Mars's sideways pull / g, m per m); the Earth's curve drops the far sea
         float d = max(-w.z + ${QUAY.toFixed(1)}, 0.0);
-        float bedS = max(${(SEA_Y - 6.0).toFixed(2)} - 0.022 * uShore, -72.0);
-        float wl0 = mix(${SEA_Y.toFixed(2)} + uLevel, bedS + 0.6, smoothstep(0.0, 60.0, uShore));
-        float y = wl0 + uTilt * max(d - uShore, 0.0) - d * d / 12742000.0;
-        if (d < uShore - 2.0) y = -400.0;
-        w.y = y; vW = w.xyz; vSlope = uTilt;
+        float y = waterAt(d);
+        float yc = ceilAt(w.xz) - 3.0;
+        vPress = smoothstep(-40.0, 0.0, y - yc);
+        w.y = min(y, yc);
+        vW = w.xyz;
+        // the local slope (the wall's face is steeper)
+        float e = 30.0;
+        vSlope = (waterAt(d + e) - waterAt(max(d - e, 0.0))) / (2.0 * e);
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform vec3 uSkyHi; uniform vec3 uSkyLo; uniform vec3 uSun; uniform vec3 uSunCol; uniform float uSunA;
       uniform float uBoil; uniform float uSteam; uniform float uEnd; uniform vec3 uHaze; uniform float uHazeD; uniform float uQuake;
       uniform float uRed; uniform vec3 uFbDir; uniform vec3 uFbCol; uniform float uFront; uniform float uFlash; uniform float uAsh;
-      varying vec3 vW; varying float vSlope;
+      varying vec3 vW; varying float vSlope; varying float vPress;
       ${NOISE}
+      ${BAY}
+      ${RELIEF}
       void main() {
         vec3 V = normalize(vW - cameraPosition);
         vec2 P = vW.xz;
+        float d = max(-P.y + ${QUAY.toFixed(1)}, 0.0);
         float dist = length(vW - cameraPosition);
-        // ripples on the swell (faded out where they'd be smaller than a pixel)
+        // how deep it is here, on the fine seabed: none -> the seabed shows (a ragged edge, pools left in the dips)
+        float depth = vW.y - (bedBase(P.x, d) + relief(P));
+        if (depth < 0.0 && d < uShore + 3000.0) discard;
+        // flow: everything near the edge streams out to sea
+        float nearEdge = 1.0 - smoothstep(0.0, 260.0 + 0.15 * uShore, d - uShore);
         float fade = 1.0 - smoothstep(300.0, 2600.0, dist);
-        vec2 rp = P * 0.35 + vec2(uTime * 0.6, uTime * 0.4);
+        vec2 rp = P * 0.35 + vec2(uTime * 0.6, uTime * 0.4 + uTime * 3.0 * nearEdge);
         vec2 grad = vec2(gn(rp + vec2(0.1, 0.0)) - gn(rp - vec2(0.1, 0.0)), gn(rp + vec2(0.0, 0.1)) - gn(rp - vec2(0.0, 0.1))) * 2.5;
         vec2 rp2 = P * 0.045 + vec2(uTime * 0.12, -uTime * 0.09);
         vec2 gr2 = vec2(gn(rp2 + vec2(0.1, 0.0)) - gn(rp2 - vec2(0.1, 0.0)), gn(rp2 + vec2(0.0, 0.1)) - gn(rp2 - vec2(0.0, 0.1))) * 3.0;
-        // the surface leans up toward Mars (its normal tips back toward you); white water streaming down the slope
-        vec3 N = normalize(vec3(0.0, 1.0, vSlope) + vec3(grad.x, 0.0, grad.y) * 0.18 * fade + vec3(gr2.x, 0.0, gr2.y) * (0.1 + 1.2 * vSlope));
+        vec3 N = normalize(vec3(0.0, 1.0, vSlope) + vec3(grad.x, 0.0, grad.y) * (0.18 + 0.25 * nearEdge) * fade + vec3(gr2.x, 0.0, gr2.y) * (0.1 + 1.2 * min(vSlope, 0.3)));
         vec3 R = reflect(V, N);
         float fres = 0.02 + 0.98 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
         vec3 deep = vec3(0.04, 0.12, 0.17);
+        // shallow water over mud: brown and clear-ish
+        deep = mix(vec3(0.16, 0.13, 0.08), deep, smoothstep(0.0, 3.0, depth));
         vec3 c = mix(deep, skyRef(R), fres);
-        // the Sun's glitter path
         float sp = max(dot(R, uSun), 0.0);
         float spread = 0.002 + uSunA * 0.9;
         c += uSunCol * (smoothstep(cos(spread * 3.0), cos(spread * 0.6), sp) * 2.2 + pow(sp, 600.0) * 3.0) * (0.4 + 0.6 * gn(P * 0.8 + uTime));
-        // the fireball's glitter path
         float fp = max(dot(R, uFbDir), 0.0);
         c += uFbCol * (pow(fp, 30.0) * 0.6 + pow(fp, 400.0) * 1.5) * (0.5 + 0.5 * gn(P * 0.5 + uTime));
-        // the heaped sea: a dark green-blue slope streaked with white water running down it
-        float hill = smoothstep(0.008, 0.05, vSlope) * smoothstep(5000.0, 9000.0, -P.y);
+        // the ragged foam line where the water runs off the mud, and foam lines streaming out to sea behind it
+        float edgeFoam = 1.0 - smoothstep(0.05, 0.5 + 0.4 * gn(P * 0.3 + uTime), depth);
+        float streaks = smoothstep(0.62, 0.8, gn(vec2(P.x * 0.09, P.y * 0.012 + uTime * 1.6)) * 0.7 + gn(vec2(P.x * 0.4, P.y * 0.05 + uTime * 2.4)) * 0.3);
+        float foam = max(edgeFoam * 0.95, streaks * nearEdge * 0.75);
+        c = mix(c, vec3(0.86, 0.86, 0.84), foam * smoothstep(${(SEA_Y - 0.05).toFixed(2)}, ${(SEA_Y - 0.4).toFixed(2)}, uLevel));
+        // the heaped sea: a dark green-blue slope, the wall's face streaked with white water running down it
+        float hill = smoothstep(0.008, 0.05, vSlope) * smoothstep(uShore + 500.0, uShore + 3000.0, d);
         c = mix(c, vec3(0.03, 0.09, 0.12) + skyRef(R) * 0.08, hill * 0.75);
-        float foam = smoothstep(0.55, 0.78, gn(vec2(P.x * 0.0035, P.y * 0.0009 + uTime * 0.5)) * 0.6 + gn(vec2(P.x * 0.016, P.y * 0.004 - uTime * 1.1)) * 0.4);
-        c = mix(c, vec3(0.82, 0.84, 0.86), foam * hill * 0.6);
+        float hf = smoothstep(0.55, 0.78, gn(vec2(P.x * 0.0035, P.y * 0.0009 + uTime * 0.5)) * 0.6 + gn(vec2(P.x * 0.016, P.y * 0.004 - uTime * 1.1)) * 0.4);
+        c = mix(c, vec3(0.82, 0.84, 0.86), hf * hill * (0.45 + 0.4 * smoothstep(0.1, 0.25, vSlope)));
         c = mix(c, vec3(0.1, 0.1, 0.1), uAsh * 0.6);
-        // where the heaped sea reaches up under Mars's glowing air: steam, lit orange
+        // where Mars's glowing ground presses the sea flat: boiling, glowing steam
+        c = mix(c, vec3(1.5, 0.75, 0.4) * (0.6 + 0.5 * gn(P * 0.002 + uTime * 0.4)), vPress * 0.85);
         c = mix(c, vec3(1.3, 0.7, 0.4), uSteam * smoothstep(8000.0, 40000.0, dist) * (0.5 + 0.5 * gn(P * 0.0004 + uTime * 0.3)));
         c = mix(c, uHaze, (1.0 - exp(-dist / uHazeD)) * (1.0 - 0.6 * smoothstep(0.008, 0.05, vSlope)));
         gl_FragColor = vec4(c, 1.0);
@@ -218,7 +255,7 @@ export function makeGround(scene) {
   // rows close together near the shore (where the water's edge runs out), wide far off
   const seaGeo = new THREE.BufferGeometry();
   {
-    const NR = 420, xs = [-45000, -12000, -3000, -800, 0, 800, 3000, 12000, 45000], pos = [], idx = [];
+    const NR = 520, xs = [-45000, -12000, -3000, -800, 0, 800, 3000, 12000, 45000], pos = [], idx = [];
     for (let r = 0; r <= NR; r++) { const d = 60000 * Math.pow(r / NR, 2.2); for (const x of xs) pos.push(x, 0, QUAY - d); }
     const nx = xs.length;
     for (let r = 0; r < NR; r++) for (let c = 0; c < nx - 1; c++) { const a = r * nx + c, b2 = a + 1, c2 = a + nx, d2 = c2 + 1; idx.push(a, b2, c2, b2, d2, c2); }
@@ -227,29 +264,46 @@ export function makeGround(scene) {
   const sea = new THREE.Mesh(seaGeo, seaMat);
   sea.frustumCulled = false;
   scene.add(sea);
-  // the sea floor, a shelf that rises toward the quay: it only shows when the water draws back (tsunami.js sets uLevel)
+  // the seabed, uncovered: dark shining wet mud, pools and runnels mirroring the sky, rocks and weed near the quay
   const bedMat = new THREE.ShaderMaterial({
     uniforms: GU,
-    vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); float d = max(-w.z - ${(-QUAY).toFixed(1)}, 0.0); w.y = ${(SEA_Y - 6.0).toFixed(2)} - 0.022 * d - 3.0 * sin(w.x * 0.004 + 1.0) * smoothstep(100.0, 600.0, d); w.y = max(w.y, -72.0) - d * d / 12742000.0; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: /* glsl */ `uniform vec3 uHaze; uniform float uHazeD; uniform vec3 uSkyLo; uniform vec3 uSkyHi; uniform float uTime; uniform float uLevel; uniform float uShore; varying vec3 vW; ${NOISE}
+    vertexShader: /* glsl */ `${BAY}
+      varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); float d = max(-w.z + ${QUAY.toFixed(1)}, 0.0);
+        w.y = bedBase(w.x, d) - 0.9 - d * d / 12742000.0; vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: /* glsl */ `uniform vec3 uHaze; uniform float uHazeD; uniform vec3 uSkyLo; uniform vec3 uSkyHi; uniform float uTime; uniform vec3 uSun; varying vec3 vW; ${NOISE}
+      ${BAY}
+      ${RELIEF}
       void main(){
-        float n = gn(vW.xz * 0.05) * 0.5 + gn(vW.xz * 0.3) * 0.35 + gn(vW.xz * 1.6) * 0.15;
-        vec3 mud = mix(vec3(0.11, 0.085, 0.06), vec3(0.24, 0.19, 0.13), n);
-        // wet and shining at the waterline, drier further up
-        float bedS = max(${(SEA_Y - 6.0).toFixed(2)} - 0.022 * uShore, -72.0);
-        float wl = smoothstep(2.5, 0.0, vW.y - mix(${SEA_Y.toFixed(2)} + uLevel, bedS, smoothstep(0.0, 60.0, uShore)));
-        // the shining wet sand just behind the retreating edge, and pools left in the dips
-        wl = max(wl, 0.6 * smoothstep(400.0, 0.0, abs(max(-vW.z + ${QUAY.toFixed(1)}, 0.0) - uShore)) * step(0.5, gn(vW.xz * 0.02)));
-        mud = mix(mud, mud * 0.55 + skyRef(normalize(vec3(0.0, 0.2, -1.0))) * 0.18, wl);
-        // channels and ripples
-        mud *= 0.85 + 0.3 * step(0.55, gn(vec2(vW.x * 0.12, vW.z * 0.9)));
+        vec2 P = vW.xz;
+        float d = max(-P.y + ${QUAY.toFixed(1)}, 0.0);
+        float rel = relief(P);
+        vec3 V = normalize(vW - cameraPosition);
         float dist = length(vW - cameraPosition);
+        float n = gn(P * 0.05) * 0.5 + gn(P * 0.3) * 0.35 + gn(P * 1.6) * 0.15;
+        // dark wet mud, sandier on the bumps
+        vec3 mud = mix(vec3(0.055, 0.04, 0.028), vec3(0.19, 0.14, 0.09), n * 0.7 + 0.3 * smoothstep(-0.2, 0.4, rel));
+        // weed near the quay and on the rocks; rocks
+        float rock = smoothstep(0.72, 0.8, gn(P * 0.6 + 4.0)) * (0.3 + 0.7 * smoothstep(600.0, 50.0, d));
+        mud = mix(mud, vec3(0.05, 0.07, 0.035) * (0.8 + 0.4 * n), smoothstep(250.0, 30.0, d) * smoothstep(0.45, 0.65, gn(P * 0.15 + 9.0)) * 0.8);
+        mud = mix(mud, vec3(0.16, 0.15, 0.14) * (0.7 + 0.5 * gn(P * 3.0)), rock);
+        // how long ago the water left: everything is still wet; the most recently left the most mirror-like
+        float since = clamp((uShore - d) / max(uShore, 1.0), 0.0, 1.0);
+        // pools in the dips and runnels draining to sea: they mirror the sky
+        float pool = smoothstep(-0.45, -0.75, rel) * (0.75 + 0.25 * (1.0 - since));
+        vec3 Nn = normalize(vec3((gn(P * 0.4 + 1.0) - 0.5) * 0.12, 1.0, (gn(P * 0.4 + 7.0) - 0.5) * 0.12));
+        vec3 R = reflect(V, Nn);
+        float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-V, Nn), 0.0), 5.0);
+        vec3 sky = skyRef(R);
+        // the wet film everywhere: a glossy sheen (stronger at a glancing look)
+        float wet = 0.3 + 0.35 * (1.0 - since);
+        mud = mud * (1.0 - 0.2 * wet) + sky * fres * wet * 0.3 * (0.4 + 0.6 * smoothstep(0.35, 0.65, gn(P * 0.08 + 2.0)));
+        mud = mix(mud, sky * 0.85 + vec3(0.02, 0.03, 0.03), pool * (0.5 + 0.5 * fres));
         mud = mix(mud, uHaze, 1.0 - exp(-dist / uHazeD));
         gl_FragColor = vec4(mud, 1.0);
       }`,
   });
-  const bed = new THREE.Mesh(new THREE.PlaneGeometry(14000, 9000, 140, 220).rotateX(-Math.PI / 2), bedMat);
-  bed.position.set(0, 0, QUAY - 4500);
+  const bed = new THREE.Mesh(new THREE.PlaneGeometry(16000, 12000, 160, 300).rotateX(-Math.PI / 2), bedMat);
+  bed.position.set(0, 0, QUAY - 6000);
   bed.frustumCulled = false;
   scene.add(bed);
   // the quay's wall

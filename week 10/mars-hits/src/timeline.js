@@ -48,7 +48,7 @@ const DIAM0 = TAB[Math.round(1800 / DT)].diam, DIAM1 = TAB[Math.round(1 / DT)].d
 const KD = Math.log(DIAM1 / DIAM0) / V_SLOW;
 // story seconds before the touch at video time v
 const CEIL1 = ceilAt(1);
-export const SLOW_HALF = (T_END - V_SLOW) / Math.log2(CEIL1 / 0.0046);        // the ceiling reaches your phone (4.6 m) at the white
+export const SLOW_HALF = (T_END - V_SLOW) / Math.log2(CEIL1 / 0.0021);        // the ceiling reaches the lowered phone (2.1 m) at the white
 const tOfDiam = (d) => {
   let lo = Math.round(1 / DT), hi = Math.round(1800 / DT);
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TAB[m].diam > d) lo = m; else hi = m; }
@@ -99,6 +99,7 @@ export const B = {
   crack: 6.0,            // the street cracks down the middle; glass rains
   slide: 9.0,            // cars slide down the steep street
   tower: 12.0,           // the waterfront tower's top snaps
+  tower2: 33.6,          // a tower on the right goes over into the street (the ground shaking, a tenth of g pulling it sideways)
   phobos: 9.5,           // Phobos comes out from behind Mars's edge and crosses its face
   breakup: 15.0,         // it breaks into a string of pieces
   sun: 40.7,             // Mars covers the Sun (behind you)
@@ -107,11 +108,11 @@ export const B = {
 };
 // the pieces of Phobos you see land: [video s, x, z (world m), size]: each nearer than the last
 export const HITS = [
-  { t: 18.0, x: 70, z: -760, big: 2.2 },        // the bare seabed, 770 m out
-  { t: 20.8, x: 24, z: -150, big: 1.5 },        // the pier at the quay, 160 m
-  { t: 23.6, x: 9, z: -112, big: 1.25 },        // the right-hand road at the bottom of the street, 120 m
-  { t: 26.4, x: -11.5, z: -52, big: 1.05 },     // the left-hand road, 60 m
-  { t: 29.0, x: 2.5, z: -17, big: 0.85 },       // the street below you, 25 m
+  { t: 19.0, x: 70, z: -760, big: 2.2 },        // the bare seabed, 770 m out
+  { t: 21.4, x: 24, z: -150, big: 1.5 },        // the pier at the quay, 160 m
+  { t: 23.8, x: 9, z: -112, big: 1.25 },        // the right-hand road at the bottom of the street, 120 m
+  { t: 26.2, x: -11.5, z: -52, big: 1.05 },     // the left-hand road, 60 m
+  { t: 28.6, x: 2.5, z: -17, big: 0.85 },       // the street below you, 25 m
 ];
 
 // ---------------- the white at the end ----------------
@@ -119,7 +120,17 @@ export function whiteAt(v) { return smooth(T_END, T_END + 0.15, v); }
 
 // ---------------- the counter: one countdown, to the touch ----------------
 const mmss = (T) => { const t = Math.max(0, Math.ceil(T - 1e-6)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
-export function counterAt(v) { return { label: 'MARS HITS YOU IN', value: v >= T_END ? '00:00' : mmss(storyT(v)) }; }
+export function counterAt(v) {
+  if (v >= T_END) return { label: 'MARS HITS YOU IN', value: '00:00.00' };
+  // the last real second in tenths
+  // the last real second: tenths, then (the last tenth, where the slow motion is deepest) hundredths
+  if (v >= V_SLOW) {
+    const T = storyT(v);
+    if (T > 0.1) { const t = Math.ceil(T * 10 - 1e-6) / 10; return { label: 'MARS HITS YOU IN', value: `00:0${t.toFixed(1)}` }; }
+    const t = Math.ceil(T * 100 - 1e-6) / 100; return { label: 'MARS HITS YOU IN', value: `00:0${t.toFixed(2)}` };
+  }
+  return { label: 'MARS HITS YOU IN', value: mmss(storyT(v)) };
+}
 export const lineAt = (v) => (v >= V_SLOW ? 'SLOW MOTION' : 'TIME-LAPSE');
 
 // ---------------- the gold popups (a phrase, no number) and the captions (what it does to you, one hard number) ----------------

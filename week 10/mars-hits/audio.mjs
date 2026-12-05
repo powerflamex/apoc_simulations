@@ -128,8 +128,8 @@ export function makeSoundtrack(outFile) {
     { const a = smooth(B.slide, B.slide + 0.5, vv) * (1 - smooth(B.slide + 1.5, B.slide + 3.5, vv));
       const gr = groanF.run(white(), 240 + 60 * Math.sin(v * 5), 0.9).bp * 0.12 * a;
       l += gr; r += gr * 0.9; wet += gr * 0.3; }
-    // --- the tower's top: a long crash ---
-    { const d = vv - (B.tower + 1.6);
+    // --- the towers' tops (0:12 and 0:33.6): a long crash each ---
+    for (const tt of [B.tower, B.tower2]) { const d = vv - (tt + 1.6);
       if (d > 0 && d < 5) { const e = env(d, 0.05, 1.6), tail = env(d - 0.2, 0.3, 2.2);
         const th = thLP.run(white()) * 7 * tail + crF.run(white(), 260 + 500 * Math.exp(-d * 2), 0.5).bp * 0.6 * e;
         dl += th * 0.55; dr += thLP2.run(white()) * 7 * tail * 0.55 + crF.b * 0.25 * e; wet += th * 0.3; } }
