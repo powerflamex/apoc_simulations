@@ -1346,3 +1346,18 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - Channel, Shorts views per day: Nov 29 319K, Nov 30 180K, Dec 1 118K, Dec 2 131K (the first day up since Nov 22). Revenue
   Dec 1 CA$14.19, Dec 2 CA$18.45 = CA$0.27 and CA$0.31 per 1,000 engaged views. Tsunami rework 38K at 33 h (9K at 8 h), moon
   monsters 42K, rings 11K.
+
+## Dec 4 read (9 PM): every natural disaster at 11 h, baseball at 35 h, channel per day
+
+- Every natural disaster (posted Dec 4 10 AM, 47.95 s, id ODextRKqSyU): views at 1 h 1,021, 2 h 2,092, 3 h 2,824, 6 h 4,917,
+  9 h 6,437, 10 h 7,162, 11 h 7,846 (YouTube's typical for this age: 32K-46K). Stayed 56.4% / swiped 43.6%, average watched
+  0:28 of 0:48 (58%), 121 likes, 4 shares, +4 subs. A first hour twice baseball's, then slower: 20-35% behind baseball at the
+  same age. Frame 0 was the title alone for 3 s over a dark storm (the owner's idea, which I backed); whether that cost the
+  stay number is not known from one video.
+- Baseball at light speed at 35 h: 30.7K (typical 68K-136K). By hour: 8.0K at 9 h, 12.0K at 11 h, 15.0K at 12 h, 22.6K at 15 h,
+  27.2K at 21 h, 29.2K at 24 h, then ~100 an hour. Stayed 68.0%, average watched 0:27 of 0:29 (91%), 505 likes, 7 shares,
+  +13 subs, CA$10.41 on 15.7K engaged views. Retention: 135% at 0:03, 104% at 0:10, 80% at 0:18, 65% at 0:25, 54% at the end.
+- Content list: tsunami rework 46.3K, rings 12.8K, moon monsters 44.6K, back hours 79.4K, planet swap 153.0K, jump 75.8K,
+  magnet 54.5K, rain 250.6K, faster 704.2K. The five Shorts since Nov 30 are all under 50K.
+- Channel, Shorts per day (views / engaged / revenue): Dec 3 137,676 / 63,208 / CA$24.54. Three days up in a row (118K, 131K,
+  138K) and the pay per 1,000 engaged views rose with it: CA$0.27, CA$0.31, CA$0.39.
