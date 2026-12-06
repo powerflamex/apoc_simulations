@@ -16,7 +16,7 @@ import { rng, smooth } from './util.js';
 const DMAX = 2500;
 export const FU = makeFacadeUniforms();
 export const WU = {
-  uJag: { value: JAG }, uT: { value: 0 }, uRet: { value: 0 }, uS: { value: 5 }, uG: { value: 5 }, uHazeK: { value: 0 }, uFog: { value: 0 }, uGlow: { value: 0 }, uPour: { value: 0 }, uLava: { value: 0 },
+  uJag: { value: JAG }, uT: { value: 0 }, uRet: { value: 0 }, uS: { value: 5 }, uG: { value: 5 }, uM: { value: 1 }, uHazeK: { value: 0 }, uFog: { value: 0 }, uGlow: { value: 0 }, uPour: { value: 0 }, uLava: { value: 0 },
   uSunK: { value: 1 }, uVeil: { value: 0 }, uVeilCol: { value: new THREE.Color(1, 0.55, 0.25) }, uHaze: { value: new THREE.Color(0.7, 0.8, 0.92) }, uHazeD: { value: 9000 }, uK: { value: 1 },
   uSkyHi: { value: new THREE.Color() }, uSkyLo: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3(0, 1, 0) }, uBlade: { value: 0 },
 };
@@ -107,26 +107,54 @@ export function makeFar(scene, ctx) {
       vertexShader: /* glsl */ `attribute float aD; varying float vD; varying vec3 vP;
         void main() { vD = aD; vP = position; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
       fragmentShader: /* glsl */ `
-        uniform float uT; uniform float uS; uniform float uG; uniform float uSunK; uniform float uBlade; uniform float uHazeK; uniform float uPour;
+        uniform float uT; uniform float uS; uniform float uG; uniform float uM; uniform float uSunK; uniform float uBlade; uniform float uHazeK; uniform float uPour;
         varying float vD; varying vec3 vP;
         ${NOISE}
         void main() {
           float d = max(vD, 0.0);
-          float Tb = max(14.0, 0.18 * uS), m = Tb / 14.0;
+          // the band (14 m of cellars, pipes and the metro) is drawn only a little bigger as the half recedes (sqrt of the gap), so on
+          // screen it shrinks to a thin line and the glowing depths open up under it: it reads as zooming out
+          float m = uM, Tb = 14.0 * m;
           float bx = vP.x / m, bd = d / m;                       // the band's own metres (14 m deep)
           float aa = max(fwidth(bd), 1e-4);
           float lit = 0.5 + 0.8 * uSunK;
           // ---- the glowing rock: by how far down the visible wall you look, never by lines ----
           float edgeB = 14.0 + 2.2 * (fn(vec2(bx * 0.11, 3.0)) - 0.5) + 0.7 * (fn(vec2(bx * 0.6, 9.0)) - 0.5);
-          float g = max(0.0, bd - edgeB) * m / max(uG - 14.0 * m, 0.25 * uG);
-          vec2 q = vec2(mod(vP.x / uS * 5.0, 97.0), d / uS * 5.0);
-          float n = fn(q) * 0.55 + fn(q * 2.3 + 5.0) * 0.3 + fn(q * 5.1 + 9.0) * 0.15;
-          float gg = clamp(g + (n - 0.5) * 0.2, 0.0, 1.3);
-          vec3 hot = mix(vec3(0.2, 0.025, 0.01), vec3(0.78, 0.07, 0.01), smoothstep(0.0, 0.22, gg));
-          hot = mix(hot, vec3(1.15, 0.3, 0.02), smoothstep(0.2, 0.55, gg));
-          hot = mix(hot, vec3(1.3, 0.62, 0.08), smoothstep(0.55, 0.9, gg));
-          hot = mix(hot, vec3(1.35, 0.88, 0.2), smoothstep(0.9, 1.25, gg));
-          hot *= 0.74 + 0.45 * smoothstep(0.3, 0.72, fn(q * 1.4 + vec2(0.0, -uT * 0.03)));       // darker clots, drifting
+          // the rock under the band, at its true depth: dark rock split by red cracks near the top, glowing red from ~100 m down,
+          // orange by a few km, deep orange tens of km down. Its cracks and veins come in fixed real sizes (8 m, 80 m, 800 m and 8 km
+          // apart) and each size fades out once it is thinner than a pixel, so as the half recedes the small ones shrink away and
+          // bigger ones take over: it reads as zooming out (and in again on the way back).
+          float dd = max(0.0, d - edgeB * m);
+          float lf = log2(max(fwidth(d), 1e-3) * 70.0), o = floor(lf), tf = fract(lf);
+          float sc0 = exp2(o), sc1 = exp2(o + 1.0);
+          vec2 q0 = vec2(mod(vP.x / sc0, 157.0), d / sc0 - uT * 0.04), q1 = vec2(mod(vP.x / sc1, 157.0), d / sc1 - uT * 0.02);
+          float n = mix(fn(q0) * 0.5 + fn(q0 * 2.3 + 5.0) * 0.3 + fn(q0 * 0.45 + 2.0) * 0.2, fn(q1) * 0.5 + fn(q1 * 2.3 + 5.0) * 0.3 + fn(q1 * 0.45 + 2.0) * 0.2, tf);
+          float gg = clamp(log2(1.0 + dd / 120.0) / 9.55 + (n - 0.5) * 0.08, 0.0, 1.2);
+          vec3 hot = mix(vec3(0.13, 0.07, 0.05), vec3(0.42, 0.05, 0.015), smoothstep(0.02, 0.16, gg));
+          hot = mix(hot, vec3(0.95, 0.12, 0.01), smoothstep(0.14, 0.36, gg));
+          hot = mix(hot, vec3(1.1, 0.3, 0.015), smoothstep(0.34, 0.62, gg));
+          hot = mix(hot, vec3(1.15, 0.5, 0.03), smoothstep(0.62, 0.95, gg));
+          // darker clots, stronger the deeper (big slow convection blotches far down)
+          { float clot = smoothstep(0.2, 0.85, n); vec3 dk = hot * vec3(0.62, 0.3, 0.3);
+            hot = mix(dk, hot, mix(0.5 + 0.5 * clot, clot, smoothstep(0.45, 0.9, gg))); }
+          // the cracks and veins: near-vertical jagged lines, glowing hotter than the rock round them
+          float ax = max(fwidth(vP.x), 1e-3);
+          float vein = 0.0;
+          for (int k = 0; k < 4; k++) {
+            float S = 8.0 * pow(10.0, float(k));
+            float xs = mod(vP.x / S + 61.3 * float(k), 211.0), ds = d / S;
+            float cell = floor(xs), hh = fh(vec2(cell, float(k) * 7.1));
+            float cx = cell + 0.5 + 0.5 * (hh - 0.5) + 0.32 * (fn(vec2(ds * 0.9, cell * 1.7 + float(k))) - 0.5) + 0.1 * (fn(vec2(ds * 4.0, cell * 3.1)) - 0.5);
+            float w = (0.035 + 0.03 * fn(vec2(ds * 1.3, cell))) * (k == 3 ? 0.5 : 1.0);
+            float aaS = ax / S;
+            float line = smoothstep(w + aaS, w, abs(xs - cx)) * step(0.3, hh);
+            line *= smoothstep(0.35, 0.55, fn(vec2(ds * 0.45 + cell * 3.3, float(k) * 5.0)));     // each crack runs a while, then stops
+            line *= smoothstep(0.6, 1.8, w / aaS);                                                    // gone once thinner than a pixel
+            line *= step(S * 0.15, dd + 2.0);                                                         // (not up inside the band)
+            vein = max(vein, line);
+          }
+          vec3 veinC = mix(vec3(0.95, 0.16, 0.02), vec3(1.45, 0.78, 0.14), smoothstep(0.1, 0.7, gg));
+          hot = mix(hot, veinC, vein * 0.9);
           // ---- the dark band ----
           vec3 band = mix(vec3(0.105, 0.082, 0.068), vec3(0.2, 0.145, 0.105), fn(vec2(bx * 0.33 + 4.0, bd * 0.4))) * (0.78 + 0.4 * fn(vec2(bx, bd) * 1.3)) * lit;
           band = mix(band, vec3(0.46, 0.45, 0.43) * lit, smoothstep(0.6 + aa, 0.6, bd) * smoothstep(0.15, 0.15 + aa, bd));   // the paving's bed

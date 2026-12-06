@@ -189,9 +189,10 @@ function update(v, cover = -1) {
   // the far half's cut face: one picture whose size follows the gap; paler and bluer the further off it is
   {
     WU.uS.value = Math.max(5, 0.25 * s.lip);
+    WU.uM.value = Math.max(1, Math.sqrt(Math.max(s.lip, 0) / 150));
     { const ez = edgeSmooth(v), eyeH = Math.max(0.6, camera.position.y - groundY(Math.max(ez, CUT_Z) + 0.01)), dE = Math.max(2, camera.position.z - ez);
       WU.uG.value = Math.max(4, (eyeH / dE) * s.lip); }
-    WU.uHazeK.value = 0.42 * (1 - Math.exp(-s.lip / 260e3));
+    WU.uHazeK.value = 0.1 * (1 - Math.exp(-s.lip / 260e3));
     WU.uGlow.value = 0.0;
     WU.uPour.value = smooth(0.0, 0.12, av) * (1 - smooth(1.2, 2.2, av));
     WU.uBlade.value = (v < 20 ? 1.5 : 0.25) * blade;

@@ -4005,7 +4005,7 @@ Would you run, or watch? 👇
 Cover: `week 10/mars-hits/out/mars-hits_v4_cover.png` (`node render.mjs --cover 20.3`, remade Dec 4: Mars from NASA's map over the top of the frame, the grey faceted pieces of its moon falling in front of it, one burning in over the bare bay and the pier, the crowd below; "WHAT IF / Mars / crashed into Earth?").
 ## Next Short. What if Earth split in half? — `week 10/earth-splits/out/earth-splits_v4_1080x1920_60fps_tiktok.mp4`
 
-47.0 s, loops (built Dec 5; fix pass Dec 6: the other half is followed all the way out and back). One viewpoint the whole
+47.0 s, loops (built Dec 5; fix passes Dec 6: the other half is followed all the way out and back; plainer words at the turn; its cut face zooms out and back in). One viewpoint the whole
 video: a terrace at the top of a wide flight of steps, you in a red hoodie and a crowd round you, looking down your avenue. The
 cut runs straight across the avenue 40 m ahead of you; the avenue carries on on the other half, where a red-and-white tower
 stands astride it. The halves fly apart, stop 246 miles apart and come back: that tower is what you follow.
@@ -4015,8 +4015,9 @@ Beat list and physics notes: `week 10/earth-splits/BEATS.md`. In order:
 0:00 a blade of orange light stands in a 20 m slit across the avenue; beyond it the other half of the street is already sliding
 away, its two nearest buildings cut open like doll's houses, the red-and-white tower astride it; a scream; you step back; the
 people down on the avenue start to run up it. 0:01 the far half is a city on top of a cliff: right under its street a thin dark
-band (cellars, some lit; pipes pouring water; a metro tunnel with a lit train), and under that rock glowing dark red to
-orange-yellow the deeper you look (the same picture the whole video); the pool the cut went through empties into the gap.
+band (cellars, some lit; pipes pouring water; a metro tunnel with a lit train), and under that dark rock split by red-hot
+cracks; as it flies off the band shrinks to a thin line and the deeper rock opens up under it, red, then deep orange (and on
+the way back the band and the cracks grow again); the pool the cut went through empties into the gap.
 0:02 the wind starts; 0:02.5-0:05 the cafe umbrellas are torn away and the cars are dragged over the edge one by one; the tower
 shrinks to a spike on the far edge. 0:05 popup THE AIR POURS IN; 0:06.2 the road, a pool, the kiosk and the column tip in;
 caption "The gap is empty space. Your air rushes into it at 600 mph." (0:06.6). 0:08.6 the stone block on the right goes over.
@@ -4025,15 +4026,15 @@ which burns; caption "Molten rock from 40 miles down lands on your street." (0:1
 0:13.4 a piece lands in it. 0:14.6 popup THE EDGE WALKS TO YOU; the glass tower on the left leans and goes over (0:16.3); caption
 "No rock can hold up a cliff 4,000 miles tall. It crumbles toward you." (0:16.2). 0:18.3 the crowd on the steps scatters;
 0:18.5 the foot of the steps goes.
-0:19.6 the line reaches OTHER HALF: 246 MILES AWAY and holds; popup IT STOPS (to 0:21.0; the clock passes 05:00 at 0:20.3); the
-tower is at its smallest, a striped spike on the far edge with a red light. 0:21.2 caption "246 miles out, their pull wins. Now
-it falls back at you." The number falls; from here the tower is about a third bigger every two seconds.
+0:19.6 the line reaches OTHER HALF: 246 MILES AWAY and holds; popup THE HALVES STOP (to 0:21.0; the clock passes 05:00 at 0:20.3);
+the tower is at its smallest, a striped spike on the far edge with a red light. 0:21.2 caption "At 246 miles, gravity stops the
+two halves. Now they fall back together." The number falls; from here the tower is about a third bigger every two seconds.
 0:20.8-0:24.6 the shops go, pieces land on the steps, the lower steps go; 0:26.4 the terrace crowd runs past the camera,
 dropping bags and phones; five stay on your right (one films it all, a child, a pair, one with a hand on their head); 0:26.9
 the upper steps go; caption "Nothing is left to run on. The edge is 6 m from you." (0:27.5); 0:28.5 the child points up at the
 tower. 0:31.6 a piece lands beside you; caption "Half the planet is falling back at you, faster every second." (0:31.9); 0:32.6
 the terrace's front goes; 0:33.3 one of the five walks to the edge in a daze; 0:35.7 a piece lands in front of you all and one
-drops to the ground; 0:36.3 the walker is dragged back. 0:36 popup HERE IT COMES; caption "That tower stood at the end of your
+drops to the ground; 0:36.3 the walker is dragged back. 0:36 popup THE OTHER HALF RETURNS; caption "That tower stood at the end of your
 street 10 minutes ago." (0:37.6); 0:38.9 the slab at your feet goes.
 0:39 SLOW MOTION: the far cliff and its city fill the sky, the tower climbs out of the top of the frame; caption "The halves
 slam shut at 6,000 mph. On you." (0:41.4); 0:43.2-0:45.4 the phone comes down to eye level behind you; the other half of your
@@ -4054,9 +4055,9 @@ miles); nothing rolls into the gap by gravity (your half is braking, which tips 
 cars, and the caption says so.
 Honest notes: the red-and-white tower is drawn bigger than true once it is more than 300 m off (wider) and 800 m off (taller), so
 it can still be seen at 246 miles, where a real 380 m tower would be about one pixel; the far city is drawn taller than true past
-2 km; inside 300 m everything is true size. The cut face is the school-book picture of the Earth cut open, shown the same at
-every distance, with its band of cellars, pipes and the metro drawn bigger the further away it is: really the top of the cut
-would be cold dark rock and it would only glow from about 30 km down, so there would be no glow at all in the first seconds.
+2 km; inside 300 m everything is true size. The cut face is the school-book picture of the Earth cut open: its band of
+cellars, pipes and the metro is drawn up to 50x bigger the further away it is (so it can still be seen), and the rock starts to
+glow red about 100 m down; really the top of the cut would be cold dark rock and it would only glow from about 30 km down.
 At 600 mph, in air thinner than on Everest, nobody 40 m from the edge would be standing or awake: the wind is shown far weaker
 so there is someone to watch with, and no one is shown hurt; the edge would crumble much faster than it does here; that the
 molten rock reaches the street at all is at the limit of what such eruptions do, and its arcs are quicker than real; people,
@@ -4069,16 +4070,16 @@ What if Earth split in half? 🌍 #whatif #space
 
 **YouTube description**
 The Earth is cut in two, right across your street, and the halves fly apart at 6,000 mph.
-Watch the red-and-white tower on the other half: it shrinks to a dot 246 miles away. Then it stops.
+Watch the red-and-white tower on the other half: it shrinks to a dot 246 miles away. There, gravity stops the two halves.
 The gap is empty space, your air pours into it, and molten rock from 40 miles down lands on your street.
-Then their pull wins, and the other half of your own avenue falls back at you.
+Then they fall back together, and the other half of your own avenue comes at you.
 The last second, in slow motion: it comes home at 6,000 mph.
 
 Would you run, or watch? 👇
 
 #whatif #space #earth #science #simulation
 
-Cover: `week 10/earth-splits/out/earth-splits_v4_cover.png` (`node render.mjs --cover 44`, remade Dec 6 from the new ending: the other half coming back, its city and the red-and-white tower on top of the Earth cut open, a dark band of cellars and the metro over glowing rock, you and the five who stayed at the edge of the terrace; "WHAT IF / Earth / split in half?").
+Cover: `week 10/earth-splits/out/earth-splits_v4_cover.png` (`node render.mjs --cover 44`, remade Dec 6 from the new ending: the other half coming back, its city and the red-and-white tower on top of the Earth cut open, a band of cellars and the metro over dark rock split by red-hot cracks, you and the five who stayed at the edge of the terrace; "WHAT IF / Earth / split in half?").
 ## Next Short. What if all the ice on Earth melted in one day? — `week 10/ice-melts/out/ice-melts_v4_1080x1920_60fps_tiktok.mp4`
 
 46.7 s, loops (built Dec 5 from the owner's brief, fix pass Dec 6; beat list and the vetoes in `week 10/ice-melts/BEATS.md`). One spot the whole video:

@@ -171,8 +171,8 @@ export const POPS = [
   [5.0, 'THE AIR POURS IN'],
   [9.4, 'THE GAP SPITS FIRE'],
   [14.6, 'THE EDGE WALKS TO YOU'],
-  [V_TURN, 'IT STOPS'],
-  [36.0, 'HERE IT COMES'],
+  [V_TURN, 'THE HALVES STOP'],
+  [36.0, 'THE OTHER HALF RETURNS'],
 ];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
@@ -187,7 +187,7 @@ export const CAPTIONS = [
   [6.6, 9.2, 'The gap is empty space. Your air rushes into it at 600 mph.'],
   [11.0, 14.4, 'Molten rock from 40 miles down lands on your street.'],
   [16.2, 19.4, 'No rock can hold up a cliff 4,000 miles tall. It crumbles toward you.'],
-  [21.2, 25.2, '246 miles out, their pull wins. Now it falls back at you.'],
+  [21.2, 25.2, 'At 246 miles, gravity stops the two halves. Now they fall back together.'],
   [27.5, 30.6, 'Nothing is left to run on. The edge is 6 m from you.'],
   [31.9, 35.8, 'Half the planet is falling back at you, faster every second.'],
   [37.6, 40.8, 'That tower stood at the end of your street 10 minutes ago.'],
