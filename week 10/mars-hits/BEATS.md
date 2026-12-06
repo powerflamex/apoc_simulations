@@ -31,7 +31,14 @@ Mars (6,779 km wide) comes in on a straight path 7° above the horizon, 15 km/s 
    apart from ~25 minutes out. Its pieces are drawn arriving over ~6 minutes (the string it is stretched into is thousands of
    km long). Phobos is drawn 8x its true size (22 km would be a 5-pixel dot).
 4. **The ceiling:** in the last real second Mars's ground comes down from 2.2 km to you at ~2.2 km/s (its path is glancing, so it
-   also sweeps sideways at 17.6 km/s); shown in slow motion. The tallest towers are touched ~0.06 s before the end.
+   also sweeps sideways at 17.6 km/s); shown in slow motion (Dec 5: 0.45 s racing from 2.2 km to 30 m, then one steady rate,
+   ~350x slower than real, so the counter's thousandths tick evenly to the white). The fronts in view (21-34 m) are touched
+   0.013-0.009 s before the end. Its rock is drawn drifting in from the sea at a fifth of its height per second: the real
+   sideways sweep would whip it past too fast to see, even at 350x. The strip of sea under its edge is shut by 0:45 by the
+   air squeezed out from under it (glowing dust over everything past a few hundred metres).
+6. **The sea wall** (Dec 5): drawn standing up from 0:21 (160 m) and climbing to 650 m by 0:33.5, so the popup THE SEA
+   STANDS UP and the caption at 0:22.6 show it. It is the heaped sea's face drawn steep; the hill under Mars that the
+   caption calls a mile high is its whole rise, out to 60 km.
 5. **Never dark:** Mars covers the Sun 15 s before the hit (0:40.7). Its underside is lit by the sunlit Earth and the air it
    compresses glows (it ploughs into the atmosphere at 40,000 mph), which also sets the street alight.
 
@@ -57,6 +64,9 @@ Mars (6,779 km wide) comes in on a straight path 7° above the horizon, 15 km/s 
 | 0:38 | 137° | | caption: almost a third lighter; the air under it starts to glow |
 | 0:39.5 | | | the palms and shops catch from the glow; the crowd turns its back, bent double |
 | 0:40.7 | 160° | | Mars covers the Sun |
-| **0:42** | the ground 2.2 km up | | SLOW MOTION: it comes down through the clouds; caption "It lands on you at 40,000 mph." |
-| 0:44-0:46 | 150 m, 40 m, 10 m | | it touches the towers' roofs and crushes them from the top down, dust bursting out |
+| **0:42** | the ground 2.2 km up | | SLOW MOTION: it plunges to 30 m in 0.45 s; caption "It lands on you at 40,000 mph."; rock overhead: craters, ridges, boulders |
+| 0:42.4 | 30 m | | the tallest tops in view are crushed (a white-hot line on their walls, dust squirting out) |
+| 0:43.5 | 23 m | | the red front on the right is crushed, then the cream one on the left (0:43.8) |
+| 0:45 | 14 m | the strip of sea is shut | everything past a few hundred metres glows the colour of its ground |
+| 0:45.9 | 9 m | | the palms are reached; the rocks overhead are metres wide |
 | 0:46.95 | at your phone | | white; the loop cuts inside it to frame 0 |

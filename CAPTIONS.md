@@ -3928,12 +3928,13 @@ Cover: `week 10/everyone-vanishes/out/everyone-vanishes_v4_cover.png` (`node ren
 
 ## Next Short. What if Mars crashed into Earth? — `week 10/mars-hits/out/mars-hits_v4_1080x1920_60fps_tiktok.mp4`
 
-47.5 s, loops (built Dec 3, reworked the same night, fix pass Dec 4). One viewpoint the whole video: the top of a steep waterfront
+47.5 s, loops (built Dec 3, reworked the same night, fix passes Dec 4 and Dec 5). One viewpoint the whole video: the top of a steep waterfront
 street (a 29% grade) on a clear morning, the low Sun behind you, a front row of people right by the camera and you in a red
 hoodie a few steps down, the street dropping to a harbour with a long pier; the bay fills about a fifth of the picture. Mars comes
 in low over the sea and lands on YOU: at the touch its centre is straight above your head. Its face is NASA's (the Viking colour
 mosaic and the MOLA heights). Counter: MARS HITS YOU IN 30:00 racing to the touch; under it TIME-LAPSE, then SLOW MOTION for the
-last real second, which the counter shows in tenths (1.0 ... 0.1), then hundredths for its last tenth.
+last real second, which the counter shows in tenths while they race (0:42), then in thousandths ticking evenly, one every ~0.35 s,
+from 00:00.013 to 00:00.001, and 00:00.000 on the white.
 Beat list: `week 10/mars-hits/BEATS.md`. In order:
 0:00 Mars, 12.8 degrees wide (a third of the frame), low over the sea between the towers, its canyon and volcanoes showing; the
 full bay with boats along the pier; the crowd points and films; a scream. 0:00.4-0:01.8 the water slides down the pier's legs;
@@ -3949,18 +3950,20 @@ sparks and dust between the pieces (popup ITS MOON BREAKS UP; caption "Its moon 
 mph." 0:16.75). The pieces (grey, faceted, tumbling, of different sizes) spread across the sky and grow as they come; one by one
 each leaves on its own slanted path, catches fire and lands at its own spot: far out at sea and inland, and, each nearer: the
 seabed (0:19), the pier (0:21.4), the bottom of the street (0:23.8, a car thrown), 60 m (0:26.2), 25 m (0:28.6).
-0:15-0:30 the far sea heaps up under Mars (popup THE SEA STANDS UP 0:21; caption "The sea is pulled up into a hill a mile high,
-out under Mars." 0:22.6). Popup THE SKY IS MARS (0:27); caption "You weigh 10% less: Mars is pulling you up." (0:28.6).
+0:15-0:21 the far sea heaps up under Mars; 0:21 it stands up into a wall of water with white water on its face, higher on the
+horizon every second until 0:33.5 (popup THE SEA STANDS UP 0:21; caption "The sea is pulled up into a hill a mile high, out under
+Mars." 0:22.6). You react to each near hit once: a flinch (0:19), a step back (0:21.4), you turn to the person beside you
+(0:23.8), point at the next piece (0:26.2), crouch (0:28.6). Popup THE SKY IS MARS (0:27); caption "You weigh 10% less: Mars is pulling you up." (0:28.6).
 0:31 the heap rises into the strip of sky under Mars as a wall of water, foam on its face and ships carried up it; 0:33.6 a tower
 on the right goes over into the street; 0:35 the people further down run up the street; popup ITS GROUND IS OVERHEAD (0:36.4) with
 its craters right over the street; 0:37 people hop on the spot and go up a third higher than they could; caption "You weigh almost
 a third less: Mars is lifting you." (0:38); 0:38.5 the air under it glows, the palms and shops catch; 0:39.6 everyone drops flat,
 the phone goes down with them and looks up; 0:40.7 Mars covers the Sun (the street stays lit by the glowing air and the fires).
-0:42 SLOW MOTION, the last real second (caption "It lands on you at 40,000 mph."): its ground comes down from 2 km through the
-clouds, its rocks and boulders rushing bigger; the strip of water under its edge is pressed flat and closes; it touches the
-tallest roofs and crushes them floor by floor from the top, glass and pieces raining down their faces; then the lower buildings
-and the palms; the gap under it fills with glowing air and dust down to the crowd; at 0:46.95 it reaches the phone: white; the loop
-cuts inside it to frame 0.
+0:42 SLOW MOTION, the last real second (caption "It lands on you at 40,000 mph."): its ground plunges from 2 km to 30 m in under
+half a second and turns into rock overhead: craters with raised rims and shadowed floors, ridges, angular boulders with a lit and
+a dark side; 0:42.4 the tallest tops in view are crushed (a white-hot line on their walls, dust squirting out); 0:43.5 the red
+front on the right, 0:43.8 the cream one on the left; by 0:45 the strip of sea under its edge is shut by glowing dust; ~0:45.9 the
+palms; the boulders overhead grow metres wide and sharper; at 0:46.95 it reaches the phone: white; the loop cuts inside it to frame 0.
 Sound: the crowd, a deep drone climbing as Mars comes in, the bay's rushing hiss, the ground's shake and the street tearing, glass
 pinging down, a crash for the tower, whooshes and far thuds for the pieces, a rising roar and a boom for each near hit, the glowing
 air's roar and the fires' crackle growing, dropping an octave in the slow motion, a last boom into the white; the owner's scream
@@ -3980,7 +3983,8 @@ fall is slowed to ~2.6 s on screen each; the near hits are drawn far smaller tha
 shown hurt; Mars's path is drawn straight (the Earth's pull would bend it steeper at the end, so a real hit would be less glancing);
 the heaped sea is drawn at the full slope Mars's pull gives (real water may lag behind it); the relief on Mars's map is drawn 4x
 steeper than real so it shows; below the map's 2.6 km detail its ground is filled in with made-up rock and dunes; the countdown is
-a time-lapse paced so Mars grows steadily; the last real second is slowed ~5x and more toward the end; the city is made up (the
+a time-lapse paced so Mars grows steadily; the last real second races to 30 m, then is slowed ~350x; its ground really slides
+sideways 8x faster than it falls, so its rock is drawn drifting in slowly enough to see; the sea wall's face is drawn steep; the city is made up (the
 avenue engine is disaster-ladder's, re-dressed and made steeper). Mars's colour map: NASA/USGS Viking MDIM 2.1 colour mosaic
 (public domain, via Wikimedia Commons); relief: NASA PDS MOLA MEGDR 16 pixels/degree.
 

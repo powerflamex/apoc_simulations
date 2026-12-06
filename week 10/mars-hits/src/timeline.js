@@ -7,7 +7,7 @@
 //   (A straight path is a simplification: the Earth's pull would bend it steeper near the end.)
 //   The countdown MARS HITS YOU IN 30:00 -> 00:00 is a time-lapse paced so Mars looks 6.4% wider every second (12.8 degrees on
 //   frame 0, 176 degrees one real second before the touch); the last real second is shown in slow motion (V_SLOW -> T_END), its
-//   surface coming down from 2.2 km to the crowd's heads, its height halving every SLOW_HALF video seconds.
+//   surface coming down from 2.2 km to the crowd's heads (storyT: a fast start, then one steady rate).
 import { smooth, clamp, lerp } from './util.js';
 
 export const STORY_START = 0;
@@ -47,8 +47,6 @@ export const ceilAt = (T) => { const P = posAt(T); return P[1] - Math.sqrt(Math.
 const DIAM0 = TAB[Math.round(1800 / DT)].diam, DIAM1 = TAB[Math.round(1 / DT)].diam;
 const KD = Math.log(DIAM1 / DIAM0) / V_SLOW;
 // story seconds before the touch at video time v
-const CEIL1 = ceilAt(1);
-export const SLOW_HALF = (T_END - V_SLOW) / Math.log2(CEIL1 / 0.0021);        // the ceiling reaches the lowered phone (2.1 m) at the white
 const tOfDiam = (d) => {
   let lo = Math.round(1 / DT), hi = Math.round(1800 / DT);
   while (hi - lo > 1) { const m = (lo + hi) >> 1; if (TAB[m].diam > d) lo = m; else hi = m; }
@@ -60,10 +58,27 @@ const tOfCeil = (h) => {                                                       /
   for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (ceilAt(m) > h) hi = m; else lo = m; }
   return (lo + hi) / 2;
 };
+// The slow motion (Dec 5): one real second in 5 video seconds, but not evenly. Over the first 0.45 s the last second races down
+// to 0.014 s (the ceiling plunges from 2.2 km to 30 m: the tenths fly by); then the story clock runs at one steady rate to
+// the touch (SLOW_K story s per video s, ~350x slower than real), so the counter's thousandths tick evenly, one every ~0.33 s,
+// right up to the white, and the ceiling comes down at one steady speed (6.5 m per video second): it is into the glass
+// block's top (34 m, top left) at 0:42.4, the next fronts (24-27 m) by 0:43.5, the palms (8-10 m) at ~0:45.9 and the
+// crowd's raised phones at the white.
+export const V_LIN = 42.4;
+const T_LIN = tOfCeil(0.030);
+const T_FIN = tOfCeil(0.0021);                                                 // the ceiling at your lowered phone (2.1 m)
+export const SLOW_K = (T_LIN - T_FIN) / (T_END - V_LIN);
+const tLapse = (v) => tOfDiam(DIAM0 * Math.exp(KD * clamp(v, 0, V_SLOW)));
+const R0 = (tLapse(V_SLOW - 0.02) - tLapse(V_SLOW)) / 0.02;                  // the time-lapse's own rate as it ends
 export function storyT(v) {
-  if (v < V_SLOW) return tOfDiam(DIAM0 * Math.exp(KD * clamp(v, 0, V_SLOW)));
-  const h = CEIL1 * Math.pow(2, -(Math.min(v, T_END) - V_SLOW) / SLOW_HALF);
-  return tOfCeil(h);                                                         // (held at the phone's height through the white)
+  if (v < V_SLOW) return tLapse(v);
+  if (v < V_LIN) {
+    // a cubic in log(T) from (1.0, rate R0) to (T_LIN, rate SLOW_K): it plunges, then eases into the steady rate
+    const L = V_LIN - V_SLOW, u = (v - V_SLOW) / L, u2 = u * u, u3 = u2 * u;
+    const lT = (u3 - 2 * u2 + u) * (-R0 * L) + (-2 * u3 + 3 * u2) * Math.log(T_LIN) + (u3 - u2) * (-SLOW_K / T_LIN * L);
+    return clamp(Math.exp(lT), T_LIN, 1.0);
+  }
+  return Math.max(T_FIN, T_LIN - SLOW_K * (Math.min(v, T_END) - V_LIN));
 }
 export function marsAt(v) {
   const T = storyT(v);
@@ -121,13 +136,12 @@ export function whiteAt(v) { return smooth(T_END, T_END + 0.15, v); }
 // ---------------- the counter: one countdown, to the touch ----------------
 const mmss = (T) => { const t = Math.max(0, Math.ceil(T - 1e-6)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 export function counterAt(v) {
-  if (v >= T_END) return { label: 'MARS HITS YOU IN', value: '00:00.00' };
-  // the last real second in tenths
-  // the last real second: tenths, then (the last tenth, where the slow motion is deepest) hundredths
+  if (v >= T_END) return { label: 'MARS HITS YOU IN', value: '00:00.000' };
+  // the last real second: tenths while they race, then thousandths, ticking at one steady rate to the white
   if (v >= V_SLOW) {
     const T = storyT(v);
     if (T > 0.1) { const t = Math.ceil(T * 10 - 1e-6) / 10; return { label: 'MARS HITS YOU IN', value: `00:0${t.toFixed(1)}` }; }
-    const t = Math.ceil(T * 100 - 1e-6) / 100; return { label: 'MARS HITS YOU IN', value: `00:0${t.toFixed(2)}` };
+    const t = Math.max(0.001, Math.ceil((T - T_FIN) * 1000 - 1e-6) / 1000); return { label: 'MARS HITS YOU IN', value: `00:0${t.toFixed(3)}` };
   }
   return { label: 'MARS HITS YOU IN', value: mmss(storyT(v)) };
 }

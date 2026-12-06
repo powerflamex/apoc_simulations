@@ -242,11 +242,17 @@ export function makeGround(scene) {
         // the heaped sea: a dark green-blue slope, the wall's face streaked with white water running down it
         float hill = smoothstep(0.008, 0.05, vSlope) * smoothstep(uShore + 500.0, uShore + 3000.0, d);
         c = mix(c, vec3(0.03, 0.09, 0.12) + skyRef(R) * 0.08, hill * 0.75);
-        float hf = smoothstep(0.55, 0.78, gn(vec2(P.x * 0.0035, P.y * 0.0009 + uTime * 0.5)) * 0.6 + gn(vec2(P.x * 0.016, P.y * 0.004 - uTime * 1.1)) * 0.4);
-        c = mix(c, vec3(0.82, 0.84, 0.86), hf * hill * (0.45 + 0.4 * smoothstep(0.1, 0.25, vSlope)));
+        // white water on the face: long ragged streaks running down it (warped, three sizes, so no squares or straight edges),
+        // and a breaking crest along its top
+        vec2 wq = vec2(P.x + 120.0 * gn(P * 0.0021 + 3.0) + 40.0 * gn(P * 0.009 + 7.0), P.y + 90.0 * gn(P * 0.003 + 11.0));
+        float hv = gn(vec2(wq.x * 0.009, wq.y * 0.0018 + uTime * 0.35)) * 0.5 + gn(vec2(wq.x * 0.037, wq.y * 0.007 + uTime * 0.8)) * 0.32
+                 + gn(vec2(wq.x * 0.15, wq.y * 0.028 + uTime * 1.6)) * 0.18;
+        float hf = smoothstep(0.5, 0.7, hv);
+        float crest = exp(-pow((d - uShore - 4250.0 - 120.0 * gn(P * 0.004)) / 320.0, 2.0)) * smoothstep(0.35, 0.6, gn(wq * 0.02 + uTime * 0.2) * 0.6 + hv * 0.4);
+        c = mix(c, vec3(0.82, 0.84, 0.86), max(hf * (0.45 + 0.4 * smoothstep(0.1, 0.25, vSlope)), crest * 0.9) * hill);
         c = mix(c, vec3(0.1, 0.1, 0.1), uAsh * 0.6);
         // where Mars's glowing ground presses the sea flat: boiling, glowing steam
-        c = mix(c, vec3(1.5, 0.75, 0.4) * (0.6 + 0.5 * gn(P * 0.002 + uTime * 0.4)), vPress * 0.85);
+        c = mix(c, vec3(0.9, 0.36, 0.13) * (0.6 + 0.5 * gn(P * 0.002 + uTime * 0.4)), vPress * 0.85);
         c = mix(c, vec3(1.3, 0.7, 0.4), uSteam * smoothstep(8000.0, 40000.0, dist) * (0.5 + 0.5 * gn(P * 0.0004 + uTime * 0.3)));
         c = mix(c, uHaze, (1.0 - exp(-dist / uHazeD)) * (1.0 - 0.6 * smoothstep(0.008, 0.05, vSlope)));
         gl_FragColor = vec4(c, 1.0);

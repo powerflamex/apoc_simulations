@@ -25,6 +25,7 @@ uniform vec3 uSun; uniform float uT; uniform float uPx; uniform vec3 uSunCol; un
 uniform vec3 uMarsC; uniform float uMarsR; uniform mat3 uMarsRot; uniform float uSpin; uniform float uMarsI;
 uniform sampler2D uColorMap; uniform sampler2D uRelief;
 uniform vec3 uLow; uniform float uNear; uniform float uGlow; uniform float uFlash; uniform float uSmoke;
+uniform float uRock; uniform vec3 uRockO; uniform float uHzD; uniform vec3 uHzC;
 float h13(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
 float n3(vec3 p) { vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h13(i), h13(i + vec3(1,0,0)), f.x), mix(h13(i + vec3(0,1,0)), h13(i + vec3(1,1,0)), f.x), f.y),
@@ -72,6 +73,125 @@ vec3 detail(vec3 X, float fp) {
     sl += vec2(0.6, 0.8) * cos(ph) * sign(sp) * 0.6 * df * dk;
   }
   return vec3(albF, sl);
+}
+
+
+// ---- the last seconds (uRock): Mars's ground as rock, in metres. Integer hashes (no float-hash stripes at large coordinates),
+// every layer rotated so nothing lines up, and each layer only drawn once its features are several pixels wide, so it gets
+// sharper as it comes down. Ridges (260 m down to 20 m), craters (cells 150 m down to 7 m: a bowl, a raised rim, the floor
+// in shadow on the side toward the light), boulders (cells 36 m down to 8 cm: faceted blocks with a lit face, a dark face and a cast shadow), in rocky fields
+// between smoother dust.
+uvec2 pcg2(uvec2 v) { v = v * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
+  v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return v; }
+vec2 hr2(vec2 c, int sd) { ivec2 i = ivec2(c) + ivec2(sd * 7919, sd * 104729); return vec2(pcg2(uvec2(i))) / 4294967295.0; }
+vec3 vnr(vec2 p, int sd) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f), du = 6.0 * f * (1.0 - f);
+  float a = hr2(i, sd).x, b = hr2(i + vec2(1, 0), sd).x, c = hr2(i + vec2(0, 1), sd).x, d = hr2(i + vec2(1, 1), sd).x;
+  return vec3(a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y, du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx)); }
+mat2 rot2(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+// Y: metres on Mars's ground; fp: metres per pixel; Lh: the light's direction across the ground.
+// returns the ground's slope (xy: how fast it bulges toward you along x / z), albedo factor (z), light let through (w);
+// rk: how much of this pixel is bare rock rather than dust
+vec4 rockGround(vec2 Y, float fp, vec2 Lh, out float rk) {
+  vec2 g = vec2(0.0); float alb = 1.0, sh = 1.0; rk = 0.0;
+  // ridges and swells
+  vec2 w = Y + 45.0 * vec2(vnr(Y / 340.0, 1).x, vnr(Y / 340.0, 2).x);
+  float sc = 260.0, am = 0.16;
+  for (int o = 0; o < 4; o++) {
+    float k = 1.0 - smoothstep(sc / 40.0, sc / 14.0, fp);
+    if (k > 0.0) {
+      mat2 R = rot2(float(o) * 1.13 + 0.3);
+      vec3 n = vnr(R * w / sc, 10 + o);
+      float r = 2.0 * n.x - 1.0;
+      g += (transpose(R) * (-sign(r) * 2.0 * n.yz)) * am * k;
+      alb *= mix(1.0, 0.86 + 0.28 * (1.0 - abs(r)), k * 0.6);
+      rk = max(rk, k * smoothstep(0.8, 0.95, 1.0 - abs(r)) * 0.6);
+    }
+    sc *= 0.42; am *= 0.85;
+  }
+  // craters
+  float cs = 150.0;
+  for (int o = 0; o < 4; o++) {
+    float k = 1.0 - smoothstep(cs / 60.0, cs / 22.0, fp);
+    if (k > 0.0) {
+      mat2 R = rot2(float(o) * 1.71 + 0.9);
+      vec2 Q = R * Y / cs;
+      vec2 base = floor(Q - 0.5);
+      for (int j = 0; j < 4; j++) {
+        vec2 ci = base + vec2(float(j & 1), float(j >> 1));
+        vec2 hh = hr2(ci, 30 + o), h2 = hr2(ci, 40 + o);
+        if (hh.x > (o < 1 ? 0.6 : 0.42)) continue;
+        vec2 cc = ci + 0.25 + 0.5 * h2;
+        float rr = 0.1 + 0.2 * hh.y * hh.y;                                // radius (cells); the rim reaches 1.8 r < 0.5
+        vec2 d = (Q - cc) / rr; float sd = length(d);
+        if (sd > 1.9) continue;
+        vec2 dir = d / max(sd, 1e-4);
+        float rim = 0.07 * exp(-pow((sd - 1.0) / 0.3, 2.0));
+        float dh = (sd < 1.0 ? -0.55 * sd : 0.0) + rim * (-2.0 * (sd - 1.0) / 0.09);
+        g += (transpose(R) * dir) * dh * k;
+        // the floor darker; the rim and its throw-out lighter; the side of the bowl nearest the light in the rim's shadow
+        alb *= mix(1.0, sd < 1.0 ? 0.88 : 1.0 + 0.14 * exp(-pow((sd - 1.15) / 0.35, 2.0)), k);
+        if (sd < 1.0) sh *= mix(1.0, 0.2, k * smoothstep(0.98, 1.02, length(d + (R * Lh) * 0.62)));
+        rk = max(rk, k * 0.5 * exp(-pow((sd - 1.0) / 0.15, 2.0)));
+      }
+    }
+    cs *= 0.36;
+  }
+  // boulders: angular blocks (a dome cut into six flat-ish faces), each with a lit face, a dark face and a cast shadow; thick
+  // in rocky fields, scattered in the dust between them
+  float field = smoothstep(0.3, 0.7, vnr(Y / 230.0, 5).x * 0.7 + vnr(Y / 61.0, 6).x * 0.3);
+  float bs = 36.0;
+  for (int o = 0; o < 7; o++) {
+    float k = 1.0 - smoothstep(bs / 45.0, bs / 16.0, fp);
+    if (k > 0.0) {
+      mat2 R = rot2(float(o) * 2.39 + 0.5);
+      vec2 Q = R * Y / bs;
+      vec2 base = floor(Q - 0.5);
+      vec2 lh = R * Lh;
+      float dens = mix(0.1, o < 3 ? 0.45 : 0.6, field);
+      for (int j = 0; j < 4; j++) {
+        vec2 ci = base + vec2(float(j & 1), float(j >> 1));
+        vec2 hh = hr2(ci, 60 + o), h2 = hr2(ci, 70 + o), h3 = hr2(ci, 80 + o);
+        if (hh.x > dens) continue;
+        vec2 cc = ci + 0.3 + 0.4 * h2;
+        float rr = 0.06 + 0.1 * hh.y;
+        vec2 d = (Q - cc) / rr;
+        if (dot(d, d) > 9.0) continue;
+        // its outline: the farthest of six faces (each turned and set at its own distance)
+        float s0 = -1.0, sa = -1.0, sb = -1.0, sc3 = -1.0; vec2 nf = vec2(0.0);
+        for (int f = 0; f < 6; f++) {
+          float a = float(f) * 1.0472 + h3.x * 6.283 + 0.45 * (hr2(ci + vec2(float(f), 0.0), 90 + o).x - 0.5);
+          float cf = 0.72 + 0.28 * hr2(ci + vec2(0.0, float(f)), 95 + o).x;
+          vec2 nn = vec2(cos(a), sin(a)) / cf;
+          float t0 = dot(d, nn);
+          if (t0 > s0) { s0 = t0; nf = nn; }
+          sa = max(sa, dot(d + lh * 0.35, nn)); sb = max(sb, dot(d + lh * 0.7, nn)); sc3 = max(sc3, dot(d + lh * 1.05, nn));
+        }
+        // (edges smoothed over one pixel: no stair-steps)
+        float e = fp / (rr * bs) + 1e-4;
+        float inr = smoothstep(1.0 + e, 1.0 - e, s0);
+        if (inr > 0.0) {
+          // a dome over that outline: steep at its foot, rounding over the top; each face keeps its own tilt (crisp edges)
+          float zz = sqrt(max(1.0 - min(s0, 1.0) * min(s0, 1.0), 0.04));
+          g += (transpose(R) * (-(min(s0, 1.0) / zz) * 0.85 * nf)) * k * inr;
+          alb *= mix(1.0, 0.55 + 0.3 * h3.y, k * inr);
+          rk = max(rk, k * inr);
+        }
+        if (inr < 1.0) {
+          sh *= mix(1.0, 0.25, k * (1.0 - inr) * smoothstep(1.0 + e, 1.0 - e, min(min(sa, sb), sc3)));
+          alb *= mix(1.0, 0.88, k * (1.0 - inr) * exp(-(s0 - 1.0) * (s0 - 1.0) * 10.0));   // dark dust round its foot
+        }
+      }
+    }
+    bs *= 0.37;
+  }
+  // grit: the finest texture, last to arrive
+  float gs = 0.9;
+  for (int o = 0; o < 5; o++) {
+    float k = 1.0 - smoothstep(gs / 6.0, gs / 2.5, fp);
+    if (k > 0.0) { vec3 n = vnr(rot2(float(o) * 2.0) * Y / gs, 100 + o); alb *= mix(1.0, 0.9 + 0.2 * n.x, k); g += n.yz * 0.1 * k; }
+    gs *= 0.4;
+  }
+  return vec4(g, alb, sh);
 }
 
 void main() {
@@ -164,6 +284,24 @@ void main() {
       mc += alb * vec3(1.5, 0.66, 0.26) * g * (0.12 + 1.9 * shd2);
       mc += vec3(0.5, 0.2, 0.06) * g * 0.04;
     }
+    // --- the last seconds: the rock, lit low by the glowing air under its edge and the burning city ---
+    if (uRock > 0.0) {
+      vec2 Y = (p.xz - uRockO.xz) * 1000.0;
+      vec3 Lk = normalize(vec3(-0.85, -0.45, -0.4));                  // (low from the left and a little ahead: every rock shows a lit
+                                                                       //  face, a dark face and a shadow, seen from under it)
+      vec2 Lh = normalize(Lk.xz);
+      float rk;
+      vec4 rg = rockGround(Y, fpKm * 1000.0, Lh, rk);
+      vec3 n = normalize(vec3(-rg.x, -1.0, -rg.y));
+      vec3 base = pow(textureLod(uColorMap, uv, 7.0).rgb, vec3(2.2)) * 1.3;
+      base = mix(base, vec3(dot(base, vec3(0.3, 0.59, 0.11))), 0.3);
+      vec3 albR = base * rg.z * mix(vec3(1.05, 1.0, 0.95), vec3(0.55, 0.55, 0.6), rk);
+      float key = max(dot(n, Lk), 0.0) * rg.w;
+      float gK = 0.55 + 0.6 * uGlow;
+      vec3 mr = albR * (vec3(1.6, 0.85, 0.45) * key * 2.1 * gK + vec3(0.45, 0.3, 0.22) * (0.1 + 0.12 * max(-n.y, 0.0)) * gK);
+      mr = mix(mr, uHzC, 1.0 - exp(-hit * 1000.0 / uHzD));
+      mc = mix(mc, mr, uRock);
+    }
     // --- seen through the air: dimmer and redder low down, with the sky's light laid over it (not when it is near) ---
     float am = 1.0 / (max(sin(radians(max(el, 0.0))), 0.0) + 0.12);
     float farK = smoothstep(30.0, 600.0, hit);
@@ -201,7 +339,7 @@ export function makeSky() {
     uSunCol: { value: new THREE.Color(1, 0.9, 0.75) },
     uMarsC: { value: new THREE.Vector3(0, 7000, -30000) }, uMarsR: { value: 3389.5 }, uMarsRot: { value: new THREE.Matrix3() }, uSpin: { value: 0 }, uMarsI: { value: 1 },
     uColorMap: { value: tex('textures/mars_color.jpg') }, uRelief: { value: tex('textures/mars_relief.png') },
-    uLow: { value: new THREE.Vector3(0, 0, 0) }, uNear: { value: 0 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uSmoke: { value: 0 },
+    uLow: { value: new THREE.Vector3(0, 0, 0) }, uRockO: { value: new THREE.Vector3(0, 0, 0) }, uRock: { value: 0 }, uHzD: { value: 1e6 }, uHzC: { value: new THREE.Color(0, 0, 0) }, uNear: { value: 0 }, uGlow: { value: 0 }, uFlash: { value: 0 }, uSmoke: { value: 0 },
   };
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(1000, 64, 32), new THREE.ShaderMaterial({ uniforms, vertexShader: vert, fragmentShader: frag, side: THREE.BackSide, depthWrite: false, depthTest: false }));
   mesh.frustumCulled = false;

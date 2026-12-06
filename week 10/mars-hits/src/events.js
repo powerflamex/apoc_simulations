@@ -172,8 +172,8 @@ export function makeEvents(scene, sh) {
   const SHOPS = [];
   for (const side of [-1, 1]) for (let z = 20; z > -100; z -= 8 + R0() * 7) SHOPS.push({ x: side * (FX - 0.15), z, tIgn: 39.8 + clamp((z + 100) / 120) * 2.0 + 0.5 * R0(), seed: R0(), w: 2 + R0() * 2.5 });
   const EMBERS = Array.from({ length: 220 }, () => ({ x: (R0() - 0.5) * 44, z: CAM0.z - 4 - R0() * 90, ph: R0() * 10, sp: 0.6 + R0() * 1.6, dr: (R0() - 0.5) * 2 }));
-  // the tops the ceiling reaches first: the towers (for the dust bursting out where it touches)
-  const TALL = BLD.filter((b) => b.h > 45 && Math.abs(b.x) < 260 && b.z < 20 && b.z > -400).map((b) => ({ x: b.x, z: b.z, top: b.y + b.h, w: b.w, d: b.d, seed: R0() }));
+  // the tops the ceiling reaches: the towers and the fronts you see at the end (for the dust bursting out where it touches)
+  const TALL = BLD.filter((b) => b.y + b.h > 14 && Math.abs(b.x) < 80 && b.z < 20 && b.z > -140).map((b) => ({ x: b.x, z: b.z, top: b.y + b.h, w: b.w, d: b.d, seed: R0() }));
   const rd = new THREE.Vector3(), tmp = new THREE.Vector3();
   let ceil = null;            // the ceiling this frame (metres): Mars's lowest point { x, y, z } and radius R
 
@@ -443,11 +443,23 @@ export function makeEvents(scene, sh) {
         const over = b.top - hc;
         if (over < -2) continue;
         const k = clamp(over / 25);
-        for (let j = 0; j < 8; j++) {
-          const r = rng(5000 + Math.round(b.seed * 1000) + j), a = r() * 6.283, spread = (b.w * 0.5 + 6 + 24 * k * r());
-          smoke.puff(b.x + Math.cos(a) * spread, Math.min(hc - 3, b.top) - 2 - 6 * r(), b.z + Math.sin(a) * spread * 0.7, 3 + 6 * k * r(), 0.45 * smooth(-2, 4, over), 0.45 + 0.2 * r(), 0.35, r());
+        for (let j = 0; j < 6; j++) {
+          const r = rng(5000 + Math.round(b.seed * 1000) + j), a = r() * 6.283, spread = (b.w * 0.5 + 4 + 14 * k * r());
+          smoke.puff(b.x + Math.cos(a) * spread, Math.min(hc - 2, b.top) - 1 - 3 * r(), b.z + Math.sin(a) * spread * 0.7, 2 + 4 * k * r(), 0.4 * smooth(-2, 4, over), 0.3 + 0.15 * r(), 0.35, r());
         }
         glows.add(b.x, hc - 2, b.z, b.w * 1.4, 1.6 * smooth(-2, 6, over), 0.7 * smooth(-2, 6, over), 0.25 * smooth(-2, 6, over));
+        // the crush line on the walls you see (the street face and the face toward you): white-hot where the floors are being
+        // pressed flat, with dark dust squirting out of it
+        if (over > -1) {
+          const kk = smooth(-1, 2.5, over), sx = Math.sign(b.x) || 1;
+          for (let j = 0; j < 7; j++) {
+            const r = rng(9000 + Math.round(b.seed * 1000) + j), u = (j + 0.5) / 7 - 0.5, fl = 0.7 + 0.3 * Math.sin(av * 23 + j * 2.1);
+            const onStreet = j < 4;
+            const px = onStreet ? b.x - sx * (b.w / 2 + 0.6) : b.x + u * b.w, pz = onStreet ? b.z + u * 1.7 * b.d : b.z + b.d / 2 + 0.6;
+            glows.add(px, hc - 0.8 - 0.6 * r(), pz, 2.2 + 1.5 * r(), 3.2 * kk * fl, 1.7 * kk * fl, 0.6 * kk * fl);
+            smoke.puff(px - (onStreet ? sx * (2 + 5 * r()) : 0), hc - 1.5 - 2 * r(), pz + (onStreet ? 0 : 2 + 5 * r()), 1.5 + 3 * r() * kk, 0.5 * kk, 0.18 + 0.1 * r(), 0.5, r());
+          }
+        }
         // glass and pieces of the crushed floors raining down its faces (falling further the deeper it is crushed)
         if (over > 0) for (let j = 0; j < 26; j++) {
           const r = rng(7000 + Math.round(b.seed * 1000) + j), side = r() < 0.5 ? -1 : 1, along = (r() - 0.5);

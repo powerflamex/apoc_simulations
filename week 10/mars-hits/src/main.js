@@ -169,6 +169,11 @@ function camAt(v) {
 // ---------- the look: a clear morning, the low Sun behind you; Mars's red light grows; the fire's light at the end ----------
 const C = (r, g, b) => new THREE.Color(r, g, b);
 const BASE = { sunAz: 168, sunEl: 7, sunI: 2.6, sunCol: C(1, 0.86, 0.68), hemiI: 1.15, hemiSky: C(0.62, 0.72, 0.95), hemiGnd: C(0.55, 0.48, 0.42), hi: C(0.08, 0.22, 0.58), lo: C(0.66, 0.7, 0.84), hazeD: 14000, haze: C(0.7, 0.74, 0.86), exposure: 1.0 };
+// Mars's ground over you really slides in from the sea at 17.6 km/s as it comes down (8x faster than it falls): even in the slow
+// motion that would whip the rock overhead past in a blur, so from 0:41.6 the rock is drawn drifting in at a fifth of its
+// height per second (honest note in BEATS.md)
+const ROCK0 = (() => { const m0 = marsAt(41.6); return [m0.P[0], m0.P[1] - 3389.5, m0.P[2]]; })();
+const rockDrift = (v) => { let d = 0; for (let t = 41.6; t < v; t += 0.02) d += 0.2 * marsAt(t).ceil * 1000 * Math.min(0.02, v - t); return d; };
 const tmpC = new THREE.Color(), SUN = new THREE.Vector3(), lcen = new THREE.Vector3(CAM0.x, 0, CAM0.z - 40), MD = new THREE.Vector3();
 function update(v, cover = -1) {
   const s = state(v);
@@ -196,6 +201,7 @@ function update(v, cover = -1) {
   const cam = camAt(av);
   // the end: the one filming drops down with everyone and looks up at it (the phone from 2.9 m to 1.3 m, tilted up)
   { const dr = smooth(39.6, 41.8, v); cam.pos.y -= (EYE - 1.6) * dr; cam.pitch += 15 * DEG * dr; }
+  cam.fov += 6 * smooth(41.8, 42.3, v);                  // (a touch wider as it plunges: the 109 m tower at the left edge, the fronts)
   const sk = s.hz.camShake || 0;
   cam.pos.x += wobble(av * 31, 3) * sk * 0.3; cam.pos.y += wobble(av * 37, 6) * sk * 0.25;
   cam.pitch += wobble(av * 43, 3) * sk * 0.018 - (s.hz.kick || 0) * 0.35 * DEG;
@@ -236,11 +242,13 @@ function update(v, cover = -1) {
   // the sky's colours, for everything that mirrors it
   GU.uSkyHi.value.copy(L.hi); CU.uSkyHi.value.copy(L.hi);
   GU.uSkyLo.value.copy(L.lo); CU.uSkyLo.value.copy(L.lo);
-  GU.uHaze.value.copy(L.haze); CU.uHaze.value.copy(L.haze);
-  // the last second: the gap under it fills with glowing air and the city's dust; everything beyond ~100 m sinks into the glow
-  { const g = smooth(V_SLOW + 1.6, T_END - 0.3, v);
-    if (g > 0) { L.hazeD = lerp(L.hazeD, 90, g); L.haze.lerp(tmpC.setRGB(1.35, 0.62, 0.3), g); } }
+  // the last seconds: the air squeezed out from under it blasts out over the sea, glowing: by 0:45 the strip of sea under its
+  // edge is shut (everything past a few hundred metres goes the colour of its glowing ground); then the near street too
+  { const g1 = smooth(43.2, 45.0, v), g2 = smooth(45.6, T_END - 0.2, v);
+    if (g1 > 0) { L.hazeD = lerp(L.hazeD, 380, g1); L.haze.lerp(tmpC.setRGB(0.32, 0.13, 0.055), g1); }
+    if (g2 > 0) { L.hazeD = lerp(L.hazeD, 160, g2); L.haze.lerp(tmpC.setRGB(0.5, 0.21, 0.09), g2); } }
   GU.uHazeD.value = L.hazeD; CU.uHazeD.value = L.hazeD;
+  GU.uHaze.value.copy(L.haze); CU.uHaze.value.copy(L.haze);
   GU.uSun.value.copy(SUN); CU.uSun.value.copy(SUN);
   GU.uSunCol.value.copy(L.sunCol);
   GU.uSunA.value = 0.004;
@@ -254,8 +262,8 @@ function update(v, cover = -1) {
   const bedAt0 = (d) => Math.max(SEA_Y - 2.0 - 0.012 * Math.min(d, 300) - 0.02 * Math.max(d - 300, 0), -125);
   const level = shore > 0 ? bedAt0(shore) : SEA_Y - 2.0 * smooth(0.4, 1.8, v);
   const tilt = seaSlope(v);
-  // the heaped sea rises into a wall of water under Mars (0:31-0:35)
-  const wall = 650 * smooth(30.5, 35.0, v);
+  // the heaped sea rises into a wall of water under Mars: it stands up at 0:21 (160 m) and climbs to 650 m by 0:33.5
+  const wall = 650 * (0.25 * smooth(20.4, 21.0, v) + 0.75 * Math.pow(clamp((v - 21.0) / 12.5, 0, 1), 0.75));
   GU.uLevel.value = level; GU.uTilt.value = tilt; GU.uShore.value = shore; GU.uWall.value = wall;
   GU.uCeilV.value.set(s.ceil ? s.ceil.x : 0, s.ceil ? s.ceil.y : 1e9, s.ceil ? s.ceil.z : 0, 3389500);
   GU.uSteam.value = smooth(38.5, 41.5, v);
@@ -274,6 +282,10 @@ function update(v, cover = -1) {
   // near the end the surface is traced from its lowest point (precise to the metre)
   u.uNear.value = m.P[1] - 3389.5 < 300 ? 1 : 0;
   u.uLow.value.set(m.P[0], m.P[1] - 3389.5, m.P[2]);
+  // the last seconds: its ground drawn as rock (sky.js), drifting in from the sea at a pace you can follow
+  u.uRock.value = smooth(41.95, 42.3, v);
+  u.uHzD.value = L.hazeD; u.uHzC.value.copy(L.haze);
+  { const d = rockDrift(v); u.uRockO.value.set(ROCK0[0], ROCK0[1], ROCK0[2] + d / 1000); }
   // the clouds
   clouds.U.uT.value = av; clouds.U.uSun.value.copy(SUN); clouds.U.uWarm.value = 0.5 * warm; clouds.U.uGlow.value = u.uGlow.value; clouds.U.uSunVis.value = sunVis;
   clouds.U.uCeil.value = s.ceil ? events.ceilAt(0, -2000) : 1e9;
