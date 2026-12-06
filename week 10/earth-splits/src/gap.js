@@ -164,12 +164,13 @@ export function makeGap(scene, sh) {
     }
     // ---- the wall of steam and glow ----
     {
+      // a low bank of mist down in the gap, drifting: its top stays below your edge, so it never rises in front of the far half's top
       const grow = smooth(4.5, 10.0, v);
-      const H = 40 + 120 * grow + 40 * smooth(12, 24, v);
+      const H = 46;
       const thin = smooth(30.0, 37.5, v);
-      veil.position.set(0, lipY - 45 + H / 2, edge - 330);
+      veil.position.set(0, lipY - 2 - H / 2, edge - 130);
       veil.scale.set(5000, H, 1);
-      veilU.uH.value = H; veilU.uA.value = 0.85 * grow * (1 - smooth(34.5, 39.5, v)); veilU.uT.value = av; veilU.uThin.value = thin;
+      veilU.uH.value = H; veilU.uA.value = 0.5 * grow * (1 - smooth(33, 38.5, v)); veilU.uT.value = av; veilU.uThin.value = thin;
       veilU.uGlow.value = smooth(B.glow - 1, B.glow + 3, v);
       veil.visible = veilU.uA.value > 0.01;
     }
@@ -259,14 +260,14 @@ export function makeGap(scene, sh) {
         for (let k = 0; k < 4; k++) fire.add(b.x + (R() - 0.5) * R0 * 1.5, ty, b.z + (R() - 0.5) * R0 * 1.5, 0.8 + R() * 0.6, (1.0 + R() * 1.0) * b.big * (0.5 + 0.5 * flame), flame, i * 0.3 + k * 0.17);
         for (let k = 0; k < 7; k++) {
           const age = (u * 0.5 + k / 7) % 1, life = i === 1 ? 0 : smooth(0, 0.3, u) * (1 - smooth(6, 12, u));
-          smoke.puff(b.x + (R() - 0.5) * 1.2 - age * 0.5, ty + 0.8 + age * 9, b.z + (R() - 0.5) * 1.2 - age * 5.5 * wind, 0.6 + age * 1.9, 0.55 * life * (1 - age), 0.12, 0.5 * (1 - age) * life, i * 3.1 + k);
+          smoke.puff(b.x + (R() - 0.5) * 1.2 - age * 0.5, ty + 0.8 + age * 4.5, b.z + (R() - 0.5) * 1.2 - age * 7 * wind, 0.5 + age * 1.3, 0.36 * life * (1 - age), 0.12, 0.5 * (1 - age) * life, i * 3.1 + k);
         }
       } else { U.set(0, 0, 0, 0); GU.uBombHeat.value[i] = 0; }
     });
     // the one that lands in the pool: a burst of steam
     { const b = BOMBS[1], u = av - b.t;
       if (u > 0 && u < 6) { const R = rng(31); for (let k = 0; k < 16; k++) { const a = R() * 6.28, rr = R() * 2.2, age = clamp(u / (2.5 + R() * 3));
-        smoke.puff(b.x + Math.cos(a) * rr * (0.4 + age), groundY(b.z) + 0.5 + age * (5 + R() * 7), b.z + Math.sin(a) * rr * 0.6 - age * 6 * wind, 0.8 + age * 2.6, 0.7 * (1 - age) * smooth(0, 0.1, u), 1.0, 0, k * 1.7); } } }
+        smoke.puff(b.x + Math.cos(a) * rr * (0.4 + age), groundY(b.z) + 0.5 + age * (2 + R() * 3), b.z + Math.sin(a) * rr * 0.6 - age * 7 * wind, 0.7 + age * 1.6, 0.6 * (1 - age) * smooth(0, 0.1, u), 1.0, 0, k * 1.7); } } }
 
     // ---- dust where a slab breaks away, puffing out along the crack and from under it as it goes ----
     for (const sl of ground.slabs) {
@@ -280,7 +281,8 @@ export function makeGap(scene, sh) {
         const x = x0 + (x1 - x0) * (k + R()) / n, born = -0.9 + R() * 1.3, age = (u - born) / (1.6 + R() * 1.4);
         if (age < 0 || age > 1) { R(); R(); continue; }
         const z = ss.z1 + 0.3 - 2.5 * age * wind - R() * 0.6, y = groundY(Math.min(ss.z1 + 0.01, 60)) + 0.2 + age * (1.2 + R() * 2.4);
-        smoke.puff(x, y, z, 0.5 + age * 1.7, 0.5 * (1 - age) * smooth(0, 0.15, age), 0.72, 0, sl.i * 9 + k);
+        const nearK = ss.z1 > -3.5 ? 0.3 : 1;                 // (the last slabs go right in front of the people: little dust)
+        smoke.puff(x, y, z, (0.5 + age * 1.7) * (0.6 + 0.4 * nearK), 0.5 * nearK * (1 - age) * smooth(0, 0.15, age), 0.72, 0, sl.i * 9 + k);
       }
     }
     // ---- the mist where the third pool goes over the edge: it boils away in the vacuum ----
@@ -290,8 +292,8 @@ export function makeGap(scene, sh) {
         const R = rng(77); const life = smooth(0.15, 0.6, u) * (1 - smooth(3.6, 6.0, u));
         for (let k = 0; k < 40; k++) {
           const per = 1.6 + R() * 1.4, age = ((u / per + R()) % 1);
-          const x = (R() - 0.5) * (POOL_X * 2 + 1.5), z = -21.2 - age * (3 + R() * 5), y = groundY(-20.6) - 0.6 + age * (4 + R() * 9) - 1.5 * (1 - age);
-          smoke.puff(x + (R() - 0.5) * age * 5, y, z, 0.9 + age * 3.0, 0.7 * life * (1 - age) * smooth(0, 0.15, age), 1.0, 0, 300 + k);
+          const x = (R() - 0.5) * (POOL_X * 2 + 1.5), z = -21.2 - age * (3 + R() * 5), y = groundY(-20.6) - 0.8 + age * (1.5 + R() * 3.0) - 1.5 * (1 - age);
+          smoke.puff(x + (R() - 0.5) * age * 5, y, z, 0.8 + age * 1.6, 0.6 * life * (1 - age) * smooth(0, 0.15, age), 1.0, 0, 300 + k);
         }
       }
       // and where the pool the cut went through empties in the first second

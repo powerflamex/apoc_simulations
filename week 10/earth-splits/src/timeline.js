@@ -29,9 +29,14 @@ export const speedAt = (T) => { const t = Math.min(T, TRIP - T); return V0 * Mat
 export const GAP_MAX = gapAt(TRIP / 2);        // 396 km
 
 // ---------------- the clock: story seconds since the split at video time v ----------------
-// knots [v, T] going out, [v, seconds left] coming back; interpolated (monotone cubic) on a log scale mirrored at the turn-round
-const OUT = [[0, 20 / V0], [1, 0.067], [2, 0.6], [4, 5], [6, 24], [8, 62], [10, 112], [15, 200], [20, 300]];
-const BACK = [[25, 130], [28, 55], [30, 23.4], [32, 11.4], [34, 5.65], [36, 2.81], [38, 1.31], [40, 0.56], [41, 0.30], [42, 0.149], [43, 0.0672], [44, 0.028], [45, 0.01046], [45.7, 0.003735]];
+// knots [v, T] going out, [v, seconds left] coming back; interpolated (monotone cubic) on a log scale mirrored at the turn-round.
+// The turn is a beat: the gap rounds to 246 miles from 04:50 before to 04:50 after (T 290.5 .. 309.5), spread over 1.4 s.
+// The way back is laid out by distance: the gap shrinks 1.6x every two seconds from 0:21 to 0:39 (so the far half looks a
+// third bigger every two seconds), then the last two seconds of story time in slow motion.
+const OUT = [[0, 20 / V0], [1, 0.067], [2, 0.6], [4, 5], [6, 24], [8, 62], [10, 112], [15, 200], [19.6, 290.5], [20.3, 300]];
+const leftOfGap = (g) => { let lo = 0, hi = TRIP / 2; for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (gapAt(m) < g) lo = m; else hi = m; } return (lo + hi) / 2; };
+const BACK_GAP = [[23, 247e3], [25, 154e3], [27, 96e3], [29, 60e3], [31, 37.6e3], [33, 23.5e3], [35, 14.7e3], [37, 9.2e3], [39, 5.7e3], [40, 3.6e3], [41, 2.2e3], [42, 1150], [43, 560], [44, 240], [45, 90], [45.7, 30]];
+const BACK = [[21.0, 290.5], ...BACK_GAP.map(([v, g]) => [v, leftOfGap(g)])];
 const U300 = Math.log(300);
 const KV = [], KU = [];
 for (const [v, T] of OUT) { KV.push(v); KU.push(Math.log(T)); }
@@ -46,7 +51,7 @@ const KM = (() => {                                              // Fritsch-Carl
 const V_LAST = BACK[BACK.length - 1][0], L_LAST = BACK[BACK.length - 1][1];
 export function storyT(v) {
   if (v >= T_END) return TRIP;
-  if (v >= V_LAST) return TRIP - L_LAST * (T_END - v) / (T_END - V_LAST);       // the last 10 m at a steady speed
+  if (v >= V_LAST) return TRIP - L_LAST * (T_END - v) / (T_END - V_LAST);       // the last 30 m at a steady speed
   v = Math.max(0, v);
   let i = 0; while (i < KV.length - 2 && v > KV[i + 1]) i++;
   const h = KV[i + 1] - KV[i], t = (v - KV[i]) / h, t2 = t * t, t3 = t2 * t;
@@ -92,6 +97,12 @@ export function edgeZ(v) {
   for (const s of SLABS) if (s.x0 < -0.85 && s.x1 > -0.85 && v >= s.t + 0.25) z = Math.max(z, s.z1);
   return z;
 }
+// the same edge, moving smoothly (each slab's retreat spread over 1.6 s): what the far wall's picture is scaled by
+export function edgeSmooth(v) {
+  let z = CUT_Z, prev = CUT_Z;
+  for (const s of SLABS) if (s.x0 < -0.85 && s.x1 > -0.85 && s.t < 1e8) { z += (s.z1 - prev) * smooth(s.t, s.t + 1.6, v); prev = s.z1; }
+  return z;
+}
 // the far half's own edge has crumbled the same way while it was away (in its own frame: metres back from its cut)
 export const V_FAR_RET = 10.5;
 export const farRet = (v) => (v >= V_FAR_RET ? RET_END : 0);
@@ -125,8 +136,8 @@ export const BOMBS = [
   { t: 13.4, x: 0.3, z: -16.6, big: 1.1, fly: 2.3 },          // into the pool that is pouring over the edge: a burst of steam
   { t: 21.4, x: 4.0, z: -9.5, big: 1.0, fly: 2.4 },
   { t: 23.4, x: 1.9, z: -2.0, big: 0.9, fly: 2.4 },
-  { t: 31.6, x: 1.4, z: 0.6, big: 0.8, fly: 2.4 },
-  { t: 35.7, x: 1.3, z: 1.5, big: 0.7, fly: 2.4 },
+  { t: 31.6, x: 1.5, z: 0.3, big: 0.75, fly: 2.4 },
+  { t: 35.7, x: 0.0, z: 0.9, big: 0.6, fly: 2.4 },
 ];
 
 // ---------------- the white at the end ----------------
@@ -137,23 +148,31 @@ const two = (n) => String(n).padStart(2, '0');
 export function counterAt(v) {
   const label = 'THE HALVES SLAM SHUT IN';
   const left = Math.max(0, TRIP - storyT(v));
-  if (v >= T_END) return { label, value: '00:00.00' };
+  if (v >= T_END) return { label, value: '00:00.000' };
   if (rateAt(v) > 3) { const t = Math.ceil(left - 1e-6); return { label, value: `${two(Math.floor(t / 60))}:${two(t % 60)}` }; }
+  if (left < 0.1) return { label, value: `00:00.${String(Math.ceil(left * 1000 - 1e-6)).padStart(3, '0')}` };
   const c = Math.min(59999, Math.ceil(left * 100 - 1e-6)), s = Math.floor(c / 100);
   return { label, value: `${two(Math.floor(s / 60))}:${two(s % 60)}.${two(c % 100)}` };
 }
-export const lineAt = (v) => `EDGE: ${Math.max(1, Math.floor(youZ(v) - edgeZ(v - 0.3) + 1e-3))} M FROM YOU`;
+// the one line under the counter: how far away the other half is (it climbs to 246 miles at 05:00, holds, and falls to 0)
+export function lineAt(v) {
+  const d = Math.max(0, lipGap(v)), mi = d / 1609.344;
+  if (v >= T_END) return 'OTHER HALF: 0 FEET AWAY';
+  if (mi >= 10) return `OTHER HALF: ${Math.round(mi)} MILES AWAY`;
+  if (mi >= 0.1) return `OTHER HALF: ${mi.toFixed(1)} MILES AWAY`;
+  return `OTHER HALF: ${Math.round(d * 3.28084)} FEET AWAY`;
+}
 export const tagAt = (v) => { const r = rateAt(v); return r > 1.6 ? 'TIME-LAPSE' : r < 0.7 ? 'SLOW MOTION' : ''; };
 
 // ---------------- the gold popups (a phrase, no number) and the captions (what it does to you, one hard number) ----------------
 export const POP = 1.4;
+export const V_TURN = 19.6;                    // the gap reaches 246 miles: IT STOPS (the clock passes 05:00 at 0:20.3)
 export const POPS = [
   [5.0, 'THE AIR POURS IN'],
   [9.4, 'THE GAP SPITS FIRE'],
   [14.6, 'THE EDGE WALKS TO YOU'],
-  [20.0, 'THE OTHER HALF IS GONE'],
-  [30.2, 'IT IS COMING BACK'],
-  [36.0, 'YOUR OWN STREET'],
+  [V_TURN, 'IT STOPS'],
+  [36.0, 'HERE IT COMES'],
 ];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
@@ -167,12 +186,12 @@ export function popupAt(v) {
 export const CAPTIONS = [
   [6.6, 9.2, 'The gap is empty space. Your air rushes into it at 600 mph.'],
   [11.0, 14.4, 'Molten rock from 40 miles down lands on your street.'],
-  [16.2, 19.8, 'No rock can hold up a cliff 4,000 miles tall. It crumbles toward you.'],
-  [21.6, 25.6, 'The other half of your street is 246 miles away.'],
-  [27.5, 30.1, 'Nothing is left to run on. The edge is 6 m from you.'],
-  [31.8, 35.8, 'Half the planet is falling back at you, faster every second.'],
-  [37.6, 40.6, 'It is your own avenue, coming home.'],
-  [41.2, 45.9, 'The halves slam shut at 6,000 mph. On you.'],
+  [16.2, 19.4, 'No rock can hold up a cliff 4,000 miles tall. It crumbles toward you.'],
+  [21.2, 25.2, '246 miles out, their pull wins. Now it falls back at you.'],
+  [27.5, 30.6, 'Nothing is left to run on. The edge is 6 m from you.'],
+  [31.9, 35.8, 'Half the planet is falling back at you, faster every second.'],
+  [37.6, 40.8, 'That tower stood at the end of your street 10 minutes ago.'],
+  [41.4, 45.9, 'The halves slam shut at 6,000 mph. On you.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;

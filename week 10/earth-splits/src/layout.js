@@ -20,10 +20,15 @@ export function groundY(z) {
   if (z >= STEP_B) return -(Math.floor((STEP_A - z) / ((STEP_A - STEP_B) / STEP_N)) + 1) * STEP_H / STEP_N;
   return -STEP_H - GRADE * (STEP_B - z);
 }
-// the far half's ground in its own frame (z < CUT_Z)
+// the far half's ground in its own frame (z < CUT_Z): the avenue rises 4.8 m in its first 39 m (the stretch its own edge will
+// lose), runs level for 66 m (the tower stands astride it there), then climbs the hill to the domed hall
+export const FAR_FLAT_Y = 0.3, FAR_RISE = 39, FAR_FLAT = 105;
 export function farY(z) {
   const d = CUT_Z - z;
-  return CUT_Y + (d < FAR_RUN ? FAR_GRADE * d : FAR_GRADE * FAR_RUN + 0.015 * (d - FAR_RUN));
+  if (d < FAR_RISE) return CUT_Y + (FAR_FLAT_Y - CUT_Y) * Math.max(d, 0) / FAR_RISE;
+  if (d < FAR_FLAT) return FAR_FLAT_Y;
+  if (d < FAR_RUN) return FAR_FLAT_Y + FAR_GRADE * (d - FAR_FLAT);
+  return FAR_FLAT_Y + FAR_GRADE * (FAR_RUN - FAR_FLAT) + 0.015 * (d - FAR_RUN);
 }
 export const worldY = (z) => (z >= CUT_Z ? groundY(z) : farY(z));
 
@@ -43,7 +48,9 @@ export const POOLS = [
   { z0: -32.5, z1: -25.5 },
   { z0: -21.2, z1: -13.2 },
 ];
-export const FAR_POOLS = [{ z0: -48.5, z1: -41.5 }, { z0: -56.5, z1: -49.5 }, { z0: -64.5, z1: -57.5 }, { z0: -72.5, z1: -65.5 }, { z0: -86, z1: -78 }, { z0: -95, z1: -87 }];
+export const FAR_POOLS = [{ z0: -48.5, z1: -41.5 }, { z0: -56.5, z1: -49.5 }, { z0: -64.5, z1: -57.5 }, { z0: -72.5, z1: -65.5 }, { z0: -86, z1: -78 }, { z0: -95, z1: -87 }, { z0: -104, z1: -96 }, { z0: -113, z1: -105 }];
+// the landmark: a red-and-white lattice tower astride the far avenue, its near legs 5.5 m behind the far half's final edge
+export const TOWER = { z: CUT_Z - 39 - 14, b: 8.5, h: 380 };
 export const COLUMN = { x: -3.4, z: -24.6, h: 12 };                        // the column with a statue, on the block that goes first
 export const KIOSK = { x: 3.4, z: -29.5 };
 
@@ -102,7 +109,7 @@ export const TREES = [], LAMPS = [], UMBRELLAS = [], BENCHES = [];
   const R = rng(733);
   for (const side of [-1, 1]) {
     for (const z of [-18.5, -32.5]) TREES.push({ x: side * 3.4, z: z + (side > 0 ? 1.6 : 0), h: 5.2 + R() * 1.0, r: 0.95 + R() * 0.2, seed: R() });
-    for (let z = CUT_Z - 6; z > CUT_Z - 420; z -= 8 + R() * 3) TREES.push({ x: side * 3.35, z, h: 4.4 + R() * 1.4, r: 1.5 + R() * 0.5, seed: R(), far: true });
+    for (let z = CUT_Z - 6; z > CUT_Z - 420; z -= 8 + R() * 3) { const t = { x: side * 3.35, z, h: 4.4 + R() * 1.4, r: 1.5 + R() * 0.5, seed: R(), far: true }; if (z > CUT_Z - 39 || z < CUT_Z - 39 - 34) TREES.push(t); }   // (none on the level stretch under the tower: the view up the avenue stays clear when it comes home)
     for (const z of [-14, -24, -34]) LAMPS.push({ x: side * (LANE_X + 0.45), z });
     for (let z = CUT_Z - 4; z > CUT_Z - 500; z -= 12) LAMPS.push({ x: side * (LANE_X + 0.45), z, far: true });
   }

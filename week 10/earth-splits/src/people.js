@@ -79,8 +79,18 @@ export function posAt(p, v) {
   };
   const clearOf = (x, z, d2 = 0.9) => !PEOPLE.some((o) => (o.x - x) ** 2 + (o.z - z) ** 2 < d2);
   // ---- the terrace: placed by hand round you, then filled in ----
+  // the five who stay with you to the end, close to the camera on your right: one films it all, a child points at the tower, one
+  // walks to the edge in a daze and is dragged back, one drops to the ground
+  const STAY = [
+    { x: 0.55, z: 4.05, role: 'film', s: 1.0, act: 'phone' },
+    { x: 0.8, z: 3.2, role: 'kid', s: 0.62, act: 'kid' },
+    { x: 1.34, z: 3.55, role: 'drag', s: 1.0, act: 'look' },
+    { x: 1.22, z: 2.75, role: 'pulled', s: 0.98, act: 'point' },
+    { x: 0.22, z: 2.7, role: 'drop', s: 1.0, act: 'head' },
+  ];
+  for (const q of STAY) add({ ...q, terrace: true, near: true, stay: true });
   const NEAR = [
-    [1.0, 3.5, 'head', 1.0], [2.5, 2.1, 'point', 1.0], [3.9, 4.2, 'phone', 0.97], [-3.3, 2.1, 'phone', 1.02], [-4.4, 4.1, 'point', 0.98],
+    [2.6, 2.0, 'point', 1.0], [3.9, 4.2, 'phone', 0.97], [-3.3, 2.1, 'phone', 1.02], [-4.4, 4.1, 'point', 0.98],
     [2.1, 5.4, 'kid', 0.62], [2.9, 5.5, 'hold', 1.0], [-3.1, 5.7, 'point', 0.96], [5.3, 1.3, 'point', 1.0], [-5.9, 1.2, 'head', 1.0],
     [0.95, 0.9, 'look', 0.98], [4.5, 0.6, 'phone', 1.0], [-2.7, 0.6, 'point', 1.0], [6.5, 3.1, 'head', 1.01], [-6.9, 3.3, 'phone', 0.97],
   ];
@@ -120,6 +130,7 @@ export function posAt(p, v) {
   // everyone who stands: their run past the camera, checked first so the runners from the avenue plan round them.
   // The steps empty at 0:18.3 (the edge reaches their foot), the terrace at 0:26.4.
   for (const p of PEOPLE.filter((q) => !q.street)) {
+    if (p.stay) { keep(p); continue; }
     let ok = false;
     const x0 = p.x, z0 = p.z, t0 = p.steps ? B.flee : B.run;
     for (const [nx, nz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.7], [1.1, 0.4], [-1.1, 0.4], [0, -0.7]]) {
@@ -246,7 +257,7 @@ export function makePeople(scene) {
         }
         // --- 0:25 up, turning to go ---
         {
-          const k = ph(25.2, 0.5);
+          const k = p.stay ? 0 : ph(25.2, 0.5);
           yaw += k * 0.5 * p.side; armL = lerp(armL, 0.3, k); armR = lerp(armR, 0.3, k); pitch = lerp(pitch, 0.1, k);
         }
         // --- the ones who ran up from the avenue: they stop, bent double with hands on knees, then look back ---
@@ -271,6 +282,48 @@ export function makePeople(scene) {
         {
           const kn = knock(a.x, a.z, v);
           if (kn.k > 0.01 && !a.moving) { sit = lerp(sit, 0.95, kn.k); pitch = lerp(pitch, 0.7, kn.k); armL = lerp(armL, 0.6, kn.k); armR = lerp(armR, 0.6, kn.k); look = lerp(look, -0.5, kn.k); }
+        }
+        if (p.stay && v > 25.5) {
+          // each of the five does their own thing once the crowd has gone
+          const K = smooth(25.5, 26.6, v);
+          const hit = Math.max(Math.exp(-Math.max(0, v - 31.6) / 0.7) * (v > 31.45 ? 1 : 0), Math.exp(-Math.max(0, v - 32.6) / 0.6) * (v > 32.5 ? 0.7 : 0), Math.exp(-Math.max(0, v - 38.9) / 0.7) * (v > 38.8 ? 0.8 : 0));
+          let Y = Math.PI, L = 0.1, R2 = 0.1, LK = 0.15, PI2 = -0.1, ST = 0, WK = 0, SD = 0, RL = 0, ddz = 0, ddx = 0;
+          if (p.role === 'film') {
+            // the phone up the whole time, braced; it never comes down
+            R2 = 1.3 + 0.03 * Math.sin(v * 2.1); L = 0.3; LK = 0.3; PI2 = -0.08 - 0.06 * hit; ST = 0.12 * hit; Y = Math.PI + 0.08 * Math.sin(v * 0.4);
+          } else if (p.role === 'kid') {
+            // points up at the tower as it grows; hides against the grown-up at the landings and at the end
+            const pt = smooth(28.4, 29.2, v) * (1 - smooth(39.6, 40.4, v));
+            L = 1.5 * pt; LK = 0.75 * pt; Y = Math.PI - 0.15;
+            const hide = Math.max(hit, Math.exp(-Math.max(0, v - 35.7) / 1.0) * (v > 35.5 ? 1 : 0), smooth(39.8, 40.8, v));
+            ST = 0.7 * hide; PI2 = 0.35 * hide; L = lerp(L, 0.6, hide); R2 = 0.6 * hide; Y += 0.5 * hide; ddx = -0.12 * hide;
+            if (pt > 0.5 && hide < 0.1) ddz = 0; 
+          } else if (p.role === 'pulled') {
+            // walks to the edge as if asleep (0:33.3), flinches at the landing beside it, and is hauled back (0:36.3)
+            const fw = smooth(33.3, 34.6, v), bk = smooth(36.3, 37.7, v);
+            ddz = -0.55 * fw + 0.9 * bk;
+            if (fw > 0 && fw < 1) { WK = fw * 0.55 * 2.4 * 2.2; SD = 0.7; }
+            if (bk > 0 && bk < 1) { WK = bk * 0.9 * 2.4 * 2.0; SD = 0.75; PI2 = -0.22; RL = 0.06 * Math.sin(v * 9); }
+            const fl = Math.exp(-Math.max(0, v - 35.7) / 0.5) * (v > 35.55 ? 1 : 0);
+            ST = 0.45 * fl + 0.3 * hit; PI2 = bk > 0 && bk < 1 ? -0.22 : 0.3 * fl + 0.06 * fw * (1 - bk); L = 0.5 * fl; R2 = 0.5 * fl + 0.25 * bk; LK = 0.2;
+            const end = smooth(39.8, 40.8, v); ST = lerp(ST, 0.5, end); PI2 = lerp(PI2, 0.4, end); L = lerp(L, 0.6, end); R2 = lerp(R2, 0.6, end);
+          } else if (p.role === 'drag') {
+            // steps after them (0:35.9), gets hold, and backs away pulling, then keeps an arm on them
+            const fw = smooth(35.75, 36.3, v), bk = smooth(36.3, 37.7, v);
+            ddz = -0.62 * fw + 0.88 * bk; ddx = -0.06 * fw;
+            if (fw > 0 && fw < 1) { WK = fw * 0.62 * 2.4 * 2.4; SD = 1.2; PI2 = 0.14; }
+            if (bk > 0 && bk < 1) { WK = bk * 0.88 * 2.4 * 2.0; SD = 0.75; PI2 = -0.2; }
+            const hold = smooth(35.9, 36.3, v);
+            L = 1.05 * hold * (1 - 0.35 * smooth(37.7, 38.6, v)); R2 = 1.0 * hold * (1 - smooth(37.7, 38.4, v)); LK = 0.0;
+            ST = 0.3 * hit; const end = smooth(39.8, 40.8, v); ST = lerp(ST, 0.45, end); PI2 = lerp(PI2, 0.35, end);
+          } else {
+            // 'drop': watches, hand on head; at 0:35.2, seeing the piece come down beside them, drops to the ground, arms over the head
+            const dn = smooth(35.15, 35.6, v);
+            R2 = lerp(1.55, 1.5, dn); L = lerp(0.15, 1.5, dn); ST = dn; PI2 = lerp(-0.06, 0.55, dn); LK = lerp(0.2, -0.5, dn); ST = Math.max(ST, 0.3 * hit);
+          }
+          yaw = lerp(yaw, Y, K); armL = lerp(armL, L, K); armR = lerp(armR, R2, K); look = lerp(look, LK, K); pitch = lerp(pitch, PI2, K); sit = lerp(sit, ST, K);
+          roll = lerp(roll, RL, K); dz = lerp(dz, ddz, K); dx = lerp(dx, ddx, K);
+          if (SD > 0) { walk = WK; stride = SD; }
         }
         const zz = a.z + dz;
         crowd.pose(p.i, { x: a.x + dx, y: groundY(zz), z: zz, yaw, s: p.s, walk, stride, sit: clamp(sit, 0, 1), pitch, roll, armL, armR, look });

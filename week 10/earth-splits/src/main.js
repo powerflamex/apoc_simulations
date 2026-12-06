@@ -20,7 +20,7 @@ import { makeOverlay } from './overlay.js';
 import { makeYou } from './you.js';
 import { poseYou } from './youpose.js';
 import { CAM0, EYE, groundY } from './layout.js';
-import { state, VIDEO_DURATION, T_END, B, SLABS, CUT_Z, BOMBS } from './timeline.js';
+import { state, VIDEO_DURATION, T_END, B, SLABS, CUT_Z, BOMBS, edgeSmooth } from './timeline.js';
 import { smooth, wobble, clamp, DEG } from './util.js';
 
 const W = 1080, H_PX = 1920;
@@ -135,6 +135,8 @@ function camAt(v, av) {
   pitch += 5.5 * DEG * smooth(9.0, 10.0, v) * (1 - smooth(11.2, 12.4, v));
   yaw += 7.5 * DEG * smooth(14.6, 15.6, v) * (1 - smooth(17.6, 18.6, v));
   pitch -= 1.2 * DEG * smooth(24, 28, v);
+  // the slam: the phone comes down to eye level behind you, looking straight along the avenue as the other half comes in level
+  { const e = smooth(43.2, 45.4, v); pos.y -= (EYE - 1.72) * e; pos.x += (-0.12 - CAM0.x) * e; pitch += (-1.5 * DEG - pitch) * e; }
   return { pos, yaw, pitch, roll, fov: FOV };
 }
 
@@ -163,7 +165,7 @@ function update(v, cover = -1) {
   camera.position.copy(cam.pos); camera.rotation.set(cam.pitch, cam.yaw, cam.roll); camera.fov = cam.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   glows.begin(camera);
   smoke.begin(); fire.begin(); streaks.begin();
-  far.frame(v, s, camera);
+  far.frame(v, s, camera, glows);
   gap.frame(v, s, camera, ground, wind);
 
   // ---------- the light ----------
@@ -184,23 +186,19 @@ function update(v, cover = -1) {
   PU.uT.value = av; PU.uSkyHi.value.copy(SKY_HI); PU.uSkyLo.value.copy(SKY_LO); PU.uSun.value.copy(SUN); PU.uGlow.value = glow;
   GU.uTime.value = av; GU.uSun.value.copy(SUN); GU.uGlow.value = 0.5 * glow + 0.35 * blade; GU.uEdge.value = s.edge; GU.uRim.value = 1.6 * blade; GU.uAge.value = smooth(6, 34, v);
   { const u = av - B.pool; GU.uWet.value.set(-21.2, -13.2, 0, smooth(1.0, 3.6, u)); }
-  // the far half: how far down its wall you can see (the eye's height over your edge / its distance, times the gap)
+  // the far half's cut face: one picture whose size follows the gap; paler and bluer the further off it is
   {
-    const eyeH = camera.position.y - groundY(Math.max(s.edge, CUT_Z) + 0.01), dEdge = Math.max(2, camera.position.z - s.edge);
-    WU.uVis.value = Math.max(4, (eyeH / dEdge) * s.lip * 1.15);
-    WU.uFog.value = wind * (1 - 0.6 * smooth(30, 40, v));
-    WU.uGlow.value = 0.75 * glow;
+    WU.uS.value = Math.max(5, 0.25 * s.lip);
+    { const ez = edgeSmooth(v), eyeH = Math.max(0.6, camera.position.y - groundY(Math.max(ez, CUT_Z) + 0.01)), dE = Math.max(2, camera.position.z - ez);
+      WU.uG.value = Math.max(4, (eyeH / dE) * s.lip); }
+    WU.uHazeK.value = 0.42 * (1 - Math.exp(-s.lip / 260e3));
+    WU.uGlow.value = 0.0;
     WU.uPour.value = smooth(0.0, 0.12, av) * (1 - smooth(1.2, 2.2, av));
-    WU.uLava.value = 0.55 * smooth(12, 16, v);
     WU.uBlade.value = (v < 20 ? 1.5 : 0.25) * blade;
     WU.uSunK.value = Math.max(0, SUN.z);
-    // while it is hundreds of km off, the steam and fire in the gap hide all but its glowing depths
-    const veil = smooth(16.5, 20.5, v) * (1 - smooth(29.6, 33.5, v));
     WU.uVeil.value = 0.0; FU.uVeil.value = 0.0;
-    WU.uVeilCol.value.setRGB(1.0, 0.62, 0.36); FU.uVeilCol.value.setRGB(1.0, 0.62, 0.36);
-    WU.uHaze.value.copy(HAZE); WU.uHazeD.value = 60000;
-    FU.uHazeD.value = 60000;
-    void veil;
+    WU.uHaze.value.setRGB(0.62, 0.72, 0.9); WU.uHazeD.value = 520e3;
+    FU.uHaze.value.setRGB(0.62, 0.72, 0.9); FU.uHazeD.value = 520e3;
   }
   gap.veilU.uSun.value.copy(SUN);
 

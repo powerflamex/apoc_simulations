@@ -63,7 +63,7 @@ export function makeTraffic(scene, ctx, ground) {
             const k2 = smooth(0, 0.6, u);
             p.set(c.x, groundY(c.z) + 1.0, c.z - 0.8).applyMatrix4(sl.moving ? sl.M : m4.identity());
             for (let j = 0; j < 4; j++) fire.add(p.x + (R() - 0.5) * 1.6, p.y - 0.4, p.z + (R() - 0.5) * 2.4, 1.0 + R() * 0.6, (1.6 + R() * 1.5) * k2, k2, i + j * 0.21);
-            for (let j = 0; j < 6; j++) { const age = (u * 0.45 + j / 6) % 1; smoke.puff(p.x + (R() - 0.5), p.y + 0.6 + age * 9, p.z - age * 6, 0.7 + age * 2.0, 0.6 * k2 * (1 - age), 0.1, 0.45 * (1 - age), i * 5 + j); }
+            for (let j = 0; j < 6; j++) { const age = (u * 0.45 + j / 6) % 1; smoke.puff(p.x + (R() - 0.5), p.y + 0.6 + age * 4, p.z - age * 8, 0.6 + age * 1.3, 0.4 * k2 * (1 - age), 0.1, 0.45 * (1 - age), i * 5 + j); }
             glows.add(p.x, p.y, p.z, 3.2, 1.6 * k2, 0.7 * k2, 0.15 * k2);
           }
         }
