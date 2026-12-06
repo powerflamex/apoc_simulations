@@ -3999,6 +3999,77 @@ Would you run, or watch? 👇
 #whatif #space #mars #science #simulation
 
 Cover: `week 10/mars-hits/out/mars-hits_v4_cover.png` (`node render.mjs --cover 20.3`, remade Dec 4: Mars from NASA's map over the top of the frame, the grey faceted pieces of its moon falling in front of it, one burning in over the bare bay and the pier, the crowd below; "WHAT IF / Mars / crashed into Earth?").
+## Next Short. What if Earth split in half? — `week 10/earth-splits/out/earth-splits_v4_1080x1920_60fps_tiktok.mp4`
+
+47.0 s, loops (built Dec 5). One viewpoint the whole video: a terrace at the top of a wide flight of steps, you in a red hoodie
+and a crowd round you, looking down your avenue (pools down its middle, a lane of road each side, shops, a glass tower on the
+left, a stone block on the right). The cut runs straight across the avenue 40 m ahead of you; the avenue carries on up the hill
+opposite, on the other half. The halves fly apart, slow under their own pull and come back: the other half of your own avenue
+is what comes at you. Counter: THE HALVES SLAM SHUT IN 10:00 racing to 00:00.00 at the white; under it EDGE: n M FROM YOU
+(40, 25, 23, 15, 10, 6, 3, 1); over it, once the title is gone, TIME-LAPSE, then SLOW MOTION for the end.
+Beat list and physics notes: `week 10/earth-splits/BEATS.md`. In order:
+0:00 a blade of orange light stands in a 20 m slit across the avenue; beyond it the other half of the street is already sliding
+away, its two nearest buildings cut open like doll's houses; a scream; you step back; the people down on the avenue start to
+run up it. 0:01 the far half is a city on top of a cliff (soil, cellars and a metro tunnel cut open, then layered rock); the
+pool the cut went through empties into the gap. 0:02 the wind starts (papers, leaves, the trees bend toward the gap);
+0:02.5-0:05 the cafe umbrellas are torn away one after another and the cars are dragged down the street and over the edge, one
+by one; white fog falls down the top of the far wall; the far skyline shrinks to a line.
+0:05 popup THE AIR POURS IN; 0:06.2 the road, a pool, the kiosk and the column crack off, tip and slide in (EDGE 25 M); caption
+"The gap is empty space. Your air rushes into it at 600 mph." (0:06.6). 0:08.6 the stone block on the right leans and goes over.
+0:09.4 popup THE GAP SPITS FIRE: fountains of glowing rock come up behind the edge and steam towers rise beyond; the first piece
+rises, arcs and lands at the nose of the black car (0:10.8), which burns; caption "Molten rock from 40 miles down lands on your
+street." (0:11). 0:12.3 the next pool's wall breaks and it pours over the edge and boils away; 0:13.4 a piece lands in it: steam.
+0:14.6 popup THE EDGE WALKS TO YOU; the glass tower on the left leans (0:14.9) and goes over (0:16.3); caption "No rock can hold up
+a cliff 4,000 miles tall. It crumbles toward you." (0:16.2). 0:18.3 the crowd on the steps scatters to the sides; 0:18.5 the foot
+of the steps goes (EDGE 15 M). 0:20 popup THE OTHER HALF IS GONE: the far wall is a band of dark crust split by glowing seams;
+caption "The other half of your street is 246 miles away." (0:21.6). 0:20.8 and 0:22.8 the shops on the right and left go;
+0:21.4 and 0:23.4 pieces land on the lower steps and on the top steps; 0:24.6 the lower steps go (EDGE 10 M); 0:26.4 the terrace
+crowd runs past the camera, dropping bags and phones; 0:26.9 the upper steps go (EDGE 6 M); caption "Nothing is left to run on.
+The edge is 6 m from you." (0:27.5).
+0:30.2 popup IT IS COMING BACK: a line on top of the wall, then a skyline, bigger every second; you point at it; caption "Half
+the planet is falling back at you, faster every second." (0:31.8); 0:31.6 and 0:35.7 pieces land on the terrace beside you;
+0:32.6 the terrace's front goes (EDGE 3 M), cracks run through what is left; 0:36 popup YOUR OWN STREET, caption "It is your own
+avenue, coming home." (0:37.6); 0:38.9 the slab at your feet goes (EDGE 1 M).
+0:39 SLOW MOTION: the far cliff and the city on it fill the sky; caption "The halves slam shut at 6,000 mph. On you." (0:41.2);
+then the other half of your avenue (its lanes, trees, a taxi, the dome at its top) comes in level with you and its road end
+meets yours at your feet; 0:46.4 white; the loop cuts inside it to frame 0.
+Sound: the crowd, a deep drone that sinks as the halves part and climbs as they return, a crack and a boom for the split, the
+wind of the air pouring in (it never stops), groans for the cars, a tearing crack and a long falling rumble for each block,
+the fire's roar, a rising whistle and a boom for each landing, rushing water for the pools, everything dropping in the slow
+motion, a last boom into the white; the owner's scream (0:00.1), gasp (0:06.35), "oh my god" (the tower, 0:16.65), "nooo" (0:36.3).
+
+The numbers (`week 10/earth-splits/physics.mjs`, top of `src/timeline.js`): the two halves pull on each other with 1.4e25 N (the
+force the pressure across the cut was holding up, from the real Earth's density), so each brakes at 4.73 m/s² (0.48 g). For a
+10-minute round trip they part at 2.68 km/s (6,000 mph), turn round 396 km (246 miles) apart at 5:00 and meet again at 6,000
+mph. The gap is 20 m on frame 0 (0.007 s after the cut), a mile at 0.6 s. Air expanding into the empty gap reaches 634 mph at
+the edge and 28% of normal pressure. The cliff is 6,371 km (3,959 miles) tall; rock holds a free face ~6 km. Molten rock from
+60 km (37 miles) down needs ~1,100 m/s to reach the street and ~110 s (it arrives at 1:47 on the clock).
+Physics changes from the brief: the real Earth's heavy core makes the pull stronger than a uniform ball's (6,000 mph and 246
+miles, not ~5,000 and ~205); nothing rolls into the gap by gravity (your half is braking, which tips "down" away from the gap):
+the wind takes the cars, and the caption says so; the white is fog of your own air and water boiling in a vacuum, not steam from
+heat; the top of the far wall is cold rock, and the glow shows only once you can see ~30 km down it.
+Honest notes: at 600 mph, in air thinner than on Everest, nobody 40 m from the edge would be standing or awake: the wind is
+shown far weaker so there is someone to watch with, and no one is shown hurt; the edge would crumble much faster than it does
+here; the molten rock's arcs are drawn quicker than real and that it reaches the street at all is at the limit of what such
+eruptions do; people, cars and fire move at the video's own pace in the time-lapse, and at 0.3x in the slow motion while the
+far half is slowed far more; the crumbled edges are drawn meeting 0.03 s after the deep faces would; the first 2 s are slowed
+(0.6 real seconds); the city is made up.
+
+**YouTube title (46 chars, emoji counted as 2)**
+What if Earth split in half? 🌍 #whatif #space
+
+**YouTube description**
+The Earth is cut in two, right across your street, and the halves fly apart at 6,000 mph.
+The gap is empty space: your air pours into it.
+Molten rock from 40 miles down lands on your street, and the edge crumbles toward you.
+Five minutes later the other half is 246 miles away. Then their pull brings them back.
+The last second, in slow motion: your own avenue comes home at 6,000 mph.
+
+Would you run, or watch? 👇
+
+#whatif #space #earth #science #simulation
+
+Cover: `week 10/earth-splits/out/earth-splits_v4_cover.png` (`node render.mjs --cover 44`: the other half coming back, its city on top of a cliff of layered rock streaked with fire, you at the edge of the terrace with an arm over your face; "WHAT IF / Earth / split in half?").
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
