@@ -360,6 +360,17 @@
       "env": {
         "PORT": "5402"
       }
+    },
+    {
+      "name": "ice-melts",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week 10/ice-melts/server.mjs"
+      ],
+      "port": 5421,
+      "env": {
+        "PORT": "5421"
+      }
     }
   ]
 }

@@ -4070,6 +4070,74 @@ Would you run, or watch? 👇
 #whatif #space #earth #science #simulation
 
 Cover: `week 10/earth-splits/out/earth-splits_v4_cover.png` (`node render.mjs --cover 44`: the other half coming back, its city on top of a cliff of layered rock streaked with fire, you at the edge of the terrace with an arm over your face; "WHAT IF / Earth / split in half?").
+## Next Short. What if all the ice on Earth melted in one day? — `week 10/ice-melts/out/ice-melts_v4_1080x1920_60fps_tiktok.mp4`
+
+46.7 s, loops (built Dec 5 from the owner's brief; beat list and the vetoes in `week 10/ice-melts/BEATS.md`). One spot the whole video:
+the roof terrace of a 20-floor tower at the head of a wide avenue that runs to the harbour, the camera behind you (red hoodie) and
+your neighbours at the glass rail. Left: the tower across the plaza with white floor numbers painted on it (5, 10, 15, 20, 25), the
+ruler. Counter: FLOORS UNDER WATER (one decimal, racing); from 0:05 it sits at the top with YOU ARE 20 FLOORS UP under it and a small
+TIME-LAPSE tag over it (REAL TIME for the last 3.5 s).
+In order:
+0:00 the avenue far below is already a brown river: traffic standing in it with hazard lights blinking, people wading for the doors, a
+crowd on the footbridge. A white, foaming front is coming up the avenue; behind it the cars and two buses float. Your neighbour's
+scream; you point down the street. Title (~5 s) and the counter racing from 0.3.
+0:01-0:03 the front sweeps under you: the cars are carried along and pile up against a stopped tram.
+0:03-0:05 the glass fronts burst in one after another, far to near (white jets); the last is the numbered tower's lobby, facing you.
+0:06 popup THE POWER DIES: blue-white flashes run down the avenue toward you, the windows and the big screens go dark block by block.
+The cars go down nose first. 0:07.8 caption "No power, no lifts: it's 20 floors of stairs to the roof."
+0:08-0:12 rescue boats come up the avenue (white wakes); people on the low roofs wave lights; the Sun is low and gold.
+Caption "The sea climbs 9 feet an hour. Your street is long gone."
+0:12.3 a loose harbour ferry swings round and jams bow first into the side street beside the numbered tower: spray.
+0:12.6-0:19 the low roofs go under one by one (5, 6, 8, 9 floors), white water closing over each; a boat takes each roof's people off
+just before. Caption "Hour 7: every building under 6 floors is gone." Shipping containers drift up the avenue.
+0:18.6 caption "4 in 10 people on Earth live near a coast like this one." The cargo ship, long off its dock, is turning in the harbour.
+0:21-0:28 open water now: waves and white caps, spray up the tower walls. A rescue helicopter comes in, hangs over the jammed ferry, then
+passes low over your heads. Caption "Hour 15: only towers over 13 floors still show." 0:26 the ship turns into the avenue's mouth.
+0:27.3 caption "That ship broke loose hours ago. It needs just 40 feet of water." Two more neighbours hurry over to the rail; the ferry
+floats free.
+0:29.8 popup THE BRIDGE GOES UNDER (waves break over its road; the two pylons stay); caption "The last road out was 160 feet above the sea."
+0:33-0:42 the ship comes straight up the avenue between the towers, bigger every 2 s, its horn deeper each time. Captions "40,000 tons of
+ship, coming straight up your street.", "Two floors left: 20 feet of wall between you and the sea." and "One floor left. Nowhere higher to
+go." Spray comes up over the rail; the neighbours back away and run for the stairs one by one. You back off last.
+0:42.5 REAL TIME: the sea is level with the kerb; two waves slop over it and across your feet. 0:44.3 the bow wave rolls over the rail,
+knee deep; the bow towers over you. 0:46.0 it hits the tower: white (~0.5 s), which clears onto frame 0.
+
+Facts (checked Dec 5, 2026): all the ice on land melting raises the sea ~216 ft / 66 m (National Geographic, "If All the Ice Melted", 2013;
+USGS rounds its own estimate to ~230 ft / 70 m; NASA says "more than 195 ft"). 216 ft is 20 floors of 10.8 ft. In one day that is 9 ft an
+hour, a floor every 72 minutes; hour 7 = 63 ft (under 6 floors gone), hour 15 = 135 ft (12.5 floors). ~40% of people live within 100 km of
+a coast (UN). The bridge's road in this made-up city is 50 m (164 ft) up. The ship: 220 m long, ~40,000 t, draws ~12 m (40 ft).
+Vetoed or changed from the brief (all in BEATS.md): cars do not stay afloat (they float for a minute or two, then go down, so no "canal
+full of floating traffic"); a day has a night, so the city is in the far north in midsummer (midnight sun: the Sun goes once round the
+sky, never dark, and the light matches across the loop); lit floor numbers would die with the power, so they are painted; the line is
+YOU ARE 20 FLOORS UP (the terrace is the roof above floor 20); the counter starts at 0.3, not 1 (wading depth is a third of a floor); in
+the real-time ending the sea itself rises under an inch, so what comes over the rail is waves and the ship's bow wave, and the ship is
+already ~25 m off when real time starts (it moves at ~15 mph). People and boats are shown at watching speed inside the time-lapse (a film
+cheat, labelled TIME-LAPSE). In real life the melt would take thousands of years.
+Upload questionnaire: "None of the above" (a flood, nobody is shown hurt).
+Cover: `week 10/ice-melts/out/ice-melts_v4_cover.png` (0:41.0: the ship's bow between the towers, the numbered tower's 25 and 20 at the
+water line, you and a neighbour running from the rail).
+
+**YouTube title** (66 characters, the emoji counted as 2):
+
+```
+What if all the ice on Earth melted in one day? 🌊 #whatif #shorts
+```
+
+**YouTube description:**
+
+```
+All the ice on land melting would raise the sea about 216 feet: 20 floors.
+In one day that is 9 feet an hour, a floor every 72 minutes.
+Hour 7: every building under 6 floors is gone.
+Hour 15: only towers over 13 floors still show.
+About 4 in 10 people on Earth live near a coast.
+(Time-lapse. In real life the melt would take thousands of years.)
+
+Which floor do you live on? 👇
+
+#whatif #sealevel #flood #simulation #shorts
+```
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
