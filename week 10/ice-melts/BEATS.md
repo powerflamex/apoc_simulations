@@ -67,3 +67,16 @@ popups, centred, ending above 1250 px; title ~5 s; 46.7 s.
 - The ferry leaves westward behind the numbered tower once it floats free (it first drifted across the ruler's water line).
 - Captions end at 0:42.2 ("One floor left. Nowhere higher to go."); no text in the real-time ending.
 - The white holds for the first half of the 0.5 s loop tail and clears in the last quarter second.
+
+## Fix pass (Dec 6, the owner's notes)
+
+- Text: the bridge popup is NO WAY OUT (a popup only names something big and plain in the frame; the bridge is a small far shape);
+  "elevators", "the sea is over every 6-floor roof", "only towers taller than 13 floors are left", "your street is deep under it".
+  No "goes under" or "is gone" wording.
+- 0:00-0:05 now has three big, high events: the front as a wall of spray up the walls to the third floor (0:01), a bus carried into
+  the corner block on the right whose whole glass front bursts in a jet five floors tall (0:02.3), the numbered tower's lobby with a jet
+  up to its "5" (0:03.8). Each neighbour reacts differently to each.
+- The low Sun that looks straight up the avenue at ~0:15-0:19 is kept to a glint on the water (its disc, glow, glitter, the bloom and
+  the exposure are all turned down while it is ahead of you); the water goes from brown to green evenly over 0:11.5-0:22.5.
+- Building shadows on the water fade out under a very low Sun and have soft, broken edges (they read as dark sunk roofs); the
+  containers ride high and rock.

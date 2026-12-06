@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFleet } from './cars.js';
 import { swellAt } from './water.js';
 import { AV, TRAM, FOOTBR, MASTS, QUAY_Z, TERMINAL_Z, NUM, byTag } from './layout.js';
-import { levelAt, vAtLevel, FH, V_SINK0, V_SINK1, V_BOATS, V_FERRY, V_REAL, T_HIT, Y_T, boreT, BORE_H } from './timeline.js';
+import { levelAt, vAtLevel, FH, V_SINK0, V_SINK1, V_BOATS, V_FERRY, V_REAL, T_HIT, Y_T, boreT, BORE_H, V_BUSHIT } from './timeline.js';
 import { rng, smooth, clamp, lerp } from './util.js';
 
 const mergeG = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
@@ -235,13 +235,17 @@ export function carAt(c, v) {
   return { x, y, z, yaw, pitch, roll, sink, gone: sink >= 1 };
 }
 const BUSES = [
-  { x: 4.5, z: -246, yaw0: 0.0, yawEnd: 1.25, zEnd: TRAM.z - 8.5, xEnd: 2.5, tSink: 6.4, ph: 0.3 },      // swings broadside across the tram
-  { x: -12, z: -330, yaw0: Math.PI, yawEnd: Math.PI + 0.5, zEnd: -276, xEnd: -15, tSink: 7.3, ph: 2.1 },   // comes to rest against the footbridge's pier
+  // carried by the front into the corner of the nearest block on the right (V_BUSHIT), nose into its shop front
+  { x: 11, z: -256, yaw0: 0.0, yawEnd: 0.85, zEnd: -191.5, xEnd: 23.4, tArr: V_BUSHIT, tSink: 6.6, ph: 0.3 },
+  // comes to rest against the footbridge's pier
+  { x: -12, z: -330, yaw0: Math.PI, yawEnd: Math.PI + 0.5, zEnd: -276, xEnd: -15, tArr: boreT(-330) + 1.9, tSink: 7.3, ph: 2.1, drift: 6 },
 ];
 export function busAt(b, v) {
-  const level = levelAt(v), t0 = boreT(b.z), fl = smooth(t0 - 0.05, t0 + 0.4, v), k = smooth(t0, t0 + 1.9, v), sink = smooth(b.tSink, b.tSink + 1.8, v);
-  return { x: lerp(b.x, b.xEnd, k), z: lerp(b.z, b.zEnd, k) + 6 * smooth(4.3, 7.5, v), yaw: lerp(b.yaw0, b.yawEnd, k), y: fl * (level - 1.05 + 0.05 * Math.sin(v * 1.6 + b.ph)) - sink * sink * 6,
-    pitch: 0.5 * smooth(0, 0.6, sink), roll: (0.05 * Math.sin(v * 1.1 + b.ph) + 0.12 * k) * fl, sink, tHit: t0 + 1.7 };
+  const level = levelAt(v), t0 = boreT(b.z), fl = smooth(t0 - 0.05, t0 + 0.4, v), sink = smooth(b.tSink, b.tSink + 1.8, v);
+  // picked up by the front, faster and faster until it hits
+  const k = Math.pow(clamp((v - t0) / (b.tArr - t0)), 1.6), hit = v >= b.tArr ? Math.exp(-(v - b.tArr) * 5) : 0;
+  return { x: lerp(b.x, b.xEnd, k), z: lerp(b.z, b.zEnd, k) + (b.drift || 0) * smooth(4.3, 7.5, v), yaw: lerp(b.yaw0, b.yawEnd, k) + 0.12 * hit, y: fl * (level - 1.05 + 0.05 * Math.sin(v * 1.6 + b.ph)) - sink * sink * 6,
+    pitch: 0.5 * smooth(0, 0.6, sink) - 0.1 * hit, roll: (0.05 * Math.sin(v * 1.1 + b.ph) + 0.12 * k) * fl + 0.2 * hit, sink, tHit: b.tArr };
 }
 // ---- containers adrift: each comes up the avenue from the harbour, then the current swings it left over the drowned
 // plaza, where it slows and turns (out of the ship's way, and never against your tower) ----
@@ -433,7 +437,8 @@ export function makeFloaters(scene, ctx) {
       BOXES.forEach((b, i) => {
         const f = boxAt(b, v);
         if (!f.on) { boxes.setMatrixAt(i, zero); return; }
-        boxes.setMatrixAt(i, put(f.x, level - 0.15 + ride(f.x, f.z) + 0.12 * Math.sin(v * 1.2 + b.ph), f.z, f.yaw, b.tilt + 0.05 * Math.sin(v * 0.9 + b.ph), 0.07 * Math.sin(v * 1.1 + b.ph * 2)));
+        // (riding high, most of the box out of the water, rocking end to end and side to side)
+        boxes.setMatrixAt(i, put(f.x, level + 0.5 + ride(f.x, f.z) + 0.28 * Math.sin(v * 1.5 + b.ph), f.z, f.yaw, b.tilt * 0.3 + 0.09 * Math.sin(v * 1.3 + b.ph), 0.13 * Math.sin(v * 1.7 + b.ph * 2)));
       });
       boxes.instanceMatrix.needsUpdate = true;
       // sailing boats: up with the water on their moorings, then adrift along the quay

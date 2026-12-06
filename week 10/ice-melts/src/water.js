@@ -34,7 +34,7 @@ export function makeWater(scene) {
     uHaze: { value: new THREE.Color() }, uHazeD: { value: 4000 }, uHM: { value: tex }, uHMBox: { value: new THREE.Vector3(HM.x0, HM.z0, 1 / HM.n) },
     uWake: { value: Array.from({ length: NW }, () => new THREE.Vector4()) }, uWakeS: { value: Array.from({ length: NW }, () => new THREE.Vector4()) },
     uShip: { value: new THREE.Vector4(0, -900, 0, 1) }, uShipS: { value: new THREE.Vector4(16, 110, 0, 0) },
-    uOwn: { value: new THREE.Vector4(OWN.x0, OWN.x1, OWN.z0, OWN.z1) }, uBore: { value: 1e5 }, uBoreH: { value: 0 }, uOrigin: { value: new THREE.Vector2(CAM0.x, 10) }, uSunI: { value: 1 },
+    uOwn: { value: new THREE.Vector4(OWN.x0, OWN.x1, OWN.z0, OWN.z1) }, uBore: { value: 1e5 }, uBoreH: { value: 0 }, uGlint: { value: 1 }, uOrigin: { value: new THREE.Vector2(CAM0.x, 10) }, uSunI: { value: 1 },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: u, side: THREE.DoubleSide,
@@ -59,7 +59,7 @@ export function makeWater(scene) {
       precision highp float;
       uniform float uTime; uniform float uLevel; uniform float uAmp; uniform float uChop; uniform float uDeep; uniform float uFlowV; uniform float uHazeD; uniform float uSunI;
       uniform vec3 uSun; uniform vec3 uSunCol; uniform vec3 uSkyHi; uniform vec3 uSkyLo; uniform vec3 uHaze;
-      uniform float uBore; uniform float uBoreH; uniform sampler2D uHM; uniform vec3 uHMBox; uniform vec4 uWake[${NW}]; uniform vec4 uWakeS[${NW}]; uniform vec4 uShip; uniform vec4 uShipS; uniform vec4 uOwn;
+      uniform float uBore; uniform float uBoreH; uniform float uGlint; uniform sampler2D uHM; uniform vec3 uHMBox; uniform vec4 uWake[${NW}]; uniform vec4 uWakeS[${NW}]; uniform vec4 uShip; uniform vec4 uShipS; uniform vec4 uOwn;
       varying vec3 vW; varying float vWh;
       float h1(vec2 p) { vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); vec2 s = f * f * (3.0 - 2.0 * f);
@@ -69,7 +69,7 @@ export function makeWater(scene) {
       vec3 sky(vec3 r) {
         float h = clamp(r.y, 0.0, 1.0);
         vec3 c = mix(uSkyLo, uSkyHi, pow(h, 0.45));
-        c += uSunCol * pow(max(dot(r, uSun), 0.0), 12.0) * 0.5;
+        c += uSunCol * pow(max(dot(r, uSun), 0.0), 12.0) * 0.5 * uGlint;
         return c;
       }
       void main() {
@@ -102,8 +102,11 @@ export function makeWater(scene) {
         {
           vec2 sd = normalize(uSun.xz + 1e-5); float tanEl = uSun.y / max(length(uSun.xz), 1e-3);
           float s = 3.0;
-          for (int i = 0; i < 7; i++) { float hh = roof(p + sd * s); shade = min(shade, 1.0 - smoothstep(-1.5, 1.5, hh - (uLevel + s * tanEl))); s *= 1.95; }
-          shade = mix(1.0, shade, step(0.0, uSun.y));
+          // (each step a little longer or shorter from place to place, so a roof line's shadow has a soft, broken edge;
+          // under a very low Sun the shadows are so long they merge, so they fade out: no dark blocks lying on the water)
+          float jit2 = 0.75 + 0.5 * n2(p * 0.23 + 4.0);
+          for (int i = 0; i < 7; i++) { float hh = roof(p + sd * s * jit2); shade = min(shade, 1.0 - smoothstep(-4.0, 4.0, hh - (uLevel + s * jit2 * tanEl))); s *= 1.95; }
+          shade = mix(1.0, shade, smoothstep(0.07, 0.34, uSun.y));
         }
         // ---- the water's own colour ----
         vec2 pf = p - fl;
@@ -125,7 +128,7 @@ export function makeWater(scene) {
           vec2 rd = normalize(R.xz + 1e-5); float slope = R.y / max(length(R.xz), 1e-3);
           float s = 4.0, hit = 0.0;
           for (int i = 0; i < 6; i++) { float hh = roof(p + rd * s); hit = max(hit, smoothstep(-1.0, 2.0, hh - (uLevel + s * slope))); s *= 2.1; }
-          refl = mix(refl, vec3(0.1, 0.105, 0.11) + uSkyLo * 0.12, hit * 0.85);
+          refl = mix(refl, vec3(0.1, 0.105, 0.11) + uSkyLo * 0.2, hit * 0.7);
         }
         // (a wet sheen even looking steeply down: the flood mirrors the sky and the walls round it)
         float fres = mix(0.11, 0.06, uDeep) + 0.9 * pow(1.0 - max(dot(N, V), 0.0), 5.0);
@@ -134,7 +137,7 @@ export function makeWater(scene) {
         // the Sun's glitter
         vec3 Hs = normalize(uSun + V);
         float nh = max(dot(N, Hs), 0.0);
-        col += uSunCol * (pow(nh, 420.0) * 16.0 + pow(nh, 60.0) * 0.5) * shade * uSunI * step(0.0, uSun.y);
+        col += uSunCol * (pow(nh, 420.0) * 16.0 + pow(nh, 60.0) * 0.5 * uGlint) * shade * uGlint * step(0.0, uSun.y);
         // ---- foam ----
         float lace = n2(pf * 1.6 + vec2(t * 0.2, 0.0)) * 0.55 + n2(pf * 4.3 - vec2(0.0, t * 0.5)) * 0.45;
         float lace2 = n2(pf * 0.5 + 3.0) * 0.6 + n2(pf * 1.3 + vec2(t * 0.1, 7.0)) * 0.4;
@@ -150,7 +153,7 @@ export function makeWater(scene) {
         if (uBoreH > 0.0) {
           float db = p.y - uBore;
           float wob = 7.0 * (n2(vec2(p.x * 0.11, t * 1.3)) - 0.5) + 2.5 * (n2(vec2(p.x * 0.5, t * 2.4)) - 0.5);
-          float roll = exp(-pow((db - 4.0 + wob) / 11.0, 2.0));
+          float roll = exp(-pow((db - 6.0 + wob) / 15.0, 2.0));
           float churn = step(db + wob, 0.0) * exp((db + wob) / 95.0) * smoothstep(0.3, 0.6, lace * 0.55 + lace2 * 0.45);
           foam += (roll * (0.9 + 0.1 * lace) + churn * 0.65) * clamp(uBoreH * 3.0, 0.0, 1.0);
         }

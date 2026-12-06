@@ -60,13 +60,14 @@ export function sunAt(v) {
 // ---- the opening: the sea has topped the quay and a foaming front runs up the avenue toward you (in the time-lapse it
 // crosses the 400 m in under 3 s). Ahead of it the street is knee deep (cars standing, people wading for the doors); behind
 // it the water is BORE_H deeper and everything floats ----
-export const BORE_H = 0.55, BORE_V = 92, BORE_Z0 = -318;
+export const BORE_H = 1.2, BORE_V = 92, BORE_Z0 = -318;       // (the step is at most BORE_H, and never leaves less than 0.3 m ahead of it)
 export const boreZ = (v) => BORE_Z0 + BORE_V * v;
 export const boreT = (z) => (z - BORE_Z0) / BORE_V;
 
 // ---- events ----
 export const V_SHOUT = 0.05;
-export const V_LOBBY = [3.0, 3.45, 3.95, 4.4, 4.75];     // glass fronts burst, far to near (the last: the numbered tower's lobby)
+export const V_LOBBY = [2.52, 2.87, 3.23, 3.58, 3.8];    // glass fronts burst, far to near (the last: the numbered tower's lobby, a jet up to its "5")
+export const V_BUSHIT = 2.3;             // a bus is carried into the corner of the nearest block on the right: its whole glass front bursts
 export const V_POWER = 6.0;              // the power dies: flashes run down the avenue for ~1.6 s
 export const POWER_RUN = 1.7;
 export const V_SINK0 = 5.2, V_SINK1 = 8.6;             // the floating cars and buses fill and go down
@@ -86,14 +87,14 @@ export const T_HIT = 46.0;               // the bow hits the tower
 export const T_SWITCH = 46.2;            // full white: the loop point
 export const LOOP = 0.5;
 export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
-export const HITS = [...V_LOBBY, V_POWER, V_FERRY, V_BRIDGE, V_SURGE];
+export const HITS = [V_BUSHIT, V_LOBBY[4], V_POWER, V_FERRY, V_BRIDGE, V_SURGE];
 
 // ---- the counter ----
 export function fmtFloors(v) { return Math.min(FLOORS, floorsAt(v)).toFixed(1); }
 
 // ---- popups (gold, a phrase, no number) and captions (one per beat, never together; one within ~1 s after each popup) ----
 export const POP = 1.6;
-export const POPS = [[V_POWER, 'THE POWER DIES'], [V_BRIDGE - 0.5, 'THE BRIDGE GOES UNDER']];
+export const POPS = [[V_POWER, 'THE POWER DIES'], [V_BRIDGE - 0.5, 'NO WAY OUT']];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
     if (v >= t && v < t + POP) {
@@ -105,11 +106,11 @@ export function popupAt(v) {
 }
 const PB = V_BRIDGE - 0.5 + POP;
 export const CAPTIONS = [
-  [V_POWER + POP + 0.15, 10.5, 'No power, no lifts: it’s 20 floors of stairs to the roof.'],
-  [11.0, 13.4, 'The sea climbs 9 feet an hour. Your street is long gone.'],
-  [13.8, 16.6, 'Hour 7: every building under 6 floors is gone.'],
+  [V_POWER + POP + 0.15, 10.5, 'No power, no elevators: 20 floors of stairs to the roof.'],
+  [11.0, 13.4, 'The sea climbs 9 feet an hour. Your street is deep under it.'],
+  [13.8, 16.6, 'Hour 7: the sea is over every 6-floor roof.'],
   [18.6, 21.6, '4 in 10 people on Earth live near a coast like this one.'],
-  [23.6, 26.6, 'Hour 15: only towers over 13 floors still show.'],
+  [23.6, 26.6, 'Hour 15: only towers taller than 13 floors are left.'],
   [27.3, 30.2, 'That ship broke loose hours ago. It needs just 40 feet of water.'],
   [PB + 0.15, PB + 2.3, 'The last road out was 160 feet above the sea.'],
   [34.1, 36.6, '40,000 tons of ship, coming straight up your street.'],

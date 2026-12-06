@@ -3,9 +3,9 @@
 // under, spray thrown up the walls once there are waves, the waves breaking over the bridge's road, spray coming up over
 // your own rail, and at the end the sea slopping over the kerb and the ship's bow wave rolling over it.
 // All spray is white puffs (smoke.js) and all light is glows; both are filled every frame from video time.
-import { AV, NUM, BRIDGE, YOU, RAIL_Z, byTag } from './layout.js';
-import { V_LOBBY, V_POWER, POWER_RUN, V_BRIDGE, V_SPILL, V_SURGE, T_HIT, Y_T, KERB, vAtLevel, boreZ } from './timeline.js';
-import { rng, smooth, clamp } from './util.js';
+import { AV, NUM, BRIDGE, YOU, RAIL_Z, BLD, byTag } from './layout.js';
+import { V_LOBBY, V_BUSHIT, V_POWER, POWER_RUN, V_BRIDGE, V_SPILL, V_SURGE, T_HIT, Y_T, KERB, FH, vAtLevel, boreZ } from './timeline.js';
+import { rng, smooth, clamp, lerp } from './util.js';
 
 const R0 = rng(31337);
 // glass fronts: [time, x, z, along (0 = a wall along z, facing the avenue; 1 = a wall along x, facing you), length, size]
@@ -18,6 +18,12 @@ const BURSTS = [];
   side(V_LOBBY[3], 'R1', 2.2); side(V_LOBBY[3] + 0.1, 'A13', 2.2);
   BURSTS.push({ t: V_LOBBY[4], x: (NUM.x0 + NUM.x1) / 2, z: NUM.z1, ax: 1, len: NUM.x1 - NUM.x0 - 3, big: 1.8, inx: 0 });
 }
+// the two tall jets: along a wall from (x0, z0) to (x1, z1), drifting out (ox, oz) from it, `tall` metres high
+const RN3 = BLD.find((b) => b.x > 0 && b.z === -165);               // the nearest block on the right that is in the frame
+export const JETS = [
+  { t: V_BUSHIT, x0: AV - 0.6, z0: RN3.z - RN3.d / 2, x1: AV - 0.6, z1: RN3.z + RN3.d / 2 - 6, ox: -1, oz: 0, tall: 5 * FH, n: 70, r: 1.0 },
+  { t: V_LOBBY[4], x0: NUM.x0 + 1.5, z0: NUM.z1 + 0.8, x1: NUM.x1 - 1.5, z1: NUM.z1 + 0.8, ox: 0, oz: 1, tall: 5 * FH, n: 70, r: 1.0 },
+];
 // the power: flashes at the lamp-post transformers, from the far quay to your end of the avenue
 const FLASHES = [];
 for (let k = 0; k < 15; k++) {
@@ -35,12 +41,34 @@ export function makeEvents() {
   return {
     frame(v, s, fx) {
       const level = s.level, { smoke, glows } = fx;
-      // ---- the opening's front: spray tumbling along the roller as it comes up the avenue ----
-      if (v < 3.2) {
-        const bz = boreZ(v), k = 1 - smooth(2.4, 3.2, v);
-        for (let j = 0; j < 60; j++) {
-          const h1 = (j * 0.618) % 1, h2 = (j * 0.381) % 1, u = (v * 1.7 + h2) % 1;
-          smoke.puff(-AV + 1 + h1 * (2 * AV - 2), level + 0.5 + (5 * u - 4.6 * u * u) * (0.7 + 0.8 * h2), bz + 3 - 9 * u + 5 * Math.sin(h1 * 40), 2.0 + 2.6 * u, 0.7 * (1 - u) * k, 0.92, 0, j * 1.3);
+      // ---- the opening's front: a wall of spray along the roller, twice a person's height in mid-avenue, and thrown up
+      // the walls either side to the third floor as it passes ----
+      if (v < 3.4) {
+        const bz = boreZ(v), k = 1 - smooth(2.6, 3.4, v);
+        for (let j = 0; j < 90; j++) {
+          const h1 = (j * 0.618) % 1, h2 = (j * 0.381) % 1, u = (v * 1.5 + h2) % 1;
+          smoke.puff(-AV + 1 + h1 * (2 * AV - 2), level + 0.6 + (9 * u - 8.4 * u * u) * (0.8 + 1.2 * h2), bz + 4 - 12 * u + 5 * Math.sin(h1 * 40), 2.4 + 3.2 * u, 0.75 * (1 - u) * k, 0.92, 0, j * 1.3);
+        }
+        for (let j = 0; j < 44; j++) {
+          const sd = j % 2 ? 1 : -1, h1 = (j * 0.618) % 1, h2 = (j * 0.381) % 1, u = (v * 1.2 + h1) % 1;
+          // (only where a wall stands: the left side is an open plaza between your tower and the numbered one)
+          const z = bz + 3 - 26 * u;
+          if (sd < 0 && z > -178) continue;
+          smoke.puff(sd * (AV - 1.2 - 2.5 * h2), level + 0.8 + (22 * u - 20 * u * u) * (0.75 + 0.9 * h2), z, 1.8 + 2.6 * u, 0.7 * (1 - u) * k, 0.94, 0, j * 2.3);
+        }
+      }
+      // ---- the two big ones: the bus goes into the corner block on the right and its whole glass front bursts (a white
+      // jet along the wall, five floors tall); the numbered tower's lobby bursts with a jet up to its "5" ----
+      for (const J of JETS) {
+        const dt = v - J.t;
+        if (dt < 0 || dt > 2.1) continue;
+        const rise = 1 - Math.exp(-dt * 9), sag = 1 - 0.6 * smooth(0.55, 2.0, dt), a = smooth(0, 0.07, dt) * (1 - smooth(0.7, 2.1, dt));
+        for (let k = 0; k < J.n; k++) {
+          const h1 = (k * 0.618 + 0.13) % 1, h2 = (k * 0.381 + 0.29) % 1, h3 = (k * 0.7548) % 1;
+          const hf = 0.12 + 0.88 * h2, y = level + 0.5 + J.tall * hf * rise * sag * (0.9 + 0.2 * Math.sin(k * 3.1 + dt * 7));
+          const out = (0.6 + 2.6 * h3 + 3.5 * dt * hf);
+          smoke.puff(lerp(J.x0, J.x1, h1) + J.ox * out, y, lerp(J.z0, J.z1, h1) + J.oz * out, (1.5 + 1.9 * hf + 1.6 * dt) * J.r, 0.85 * a * (1 - 0.35 * hf), 0.9 + 0.1 * h3, 0, k * 1.7 + J.t);
+          if (dt < 0.4 && k % 3 === 0) glows.add(lerp(J.x0, J.x1, h1) + J.ox * out, y + 1, lerp(J.z0, J.z1, h1) + J.oz * out, 1.4, 3 * (1 - dt / 0.4), 3.4 * (1 - dt / 0.4), 3.8 * (1 - dt / 0.4));
         }
       }
       // ---- glass fronts bursting in: a white jet up and into the building, glints of glass ----

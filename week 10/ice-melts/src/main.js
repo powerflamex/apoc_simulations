@@ -150,8 +150,12 @@ function update(v, cover = -1) {
   const u = sky.uniforms;
   sky.mesh.position.copy(camera.position);
   u.uSun.value.copy(SUN); u.uZen.value.copy(C(sc.zen)); u.uHor.value.copy(C(sc.hor)); u.uGlow.value.copy(C(sc.glow)); u.uSunCol.value.copy(C(sc.sun));
-  u.uSunI.value = 1; u.uStars.value = 0; u.uT.value = v * 6; u.uPx.value = (camera.fov * DEG) / H_PX; u.uCloud.value = 0.9; u.uCity.value = 0;
+  u.uStars.value = 0; u.uT.value = v * 6; u.uPx.value = (camera.fov * DEG) / H_PX; u.uCloud.value = 0.9; u.uCity.value = 0;
   const low = 1 - smooth(4, 16, el);                    // 1 around the midnight Sun, 0 in full daylight
+  // (the low Sun looks straight up the avenue at you for a few seconds: its disc, its glow and its glitter are kept small,
+  // a glint on the water, not a veil over the frame)
+  const ahead = low * smooth(0.2, 0.8, -SUN.z);
+  u.uSunI.value = 1 - 0.8 * ahead;
   const hi = C(sc.zen).clone(), lo = C(sc.hor).clone();
   CU.uSkyHi.value.copy(hi); CU.uSkyLo.value.copy(lo);
   CU.uHaze.value.copy(lo).lerp(hi, 0.25); CU.uHazeD.value = 5200;
@@ -160,7 +164,7 @@ function update(v, cover = -1) {
   CU.uLamp.value = 0.55 + 0.75 * low;
   // the power: the cut runs from the far shore toward you; the lobby fronts burst in from the quay toward you
   CU.uPowerZ.value = v < V_POWER ? -1e5 : lerp(-1300, 80, clamp((v - V_POWER) / POWER_RUN));
-  CU.uBurstZ.value = v < 2.6 ? -1e5 : lerp(-470, -160, clamp((v - 2.6) / 2.4)) + (v > V_LOBBY[4] + 0.6 ? 400 : 0);
+  CU.uBurstZ.value = v < 2.2 ? -1e5 : lerp(-470, -160, clamp((v - 2.2) / 1.83)) + (v > V_LOBBY[4] + 0.5 ? 400 : 0);
   city.numMat.emissiveIntensity = 0.22 * s.power;
   city.screenMat.uniforms.uOn.value = v < V_POWER + POWER_RUN * 0.55 ? 1 : 0;
   const lc = new THREE.Vector3(-10, 0, -200);
@@ -169,23 +173,23 @@ function update(v, cover = -1) {
   const sunK = smooth(-1, 6, el);
   sunL.intensity = 3.6 * sunK;
   sunL.color.copy(C(sc.sun)).lerp(new THREE.Color(1, 1, 1), 0.2);
-  hemi.intensity = 1.5 + 0.9 * low;
+  hemi.intensity = 1.5 + 0.45 * low;
   hemi.color.copy(C(sc.zen)).multiplyScalar(2.2).lerp(new THREE.Color(0.75, 0.8, 0.95), 0.4);
   hemi.groundColor.setRGB(0.4, 0.4, 0.38);
   fillL.position.copy(camera.position).add(new THREE.Vector3(1.5, 6, 10)); fillL.target.position.copy(camera.position).add(new THREE.Vector3(0, -3, -20)); fillL.target.updateMatrixWorld();
-  fillL.intensity = 0.45 + 0.5 * low;
-  renderer.toneMappingExposure = 1.05 + 0.42 * low;
+  fillL.intensity = 0.45 + 0.7 * low;
+  renderer.toneMappingExposure = 1.05 + 0.3 * low - 0.16 * ahead;
 
   // ---------- the water ----------
   const wu = water.u;
   wu.uTime.value = v; wu.uLevel.value = s.level;
   wu.uAmp.value = 0.22 * smooth(2, 8, v) + 1.1 * s.waves;       // swell height factor (the waves' heights add up to ~1.4x this)
   wu.uChop.value = 0.25 + 0.75 * s.waves;
-  wu.uDeep.value = smooth(5, 34, s.level);
+  wu.uDeep.value = clamp((v - 11.5) / 11);               // brown street flood to green sea, slowly, over 0:11.5-0:22.5
   wu.uFlowV.value = lerp(3.2, 1.2, wu.uDeep.value);
   wu.uSun.value.copy(SUN); wu.uSunCol.value.copy(C(sc.sun)); wu.uSkyHi.value.copy(hi); wu.uSkyLo.value.copy(lo);
-  wu.uHaze.value.copy(CU.uHaze.value); wu.uHazeD.value = CU.uHazeD.value; wu.uSunI.value = sunK;
-  wu.uBore.value = boreZ(v); wu.uBoreH.value = BORE_H * (1 - smooth(2.3, 3.0, v));
+  wu.uHaze.value.copy(CU.uHaze.value); wu.uHazeD.value = CU.uHazeD.value; wu.uSunI.value = sunK; wu.uGlint.value = sunK * (1 - 0.82 * ahead);
+  wu.uBore.value = boreZ(v); wu.uBoreH.value = Math.min(BORE_H, Math.max(0, s.level - 0.3)) * (1 - smooth(2.3, 3.0, v));
   water.begin();
 
   glows.begin(camera);
@@ -201,7 +205,7 @@ function update(v, cover = -1) {
   smoke.mat.uniforms.uTime.value = v;
   smoke.mat.uniforms.uLight.value.copy(C(sc.sun)).multiplyScalar(0.75 * sunK).add(new THREE.Color(0.5, 0.56, 0.62).multiplyScalar(0.7 + 0.5 * low));
   smoke.mat.uniforms.uSun.value.copy(SUN);
-  bloom.strength = 0.25 + 0.2 * s.kick;
+  bloom.strength = 0.25 * (1 - 0.7 * ahead) + 0.2 * s.kick;
 
   // ---------- post ----------
   finish.uniforms.uAb.value = s.kick * 0.5 + 0.5 * shake * shake;

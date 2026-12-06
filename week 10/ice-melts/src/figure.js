@@ -164,6 +164,8 @@ export const P = {
   shield: { R: [-0.36, 0.92, -0.12], L: [-0.02, 1.52, 0.2], head: [0.3, -0.6], lean: 0.12, sink: 0.12, hunch: 0.25, shrug: 0.05, curl: 0.7, poleL: [0.8, 1.3, 0.1], chest: -0.2 },
   shieldUp: { R: [-0.4, 0.95, -0.1], L: [0.02, 1.7, 0.24], head: [-0.4, 0.15], lean: -0.2, sink: 0.22, hunch: 0.1, curl: 0.3, poleR: [-0.7, 0.7, -0.4], poleL: [0.95, 1.5, 0.1], chest: 0.15 },
   crouchPeer: { R: [-0.3, 0.75, 0.42], L: [0.3, 0.75, 0.42], head: [0.2, 0], lean: 0.3, sink: 0.4, curl: 0.8, poleR: [-0.8, 0.9, 0.1], poleL: [0.8, 0.9, 0.1] },
+  // (the right hand stays on the rail, the left takes hold of the arm of whoever stands on your left)
+  grab: { R: [-0.3, 1.13, 0.5], L: [0.7, 1.22, 0.14], head: [0.0, -0.55], lean: 0.05, chest: 0.18, curl: 0.9, poleR: [-0.7, 0.9, 0.0], poleL: [0.6, 0.8, -0.3] },
   fend: { R: [-0.3, 1.28, 0.44], L: [0.3, 1.28, 0.44], head: [-0.2, 0], lean: -0.1, sink: 0.08, curl: 0.05, poleR: [-0.8, 0.8, 0.0], poleL: [0.8, 0.8, 0.0] },
   run: { R: [-0.24, 1.0, 0.1], L: [0.24, 1.0, 0.1], head: [-0.05, 0], lean: 0.16, curl: 0.9, poleR: [-0.4, 0.7, -0.6], poleL: [0.4, 0.7, -0.6] },
 };

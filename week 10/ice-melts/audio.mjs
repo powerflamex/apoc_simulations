@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_LOBBY, V_POWER, POWER_RUN, V_SINK0, V_SINK1, V_BOATS, V_FERRY, V_WAVES, V_BRIDGE, V_REAL, V_SPILL, V_SURGE, T_HIT,
+import { VIDEO_DURATION, LOOP, T_SWITCH, HITS, V_LOBBY, V_BUSHIT, V_POWER, POWER_RUN, V_SINK0, V_SINK1, V_BOATS, V_FERRY, V_WAVES, V_BRIDGE, V_REAL, V_SPILL, V_SURGE, T_HIT,
   floorsAt, vAtLevel } from './src/timeline.js';
 import { shipAt, boatAt, BOATS, heliAt } from './src/floaters.js';
 import { FLASHES, RAIL_SPRAY } from './src/events.js';
@@ -56,7 +56,7 @@ export function makeSoundtrack(outFile) {
   // car alarms and horns down in the avenue: each dies when its car goes under
   const ALARMS = Array.from({ length: 6 }, (_, i) => ({ f0: 560 + 150 * i, rate: 1.3 + 0.4 * i, pan: -0.6 + 0.24 * i, die: V_SINK0 + (i / 6) * (V_SINK1 - V_SINK0), ph: 0, lp: new OnePole(1700), g: 0.0065 }));
   const HORNS = [{ t: -0.7, f: 410, d: 0.5 }, { t: 0.5, f: 370, d: 0.35 }, { t: 1.6, f: 440, d: 0.8 }, { t: 2.9, f: 330, d: 0.4 }].map((h) => ({ ...h, ph: 0, lp: new OnePole(1500) }));
-  const BURSTS = V_LOBBY.map((t, i) => ({ t, g: [0.25, 0.3, 0.4, 0.55, 1.0][i], pan: [0.2, -0.2, 0.3, -0.3, -0.45][i], f: new SVF(), f2: new SVF() }));
+  const BURSTS = [...V_LOBBY, V_BUSHIT].map((t, i) => ({ t, g: [0.2, 0.25, 0.3, 0.4, 1.0, 0.9][i], pan: [0.2, -0.2, 0.3, -0.3, -0.45, 0.45][i], f: new SVF(), f2: new SVF() }));
   const ZAPS = FLASHES.filter((f) => !f.far).map((f, i) => ({ t: f.t, g: clamp(70 / Math.hypot(f.x - 5, f.z - 7), 0.12, 1), pan: clamp(f.x / 30, -0.8, 0.8), f: new SVF(), ph: 0, i }));
   const ROOFS = ['hall', 'A5', 'R1', 'A8', 'R2', 'R3', 'A13'].map((tag, i) => ({ t: vAtLevel(byTag(tag).h), pan: byTag(tag).x < 0 ? -0.4 : 0.5, f: new SVF(), lp: new OnePole(140), i }));
   // the ship's horn: [time, length]; loudness follows its distance

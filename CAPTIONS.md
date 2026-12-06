@@ -4072,7 +4072,7 @@ Would you run, or watch? 👇
 Cover: `week 10/earth-splits/out/earth-splits_v4_cover.png` (`node render.mjs --cover 44`: the other half coming back, its city on top of a cliff of layered rock streaked with fire, you at the edge of the terrace with an arm over your face; "WHAT IF / Earth / split in half?").
 ## Next Short. What if all the ice on Earth melted in one day? — `week 10/ice-melts/out/ice-melts_v4_1080x1920_60fps_tiktok.mp4`
 
-46.7 s, loops (built Dec 5 from the owner's brief; beat list and the vetoes in `week 10/ice-melts/BEATS.md`). One spot the whole video:
+46.7 s, loops (built Dec 5 from the owner's brief, fix pass Dec 6; beat list and the vetoes in `week 10/ice-melts/BEATS.md`). One spot the whole video:
 the roof terrace of a 20-floor tower at the head of a wide avenue that runs to the harbour, the camera behind you (red hoodie) and
 your neighbours at the glass rail. Left: the tower across the plaza with white floor numbers painted on it (5, 10, 15, 20, 25), the
 ruler. Counter: FLOORS UNDER WATER (one decimal, racing); from 0:05 it sits at the top with YOU ARE 20 FLOORS UP under it and a small
@@ -4081,21 +4081,25 @@ In order:
 0:00 the avenue far below is already a brown river: traffic standing in it with hazard lights blinking, people wading for the doors, a
 crowd on the footbridge. A white, foaming front is coming up the avenue; behind it the cars and two buses float. Your neighbour's
 scream; you point down the street. Title (~5 s) and the counter racing from 0.3.
-0:01-0:03 the front sweeps under you: the cars are carried along and pile up against a stopped tram.
-0:03-0:05 the glass fronts burst in one after another, far to near (white jets); the last is the numbered tower's lobby, facing you.
+0:01 the front, a wall of spray, sweeps under you and throws water up the walls to the third floor; the cars are carried along and
+pile up against a stopped tram. One neighbour leans over the rail to watch it.
+0:02.3 a bus is carried into the corner of the nearest block on the right and the block's whole glass front bursts: a white jet
+five floors tall along its wall (one neighbour grabs another's arm, one steps back, you point).
+0:02.5-0:03.6 smaller glass fronts burst farther down the avenue. 0:03.8 the numbered tower's lobby, facing you, bursts with a jet
+up to its "5" (hands to head, a step back, your flinch).
 0:06 popup THE POWER DIES: blue-white flashes run down the avenue toward you, the windows and the big screens go dark block by block.
-The cars go down nose first. 0:07.8 caption "No power, no lifts: it's 20 floors of stairs to the roof."
+The cars go down nose first. 0:07.8 caption "No power, no elevators: 20 floors of stairs to the roof."
 0:08-0:12 rescue boats come up the avenue (white wakes); people on the low roofs wave lights; the Sun is low and gold.
-Caption "The sea climbs 9 feet an hour. Your street is long gone."
+Caption "The sea climbs 9 feet an hour. Your street is deep under it."
 0:12.3 a loose harbour ferry swings round and jams bow first into the side street beside the numbered tower: spray.
 0:12.6-0:19 the low roofs go under one by one (5, 6, 8, 9 floors), white water closing over each; a boat takes each roof's people off
-just before. Caption "Hour 7: every building under 6 floors is gone." Shipping containers drift up the avenue.
+just before. Caption "Hour 7: the sea is over every 6-floor roof." Shipping containers drift up the avenue.
 0:18.6 caption "4 in 10 people on Earth live near a coast like this one." The cargo ship, long off its dock, is turning in the harbour.
 0:21-0:28 open water now: waves and white caps, spray up the tower walls. A rescue helicopter comes in, hangs over the jammed ferry, then
-passes low over your heads. Caption "Hour 15: only towers over 13 floors still show." 0:26 the ship turns into the avenue's mouth.
+passes low over your heads. Caption "Hour 15: only towers taller than 13 floors are left." 0:26 the ship turns into the avenue's mouth.
 0:27.3 caption "That ship broke loose hours ago. It needs just 40 feet of water." Two more neighbours hurry over to the rail; the ferry
 floats free.
-0:29.8 popup THE BRIDGE GOES UNDER (waves break over its road; the two pylons stay); caption "The last road out was 160 feet above the sea."
+0:29.8 popup NO WAY OUT (far off, waves break over the harbour bridge's road); caption "The last road out was 160 feet above the sea."
 0:33-0:42 the ship comes straight up the avenue between the towers, bigger every 2 s, its horn deeper each time. Captions "40,000 tons of
 ship, coming straight up your street.", "Two floors left: 20 feet of wall between you and the sea." and "One floor left. Nowhere higher to
 go." Spray comes up over the rail; the neighbours back away and run for the stairs one by one. You back off last.
@@ -4128,8 +4132,8 @@ What if all the ice on Earth melted in one day? 🌊 #whatif #shorts
 ```
 All the ice on land melting would raise the sea about 216 feet: 20 floors.
 In one day that is 9 feet an hour, a floor every 72 minutes.
-Hour 7: every building under 6 floors is gone.
-Hour 15: only towers over 13 floors still show.
+Hour 7: the sea is over every 6-floor roof.
+Hour 15: only towers taller than 13 floors are left.
 About 4 in 10 people on Earth live near a coast.
 (Time-lapse. In real life the melt would take thousands of years.)
 
