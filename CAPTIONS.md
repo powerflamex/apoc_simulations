@@ -4075,7 +4075,7 @@ The gap is empty space, your air pours into it, and molten rock from 40 miles do
 Then they fall back together, and the other half of your own avenue comes at you.
 The last second, in slow motion: it comes home at 6,000 mph.
 
-Would you run, or watch? 👇
+Which half would you want to be on? 👇
 
 #whatif #space #earth #science #simulation
 
