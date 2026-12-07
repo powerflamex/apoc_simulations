@@ -1377,3 +1377,29 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   every few seconds (long 114-119K, a dozen 1K Shorts already), Moon disappeared (Short 50K, no danger), gamma-ray burst (Short
   1.7M but nothing comes at you), Sun moving closer (done here already), air gone for 5 seconds (a 4.3M Short exists, but our
   oxygen-5s was one of the lows).
+
+## Dec 7 read (8:30 AM): Mars at 20.6 h, curves for everyone disappeared and disaster, channel per day
+
+- Mars crashed into Earth (posted Dec 6 11:53 AM, 47.5 s, id lHKKV1c94Nk, the Dec 6 fix-pass render): 1,804 at 1 h, 7,423 at 3 h,
+  13,508 at 6 h, 28,688 at 12 h, 36,913 at 18 h, 47,433 at 20.6 h (typical for this age 28.6K-57.4K), 4,654 views in the last
+  60 minutes. Stayed 63.6%, 607 likes, +22 subs. Curve not out. At 18 h it is the best since back trillion hours (Nov 29):
+  moon monsters 31.3K, tsunami rework 26.7K, baseball 25.4K, everyone 19.5K, disaster 10.7K, rings 6.4K (jump 51.3K, back hours
+  56.2K). It was still being pushed at hour 20, where the others had gone flat.
+- Everyone disappeared at 46.5 h: 23,012 (typical 40.3K-79.2K); 13,879 at 12 h, 20,978 at 24 h. Stayed 59.6%.
+  Curve: 113% at 0:03, 80% at 0:10, 69% at 0:15, 60% at 0:20, 47.4% at 0:30, 41% at the end.
+- Every natural disaster at 70 h: 17,917; 13,029 at 24 h. Stayed 55.0%. Curve: 114 / 74.5 / 61.7 / 54.5 / 45.2% at 0:30 / 39.6.
+- Baseball at 94 h: 33,660 (29,160 at 24 h), stayed 65.4%, 53% at the end (29 s).
+- Curves refreshed (0:03 / 0:10 / 0:20 / 0:30 / end, then 24 h views): tsunami rework 123 / 80 / 61 / 51.2 / 38.5 (35.3K);
+  rings 116 / 83 / 63 / 52.5 / 40 (8.8K, stayed 48.8%); moon monsters 124 / 86.5 / 64 / 54.7 / 41 (35.5K); back hours
+  127 / 82 / 59 / 51.9 / 45 (66.7K); planet swap 123 / 89 / 68 / 52.9 / 38 (118.6K); jump trillion 120 / 78 / 57 / 50.1 / 39
+  (61.1K); rain trillion 127 / 84 / 68 / 61.8 / 47.5 (143.5K).
+- What it shows: no Short since rain trillion (Nov 25) has held 60% at 0:30. Inside the 50-55% group the 24 h views run from
+  8.8K to 119K, so 0:30 does not sort them; only the ends line up (rain highest on both; disaster 45% and everyone 47% are two
+  of the three lowest in views). Hour-one views do not sort them either (everyone 2,662 and 21K at 24 h; Mars 1,804).
+- Channel, Shorts per day (views / engaged / revenue): Dec 4 123,846 / 56,279 / CA$16.92; Dec 5 130,185 / 58,573 / CA$17.66;
+  Dec 6 121,628 / 55,272 / not in yet. Flat at 118-134K a day since Dec 1; CA$0.30 per 1,000 engaged on Dec 4 and Dec 5.
+- Dec 6 fix-pass renders checked in frames. earth-splits: the far half's cut face is one orange look all video, the
+  red-and-white tower never leaves the frame, the line under the counter is OTHER HALF: n MILES AWAY (climbs to 246, falls to
+  0 ft), THE HALVES STOP at 0:20, the camera drops for the last second and the gap is seen closing. Left over: 0:22-0:38 is
+  one orange wall with the tower still tiny. ice-melts: white bursts in the first 5 s, NO WAY OUT popup, plainer captions.
+  Advice given: Earth split Dec 7, ice melt Dec 8.
