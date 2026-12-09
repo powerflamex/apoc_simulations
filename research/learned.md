@@ -1403,3 +1403,34 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   0 ft), THE HALVES STOP at 0:20, the camera drops for the last second and the gap is seen closing. Left over: 0:22-0:38 is
   one orange wall with the tower still tiny. ice-melts: white bursts in the first 5 s, NO WAY OUT popup, plainer captions.
   Advice given: Earth split Dec 7, ice melt Dec 8.
+
+## Dec 8 read (9 PM): Mars curve, Earth split day one, ice melt at 11 h, why December is slow
+
+- Mars (Dec 6 11:53 AM): 65,127 at 24 h (typical 38.9K-69.0K), 78,950 at 57 h. Stayed 59.4%. Curve: 116% at 0:03, 106 at 0:05,
+  96 at 0:07, 87 at 0:10, 78 at 0:15, 72 at 0:20, 67.5 at 0:25, 63.8% at 0:30, 62.6 at 0:35, 62.7 at 0:40, 61 at the end.
+  Best 0:30 since rain trillion, and flat from 0:30 to the end.
+- Earth split (Dec 7 10 AM, id OnMLVgZ8QMU): 844 at 1 h, 10,813 at 6 h, 31,972 at 12 h, 43,654 at 18 h, 59,347 at 24 h (typical
+  34.8K-65.9K), 64,043 at 34.8 h. Stayed 61.0%. Curve: 120.5 / 105.6 / 94 / 81 at 0:10 / 63 at 0:15 / 56 at 0:20 / 52 at 0:25 /
+  49.7% at 0:30 / 48.6 / 48.5 / 49 at 0:45 / 33 at the end. It loses 25 points from 0:10 to 0:20 (Mars 15): that is the stretch
+  where the other half is leaving and the middle of the frame is a flat orange wall. Both are flat after 0:25.
+- Ice melt (Dec 8 10 AM, id f1ZFZdjmLuo): 965 at 1 h, 3,408 at 3 h, 5,457 at 6 h, 7,844 at 9 h, 9,527 at 10.8 h (typical
+  12.7K-35.5K), 908 in the last hour, stayed 62.3%. Slow (Mars 20.4K and Earth split 21.2K at 9 h). No verdict yet.
+- Channel, Shorts per day (views / engaged / revenue): Dec 6 121,638 / 55,281 / CA$18.29; Dec 7 157,330 / 70,310 / CA$20.80
+  (best day since Nov 30). CA$0.30-0.33 per 1,000 engaged.
+- Why December is slow, from the numbers:
+  1. YouTube starts each Short smaller. Views in hour one: fast trillion 7,328, rain 6,620, weather 5,741, hot 4,798, heavy 3,047
+     (Nov 17-25); planet swap 2,644, back hours 2,901 (Nov 28-29); Mars 1,804, ice melt 965, Earth split 844 (Dec 6-8). The same
+     hold now gets about half the day-one views: hot trillion 50% at 0:30 and 132.7K (Nov 21), planet swap 53% and 118.6K
+     (Nov 28), Earth split 50% and 59.3K (Dec 7); heavy 59% and 111K, rain 62% and 143K, Mars 64% and 65K. Cause not known.
+  2. Most December Shorts hold worse: 45-55% at 0:30, against fast 72%, weather 69%, rain 62%, heavy 59% (curves as of Dec 8).
+  3. No series since Nov 29: nine different formats in nine days. The best run (Nov 17-25) was two series taking turns. Mars and
+     Earth split (same kind: an Earth-scale crash coming at you on a countdown) are the two best of December. A link between
+     series and reach is my reading, not proven.
+- YouTube checks (Dec 8). Every "What if X crashed into Earth" search now shows a dozen copies a day at ~1K views each (Moon,
+  Jupiter, Sun, stopped spinning for 5 seconds), so a crowd of 1K copies says nothing about a topic. Jupiter crashed into Earth:
+  Shorts 126K (3 months), 40K, 13K; long 2.2M (and 1.2M / 760K Shorts seen Nov 4). Stopped spinning for 5 seconds: Short 361K
+  (1 month), long 6.7M and 330K (4 weeks). Moon crashed: long 77M, 22M, 2.1M (2 months); Short 290K; ours 414K. Black hole hit
+  Earth: an 11M Short (4 months) and ours 5.1M, but dropped on physics: a star-size hole is a dot when it tears Earth apart
+  (nothing to see), and a giant one tears nothing (nothing lands near you).
+- Prompts given Dec 8: "What if Jupiter crashed into Earth?" (the Mars sequel, first of a "crashed into Earth" series) and
+  "What if Earth stopped spinning for 5 seconds?" (you slide down an avenue at 1,037 mph, the tower at its end is the finish line).
