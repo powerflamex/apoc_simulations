@@ -114,12 +114,15 @@ export const B = {
   fire: 31.8,            // the burning front reaches the horizon ahead and climbs
   run: 38.2,             // everyone runs up the steps toward you (mid-run when the slow motion starts)
 };
-// its ring pieces that land where you can see (the fragments of the fireball): [video s, x, z (m), size]
+// house-size ring boulders that get through the air (most of the ring is dust and pebbles that burn up): [video s, kind, where, size].
+// 'air' explodes high over the skyline (like Chelyabinsk, much bigger); 'bld' hits a building's front; 'mud' hits the bare harbour
 export const HITS = [
-  { t: 10.45, x: -40, z: -190, big: 1.0 },
-  { t: 10.7, x: 35, z: -140, big: 0.8 },
-  { t: 10.95, x: -8, z: -105, big: 0.7 },
-  { t: 11.25, x: 60, z: -260, big: 0.9 },
+  { t: 8.7, kind: 'air', x: 380, y: 1100, z: -3100, big: 3.2 },
+  { t: 10.3, kind: 'mud', x: -45, z: -205, big: 1.6 },
+  { t: 10.75, kind: 'bld', x: 147, y: 11, z: -430, big: 1.7, nx: -1 },
+  { t: 11.25, kind: 'mud', x: 12, z: -96, big: 2.4 },
+  { t: 11.9, kind: 'bld', x: -151, y: 64, z: -560, big: 2.0, nx: 1 },
+  { t: 12.5, kind: 'mud', x: 72, z: -430, big: 1.5 },
 ];
 
 // ---------------- the white at the end ----------------

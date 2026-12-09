@@ -43,10 +43,19 @@ export function makeEvents(scene, sh) {
   clods.frustumCulled = false; clods.castShadow = true; clods.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   scene.add(clods);
   // splashes: [video s, x, z, size]
-  const SPL = [...HITS.map((h) => ({ t: h.t, x: h.x, z: h.z, big: 1.4 * h.big, hot: true }))];
+  const hitY = (h) => (h.kind === 'mud' ? bedY(h.x, h.z) : h.kind === 'bld' ? SIDE_Y + h.y : h.y);
+  const SPL = HITS.filter((h) => h.kind !== 'air').map((h) => ({ ...h, y0: hitY(h), big: 1.4 * h.big }));
+  // the shock rings: a flat ring of dust and air racing out over the ground (or the sky, for the airburst)
+  const ringMat = new THREE.ShaderMaterial({
+    uniforms: { uA: { value: 0 }, uW: { value: 0.08 }, uC: { value: new THREE.Color(1, 0.8, 0.6) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uA; uniform float uW; uniform vec3 uC; varying vec2 vUv;
+      void main(){ float r = length(vUv); float a = exp(-pow((r - 0.92) / uW, 2.0)) + 0.25 * smoothstep(0.95, 0.3, r) * (1.0 - smoothstep(0.0, 0.5, r)) * 0.0; gl_FragColor = vec4(uC * a * uA, 1.0); }`,
+  });
+  const RINGS = HITS.map((h) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), ringMat.clone()); m.rotation.x = -Math.PI / 2; m.visible = false; m.frustumCulled = false; m.renderOrder = 6; scene.add(m); return m; });
   const CL = [];
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e4 = new THREE.Euler(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
-  const addSplash = (sp) => { const R = rng(Math.floor(sp.t * 1000 + sp.x)); for (let k = 0; k < 36; k++) { const a = R() * 6.283, upA = 0.5 + R() * 0.9, v = (4 + R() * 12) * Math.sqrt(sp.big); CL.push({ sp, v: [Math.cos(a) * v * Math.cos(upA), v * Math.sin(upA), Math.sin(a) * v * Math.cos(upA)], s: (0.1 + R() * 0.45) * sp.big, w: [R() * 9, R() * 9, R() * 9] }); } };
+  const addSplash = (sp) => { const R = rng(Math.floor(sp.t * 1000 + sp.x)); for (let k = 0; k < 48; k++) { const a = R() * 6.283, upA = 0.45 + R() * 0.9, v = (8 + R() * 22) * Math.sqrt(sp.big); CL.push({ sp, v: [Math.cos(a) * v * Math.cos(upA), v * Math.sin(upA), Math.sin(a) * v * Math.cos(upA)], s: (0.1 + R() * 0.45) * sp.big, w: [R() * 9, R() * 9, R() * 9] }); } };
   SPL.forEach(addSplash);
   // ---------------- the burning cloud deck (the last real second): a plane in the world, drawn with the sky's own colours ----------------
   const deckMat = new THREE.ShaderMaterial({
@@ -85,10 +94,17 @@ export function makeEvents(scene, sh) {
       const rumble = 0.12 * smooth(12, 16, v) + 0.15 * smooth(26, 30, v) + 0.25 * smooth(B.fire, B.fire + 5, v) + (v > B.block + 1.9 ? 0.45 * Math.exp(-(v - B.block - 1.9) / 0.6) : 0) + (v > B.split ? 0.35 * Math.exp(-(v - B.split) / 0.8) : 0);
       const crane = v > B.crane + 1.8 ? 0.5 * Math.exp(-(v - B.crane - 1.8) / 0.5) : 0;
       const car = v > B.slide + 2.3 ? 0.25 * Math.exp(-(v - B.slide - 2.3) / 0.4) : 0;
-      const quake = clamp(q1 + q2 + rumble + crane + car, 0, 1.6);
+      let hitShake = 0;
+      for (const h of HITS) {
+        const t = v - h.t, d = Math.hypot(h.x, h.z);
+        const near = clamp(160 / d, 0.15, 1.6) * Math.sqrt(h.big / 2);
+        if (t > -0.05 && t < 0.8) { const f = Math.exp(-Math.max(t, 0) / 0.12) * (h.kind === 'air' ? 1.8 : 1.4 * near); if (f > L.hitFlash) { L.hitFlash = f; L.hitPos = [h.x, hitY(h) + 30, h.z]; } }
+        // the ground shock arrives with the near ones (drawn at once: the time-lapse squeezes everything)
+        if (t > 0 && t < 2.5 && h.kind !== 'air') hitShake = Math.max(hitShake, near * 0.9 * Math.exp(-t / 0.45));
+      }
+      const quake = clamp(q1 + q2 + rumble + crane + car + hitShake, 0, 1.8);
       hz.quake = quake; hz.shake = 0.8 * quake; hz.camShake = 0.9 * quake * (v < V_SLOW ? 1 : 0.3);
       // the hits' flashes
-      for (const h of HITS) { const t = v - h.t + 0.12; if (t > 0 && t < 0.6) L.hitFlash = Math.max(L.hitFlash, Math.exp(-t / 0.15) * 0.8); }
       if (v > B.fireball && v < B.fireball + 0.8) L.hitFlash = Math.max(L.hitFlash, 1.6 * Math.exp(-(v - B.fireball) / 0.18));
       L.exposure = 1.0 - 0.12 * smooth(B.fire, B.fire + 6, v);
       L.bloom = 0.3 + 0.12 * L.hitFlash;
@@ -200,32 +216,90 @@ export function makeEvents(scene, sh) {
         if (tb > 0 && tb < 1.6) {
           const c = dirAE(-6, 30).multiplyScalar(30000);
           glows.add(c.x, c.y, c.z, 9000 * (0.5 + tb), 3.5 * Math.exp(-tb / 0.25), 2.8 * Math.exp(-tb / 0.25), 2.0 * Math.exp(-tb / 0.25));
-          // its pieces fanning out and falling, glowing
-          for (const h of HITS) {
-            const tt = clamp(tb / (h.t - B.fireball));
-            const a = new THREE.Vector3(h.x, LOW_Y - 8, h.z);
-            const p = c.clone().lerp(a, Math.pow(tt, 0.8));
-            const p0 = c.clone().lerp(a, Math.pow(Math.max(0, tt - 0.12), 0.8));
-            if (tt < 1) streaks.add(p0, p, 2, 4, 1.6, 0.9, 0.4, 3, h.x, 0);
-          }
         }
       }
-      // ---- the hits in the mud: a flash, a fountain of mud, clods ----
-      for (const sp of SPL) {
-        const t = v - sp.t;
-        if (t < 0 || t > 6) continue;
-        const y0 = bedY(sp.x, sp.z);
-        if (t < 0.5) glows.add(sp.x, y0 + 3, sp.z, 30 * sp.big, 2.4 * Math.exp(-t / 0.12), 1.5 * Math.exp(-t / 0.12), 0.7 * Math.exp(-t / 0.12));
-        for (let k = 0; k < 22; k++) { const R = rng(900 + k + Math.floor(sp.x)); const a = clamp(t / 0.1) * Math.exp(-t / 1.6); const rr = (1.5 + t * 4 * R()) * sp.big; smoke.puff(sp.x + (R() - 0.5) * 6 * sp.big, y0 + rr * 0.6 + t * 3 * R() * sp.big, sp.z + (R() - 0.5) * 6 * sp.big, rr, 0.6 * a, 0.28, 0.3 * Math.exp(-t / 0.3), R()); }
-      }
+      // ---- the ring boulders: each streaks in from the radiant on fire, hits (a flash, a fireball, a shock ring racing out, a
+      //      fountain of mud or concrete, a smoke column), and leaves fires burning ----
+      HITS.forEach((h, hi) => {
+        const t = v - h.t, y0 = hitY(h);
+        const R = rng(900 + hi * 37);
+        // the way in: a burning streak down the sky (the last 1.1 s), from the radiant's side
+        if (t > -1.1 && t < 0.02) {
+          const u = clamp((t + 1.1) / 1.1), back = 2600 * (h.kind === 'air' ? 3 : 1);
+          const dir = tmp.copy(RAD).multiplyScalar(-1).add(new THREE.Vector3(0, -0.25, 0)).normalize();
+          const P1 = new THREE.Vector3(h.x, y0, h.z).addScaledVector(dir, -back * (1 - u));
+          const P0 = P1.clone().addScaledVector(dir, -back * 0.35 - 60);
+          const wpx = h.kind === 'air' ? 10 : 8 + 22 * clamp(120 / P1.length(), 0, 1);
+          streaks.add(P0, P1, wpx * 0.5, wpx, 2.0, 1.4, 0.8, 4, hi * 0.37, 0);
+          streaks.add(P0, P1, wpx * 0.2, wpx * 0.45, 2.6, 2.3, 1.9, 2, hi * 0.37, 0);
+          glows.add(P1.x, P1.y, P1.z, (h.kind === 'air' ? 260 : 18) * h.big * (0.6 + u), 2.2, 1.6, 0.9);
+        }
+        if (t < 0 || t > 40) { RINGS[hi].visible = false; return; }
+        const S = h.big;
+        // the flash, then the fireball: a ball of burning puffs that swells, boils up and turns to smoke
+        if (t < 0.6) glows.add(h.x, y0 + 8 * S, h.z, (h.kind === 'air' ? 900 : 60) * S * (0.4 + t * 2), 2.6 * Math.exp(-t / 0.08), 2.0 * Math.exp(-t / 0.08), 1.2 * Math.exp(-t / 0.08));
+        if (t < 3.5) {
+          const fb = h.kind === 'air' ? 120 : 7;
+          for (let k = 0; k < 22; k++) {
+            const R2 = rng(2200 + hi * 53 + k);
+            const dirx = R2() * 2 - 1, diry = R2(), dirz = R2() * 2 - 1, L0 = Math.hypot(dirx, diry, dirz) || 1;
+            const grow = 1 - Math.exp(-t / 0.25);
+            const rr = fb * S * (0.5 + 0.8 * R2()) * grow;
+            const x = h.x + dirx / L0 * rr * 1.1 + (h.kind === 'bld' ? h.nx * fb * S * 0.8 * grow : 0);
+            const y = y0 + (h.kind === 'air' ? (diry / L0 - 0.3) * rr : diry / L0 * rr * 0.8 + fb * S * 0.4 * grow) + t * t * (h.kind === 'air' ? 25 : 2.5) * S;
+            const z = h.z + dirz / L0 * rr * 0.9;
+            const heat = 1.5 * Math.exp(-t / (0.55 + 0.3 * R2()));
+            smoke.puff(x, y, z, fb * S * (0.45 + 0.35 * R2()) * (0.5 + 0.9 * grow), 0.95 * clamp(t / 0.04) * Math.exp(-Math.max(0, t - 1.5) / 1.2), 0.2, heat, R2());
+          }
+        }
+        // the cloud: glowing at first, then dark smoke rising and drifting toward Jupiter (-z)
+        for (let k = 0; k < (h.kind === 'air' ? 30 : 26); k++) {
+          const R2 = rng(1700 + hi * 101 + k), born = R2() * 1.2, a0 = t - born;
+          if (a0 < 0) continue;
+          const life = Math.min(a0, 9);
+          const ang = R2() * 6.283, sp = (h.kind === 'air' ? 90 : 6) * S * (0.4 + R2());
+          const px = h.x + Math.cos(ang) * sp * Math.sqrt(life) * 0.6 + (h.kind === 'bld' ? h.nx * 4 * life : 0);
+          const py = y0 + (h.kind === 'air' ? 0 : 4 * S) + (h.kind === 'air' ? -20 : 7 + 3 * R2()) * S * Math.sqrt(life) * 1.6;
+          const pz = h.z + Math.sin(ang) * sp * Math.sqrt(life) * 0.4 - life * (h.kind === 'air' ? 30 : 3);
+          const rad = (h.kind === 'air' ? 70 : 4.5) * S * (0.5 + life * 0.35) * (0.7 + 0.6 * R2());
+          smoke.puff(px, py, pz, rad, 0.75 * clamp(a0 / 0.15) * Math.exp(-life / (h.kind === 'air' ? 5 : 9)) * (1 - smooth(8, 13, t)), 0.22, 1.1 * Math.exp(-a0 / 0.7), R2());
+        }
+        // the shock ring
+        {
+          const m = RINGS[hi], rT = 0.9;
+          m.visible = t < rT;
+          if (m.visible) {
+            const rr = (h.kind === 'air' ? 2500 : 140 * S) * Math.sqrt(t / rT);
+            m.position.set(h.x, (h.kind === 'air' ? y0 : y0 + 0.6), h.z); m.scale.set(rr, rr, 1);
+            if (h.kind === 'bld') { m.rotation.set(0, h.nx * Math.PI / 2, 0); m.position.x += h.nx * 2; } else m.rotation.set(-Math.PI / 2, 0, 0);
+            m.material.uniforms.uA.value = 0.9 * (1 - t / rT) * (h.kind === 'air' ? 0.6 : 1.0);
+          }
+        }
+        // what keeps burning: the building fronts it hit, the debris in the mud, the skyline's roofs under the airburst
+        if (t > 0.4) {
+          const fk = smooth(0.4, 1.4, t) * (v < V_SLOW ? 1 : 0.6);
+          if (h.kind === 'bld') for (let k = 0; k < 9; k++) { const R3 = rng(1800 + hi * 31 + k); fire.add(h.x + h.nx * (1 + R3() * 2), y0 - 8 + R3() * 22, h.z + (R3() - 0.5) * 30, 3 + 3 * R3(), 5 + 6 * R3(), 1.0 * fk, R3()); smoke.puff(h.x + h.nx * 4, y0 + 18 + ((t * 7 + k * 9) % 70), h.z - ((t * 4 + k * 5) % 40), 8 + ((t * 2 + k) % 10), 0.35 * fk * (1 - smooth(14, 18, t)), 0.18, 0.25, R3()); }
+          if (h.kind === 'mud') for (let k = 0; k < 5; k++) { const R3 = rng(1900 + hi * 31 + k); const x = h.x + (R3() - 0.5) * 24 * S, z = h.z + (R3() - 0.5) * 16 * S; fire.add(x, bedY(x, z), z, 2.5 + 3 * R3(), 4 + 6 * R3(), 0.9 * fk, R3()); }
+          if (h.kind === 'air') for (let k = 0; k < 14; k++) { const R3 = rng(2000 + k); const x = h.x - 900 + R3() * 1800, z = h.z - 200 - R3() * 600; fire.add(x, 2 + 40 + R3() * 120, z, 14 + 16 * R3(), 22 + 28 * R3(), 0.8 * fk, R3()); }
+        }
+        // the airburst rains burning pieces onto the skyline
+        if (h.kind === 'air' && t < 3) for (let k = 0; k < 30; k++) {
+          const R3 = rng(2100 + k), tt = t - R3() * 0.6; if (tt < 0) continue;
+          const a = R3() * 6.283, sp = 300 + 500 * R3();
+          const p1 = new THREE.Vector3(h.x + Math.cos(a) * sp * tt, h.y - 250 * tt * tt, h.z + Math.sin(a) * sp * tt * 0.5);
+          if (p1.y < 0) continue;
+          const p0 = p1.clone().add(new THREE.Vector3(-Math.cos(a) * 60, 60, -Math.sin(a) * 30));
+          streaks.add(p0, p1, 1.5, 3, 1.6, 0.8, 0.3, 3, R3(), 0);
+        }
+      });
       let ci = 0;
       for (const c of CL) {
         const t = v - c.sp.t;
         if (t <= 0 || t > 5 || ci >= NC) continue;
-        const y0 = bedY(c.sp.x, c.sp.z);
-        const y = Math.max(y0 + 0.2, y0 + 0.5 + c.v[1] * t - 0.5 * G * t * t);
+        const yg = c.sp.kind === 'bld' ? SIDE_Y : bedY(c.sp.x, c.sp.z);
+        const y = Math.max(yg + 0.2, c.sp.y0 + 0.5 + c.v[1] * t - 0.5 * G * t * t);
         e4.set(c.w[0] * t, c.w[1] * t, c.w[2] * t); q4.setFromEuler(e4);
-        p4.set(c.sp.x + c.v[0] * t, y, c.sp.z + c.v[2] * t);
+        p4.set(c.sp.x + (c.sp.kind === 'bld' ? Math.abs(c.v[0]) * c.sp.nx : c.v[0]) * t, y, c.sp.z + c.v[2] * t);
         m4.compose(p4, q4, s4.setScalar(c.s));
         clods.setMatrixAt(ci++, m4);
       }
@@ -299,16 +373,20 @@ export function makeEvents(scene, sh) {
         deck.scale.set(S * 3, S * 3, 1);
         deck.renderOrder = 2;
       } else deck.visible = false;
-      // the burning foot of the wall: flames along the line where its deck meets the ground, on the side toward you, taller than
-      // anything they reach (a fifth to a third of their distance), the brightest thing in the frame
-      if (line < 30000) {
-        const n = 56;
-        for (let k = 0; k < n; k++) {
-          const R = rng(1200 + k);
-          const zz = -Math.max(line - 4 - R() * (0.04 * line + 6), 2), xx = (R() * 2 - 1) * (-zz) * 0.52 + (R() - 0.5) * 6;
-          const base = Math.max(bedY(xx, zz), -zz < 30 ? LOW_Y : -16);
-          const hh = (0.16 + 0.18 * R()) * line + 18, ww = (0.045 + 0.05 * R()) * line + 8;
-          fire.add(xx, base - 0.05 * hh, zz, ww, hh, 0.85 * smooth(30000, 12000, line) * smooth(25, 160, line), R());
+      // the burning foot of the wall: rows of boiling fire-cloud puffs along the line where its deck meets the ground, on the side
+      // toward you, hottest low down, smoke on top, rolling in toward you; taller than anything they reach
+      if (false && line < 30000) {
+        const H = 0.3 * line + 25, rows = 6, per = 44;
+        for (let r = 0; r < rows; r++) for (let k = 0; k < per; k++) {
+          const R = rng(1200 + r * 97 + k);
+          const zz = -Math.max(line - 2 - (0.03 * line + 4) * R() - r * 0.01 * line, 3), xx = (k / (per - 1) * 2 - 1) * (-zz) * 0.55 + (R() - 0.5) * 0.05 * line;
+          const base = Math.max(bedY(xx, zz), -zz < 32 ? LOW_Y : -16);
+          const yy = base + H * (r + 0.4 * R()) / rows + 0.05 * line * Math.sin(av * 1.3 + k);
+          const rad = (0.11 + 0.06 * R()) * line + 6;
+          // (some of them dark smoke boiling up through the fire, so it has shape)
+          const dark = R() < 0.28 + 0.1 * r;
+          const heat = dark ? 0.12 : (1.6 - r * 0.28) * (0.75 + 0.45 * R());
+          smoke.puff(xx, yy, zz, rad, 0.92 * smooth(30000, 14000, line) * smooth(40, 160, line), dark ? 0.08 : 0.15, Math.max(heat, 0.08), R() + av * 0.05);
         }
       }
     },

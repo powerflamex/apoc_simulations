@@ -35,6 +35,8 @@ vec3 vnd(vec2 p, int sd) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.
   float a = hi2(i, sd), b = hi2(i + vec2(1, 0), sd), c = hi2(i + vec2(0, 1), sd), d = hi2(i + vec2(1, 1), sd);
   return vec3(a + (b - a) * u.x + (c - a) * u.y + (a - b - c + d) * u.x * u.y, du * (vec2(b - a, c - a) + (a - b - c + d) * u.yx)); }
 mat2 rot2(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+// isotropic fbm, each octave turned so nothing lines up (for the fire)
+float fbmF(vec2 p, int sd) { float s = 0.0, a = 0.5, w = 0.0; for (int i = 0; i < 5; i++) { s += a * vn(rot2(float(i) * 1.7 + 0.4) * p + float(i) * 7.1, sd + i); w += a; p *= 2.03; a *= 0.5; } return s / w; }
 float band(float L, float a, float b, float e) { return smoothstep(a - e, a + e, L) * (1.0 - smoothstep(b - e, b + e, L)); }
 // smooth anisotropic fbm (stretched east-west), octaves fading out under the pixel footprint fp (same units as p)
 float fbmA(vec2 p, float sc, float fp, int sd) {
@@ -305,27 +307,36 @@ vec3 skyCol(vec3 v, float lo, out float hitD, out float burnOut) {
       jc += alb * vec3(1.3, 0.72, 0.36) * gl * 2.2 + vec3(1.0, 0.6, 0.3) * gl * 0.5;
       jc += vec3(1.5, 1.4, 1.25) * uTouch * (0.35 + 1.4 * exp(-max(el, 0.0) / 9.0));
     }
-    // the burning air: where its clouds are within uGf km of the ground the air between is shock-heated: flames with white-yellow
-    // cores and orange edges in ragged tongues climbing off the horizon; above the front its clouds are lit hard from below
+    // the burning air: where its clouds are within uGf km of the ground the air between is shock-heated: a front of billowing fire
+    // clouds (puffs boiling upward, white-yellow in their folds, orange, deep red at the edges) with dark smoke rolling off its top;
+    // above that its clouds are lit hard from below
     if (uFire > 0.0) {
       vec3 hp = v * t + vec3(0.0, RE, 0.0);
       float gap = length(hp) - RE;
       float g = gap / uGf;
-      if (g < 3.5) {
-        float ns = vn(vec2(az * 0.22, el * 0.06 - uT * 0.7), 77) * 0.55 + vn(vec2(az * 0.8, el * 0.22 - uT * 1.6), 78) * 0.3 + vn(vec2(az * 2.6, el * 0.7 - uT * 3.1), 79) * 0.15;
-        float gg = g * (0.62 + 0.75 * ns);
-        // (white-yellow only in the cores; the body orange, streaked dark, so the wall keeps its shape and never washes out)
-        float n2 = vn(vec2(az * 0.7 + 3.0, el * 0.3 - uT * 1.6), 76) * 0.65 + vn(vec2(az * 2.0, el * 0.8 - uT * 2.8), 75) * 0.35;
-        float hot = clamp((1.0 - gg) * 1.7, 0.0, 1.0) * (0.55 + 0.55 * n2);
-        float fl = smoothstep(0.0, 0.12, clamp((1.0 - gg) * 1.7, 0.0, 1.0)) * uFire;
-        vec3 fcol = fireCol(hot) * (0.6 + 0.7 * hot * hot);
-        // above the front: soot just past the tips, then its clouds lit from below (the towers' sides facing down bright)
-        float ul = exp(-max(gg - 1.0, 0.0) * 1.8) * uFire;
-        float down = clamp(0.5 + 1.2 * dot(Nsh - N, -E2 * 0.0 + vec3(0.0, -1.0, 0.0)), 0.0, 1.5);
-        jc *= 1.0 - 0.35 * smoothstep(1.0, 1.25, gg) * (1.0 - smoothstep(1.25, 1.9, gg)) * uFire;
-        jc += alb * vec3(1.25, 0.5, 0.15) * ul * (0.45 + 0.9 * down) * 1.1;
-        jc = mix(jc, fcol, fl);
-        burnOut = fl;
+      if (g < 3.0) {
+        // turbulent fire in sky angles (degrees): noise warped by noise, flowing upward and boiling (no grid: each octave turned)
+        vec2 q = vec2(az, el) / 8.0 + vec2(0.0, -uT * 0.42);
+        vec2 wq = vec2(fbmF(q * 0.9 + vec2(0.0, -uT * 0.25), 600), fbmF(q * 0.9 + vec2(5.2, 1.3 - uT * 0.2), 610));
+        float n = fbmF(q * 1.5 + 2.4 * wq + vec2(0.0, -uT * 0.3), 620);
+        n = clamp((n - 0.5) * 1.9 + 0.5, 0.0, 1.0);
+        float bh = n, fold = 1.0 - smoothstep(0.18, 0.42, n), under = 0.6 + 0.4 * wq.x;
+        // the front: ragged with the turbulence (tongues reach up, gaps cut down)
+        float gf = g - 0.55 * (n - 0.5);
+        float fireK = smoothstep(1.1, 0.86, gf) * uFire;
+        float smokeK = smoothstep(0.95, 1.08, gf) * (1.0 - smoothstep(1.12, 1.35, gf)) * uFire * 0.7;
+        float base0 = clamp(1.7 - gf * 1.05, 0.0, 1.0);
+        // hottest in the swirls' cores, sooty in the folds between them
+        float heat = clamp(base0 * (0.2 + 1.05 * n), 0.0, 1.0);
+        vec3 fcol = fireCol(heat) * (0.5 + 0.8 * heat);
+        fcol *= 1.0 - 0.65 * fold * (1.0 - 0.45 * base0);
+        vec3 scol = vec3(0.06, 0.04, 0.03) + vec3(0.6, 0.18, 0.05) * under * n * (1.0 - smoothstep(1.0, 1.4, gf));
+        // above the smoke: its clouds lit from below by the fire
+        float ul = exp(-max(gf - 1.2, 0.0) * 1.6) * uFire;
+        jc += alb * vec3(1.2, 0.48, 0.14) * ul * 0.9;
+        jc = mix(jc, scol, smokeK * 0.9);
+        jc = mix(jc, fcol, fireK);
+        burnOut = fireK;
       }
     }
     c = mix(c, jc, cov);

@@ -217,9 +217,10 @@ function update(v, cover = -1) {
     // the burning layer's depth (km of gap under its clouds): 250 km, shrinking with the line where its deck meets the ground
     // (from 0:36 the burning front is held at a set height in the sky so a dark cloud mass always sits above the wall; it climbs
     //  only in the last half second)
-    { const ef = keys([[36, 23], [43.5, 25], [45.5, 28], [46.5, 33], [46.85, 75]], v) * DEG;
+    { const ef = keys([[36, 22], [43.5, 23], [45.5, 26], [46.5, 32], [46.85, 75]], v) * DEG;
       const gEl = Math.SQRT2 * h * Math.sin(ef) / (Math.sin(ef) + Math.cos(ef));
-      u.uGf.value = v < 36 ? Math.min(250, 0.3 * h * Math.SQRT2 + 0.4) : lerp(Math.min(250, 0.3 * h * Math.SQRT2 + 0.4), gEl, smooth(36, 37.5, v)); }
+      const g0 = Math.min(420, 0.3 * h * Math.SQRT2 + 0.4);
+      u.uGf.value = v < 36 ? g0 : lerp(g0, gEl, smooth(36, 37.5, v)); }
     u.uNearK.value = smooth(14.5, 18.0, v);
     u.uTouch.value = s.L.touch || 0;
     u.uTGlow.value = smooth(B.touch, B.touch + 0.25, v) * (1 - 0.5 * smooth(36, 40, v));
@@ -251,7 +252,8 @@ function update(v, cover = -1) {
   fireL.position.copy(JD).multiplyScalar(300).add(lcen).setY(120);
   fireL.target.position.copy(lcen); fireL.target.updateMatrixWorld();
   fireL.intensity = s.L.fireI * (1 - wallK);
-  flashL.position.set(-40, 300, -200).add(lcen); flashL.target.position.copy(lcen); flashL.target.updateMatrixWorld();
+  if (s.L.hitPos) flashL.position.set(...s.L.hitPos); else flashL.position.set(-40, 300, -200).add(lcen);
+  flashL.target.position.copy(lcen); flashL.target.updateMatrixWorld();
   flashL.intensity = 2.5 * s.L.hitFlash;
   LAMPS.forEach((l, i) => { const k = s.power(l.x, l.z); LU.uLampK.value[i] = k * (s.lampSway ? 1 : 1); lampL[i].intensity = 2.2 * k; });
   const cafeK = s.power(10, -20) * (1 - smooth(B.quake2, B.quake2 + 0.6, v) * 0.6);

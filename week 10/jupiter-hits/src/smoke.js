@@ -12,7 +12,7 @@ const NOISE = /* glsl */ `
 `;
 
 export function makeSmoke(scene, max = 2600) {
-  const geo = new THREE.IcosahedronGeometry(1, 3);
+  const geo = new THREE.IcosahedronGeometry(1, 4);
   const aP = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);   // alpha, shade, glow, seed
   geo.setAttribute('aP', aP);
   const mat = new THREE.ShaderMaterial({
@@ -46,7 +46,14 @@ export function makeSmoke(scene, max = 2600) {
         float a = smoothstep(0.42, 0.66, n * 1.25 + 0.22 * rim - 0.08) * smoothstep(0.05, 0.95, rim) * vP.x * vNear;
         float lit = 0.55 + 0.45 * max(dot(normalize(vN), uSun), 0.0);
         vec3 c = mix(vec3(0.07, 0.065, 0.06), vec3(0.62, 0.58, 0.52), vP.y) * lit * uLight;
-        c += vec3(1.6, 0.55, 0.12) * vP.z * (0.4 + 0.8 * n);   // lit from below by the fire
+        // burning: the puff is fire, hottest in its middle and its folds (white-yellow), orange, deep red at the edge; a
+        // little glow (vP.z < 0.4) is smoke lit from below by fire
+        float g = vP.z;
+        float hot = clamp(g * (0.45 + 0.65 * rim) * (0.55 + 0.75 * n), 0.0, 1.4);
+        vec3 fc = mix(vec3(0.55, 0.07, 0.02), vec3(1.35, 0.5, 0.08), smoothstep(0.15, 0.6, hot));
+        fc = mix(fc, vec3(1.75, 1.3, 0.75), smoothstep(0.75, 1.15, hot));
+        c = mix(c + vec3(1.2, 0.4, 0.1) * min(g, 0.4) * (0.4 + 0.8 * n), fc * (0.7 + 0.6 * hot), smoothstep(0.25, 0.7, g));
+        a = clamp(a * (1.0 + 0.8 * smoothstep(0.3, 1.0, g)), 0.0, 1.0);
         gl_FragColor = vec4(c, a);
       }`,
   });

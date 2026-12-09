@@ -151,3 +151,18 @@ Time-lapse paced on the distance to its clouds: ~10% closer every second at the 
 | THE SKY CATCHES FIRE | 33.8-35.3 | the burning front ~14 degrees up and climbing |
 | The sky over you burns: its air hits ours at 37 miles a second. | 35.4-39.3 | the front at 23 degrees, flames, lightning |
 | In slow motion: it lands on you at 133,000 mph. | 39.6-44.3 | the wall coming in over the sea and the skyline |
+
+## Second fix pass (Dec 9: "the fire at the end is still unprofessional", "the rings falling more destructive")
+
+- **Ring boulders (0:08.7-0:12.5).** Besides the meteor storm, six house-size boulders from the ring get through the air, each
+  seen streaking in on fire: 0:08.7 one explodes 1.1 km over the skyline (a flash, a fireball, a shock ring racing out, burning
+  pieces raining on the skyline, roof fires); 0:10.3 the harbour floor 210 m out; 0:10.75 a waterfront front on the right; 0:11.25
+  the harbour floor 96 m from you (the biggest: a fireball and a mushroom of smoke over the harbour, a shock ring across the mud,
+  the ground jolts under you); 0:11.9 the hotel tower on the left, 64 m up; 0:12.5 the harbour 430 m out. Each leaves fires burning.
+  Explosions are balls of burning puffs that swell, boil up and turn to smoke (flat flame cards read as giant candles).
+  Honest note: Jupiter's main ring is mostly dust and pebbles; bodies this size among its parent bodies are plausible but unproven.
+- **Fire.** The flame tongues, the flat flame cards and the 3D puff wall are gone. The burning air is turbulent fire drawn into the
+  sky (noise warped by noise, flowing upward, no grid): white-yellow in the swirls' cores, orange, sooty in the folds, a thin smoke
+  edge on top, its clouds lit from below above that. It climbs off the horizon from ~0:31 (gap under 420 km there, the thin top of
+  its atmosphere already burning), is well above the skyline by 0:33, and from 0:36 is held 22-26 degrees up, so Jupiter's dark
+  cloud lanes stay above the wall until the last half second.

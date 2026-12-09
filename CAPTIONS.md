@@ -4246,8 +4246,10 @@ In order:
 0:00 Jupiter's lower half over the skyline, 53 degrees wide, its bands and the Great Red Spot; the lit harbour; the crowd films and
 points; a scream; title. 0:01.2 the water slides off the quay steps, then its edge runs out across the harbour (boats settle and tip
 on the mud) to the harbour mouth by 0:09.6. 0:04.3 the first quake: the cafe's glass front bursts. Popup THE SEA RUNS TO JUPITER
-(0:05.2), caption (0:06.8). 0:06.6 the tower crane goes over across the harbour. 0:08-0:14 meteors from its ring; 0:09.8 a burst
-overhead, its pieces thump into the mud. Popup ITS RINGS HIT US, caption. 0:12 the aurora. 0:13.5 the lights go out toward you;
+(0:05.2), caption (0:06.8). 0:06.6 the tower crane goes over across the harbour. 0:08-0:14 meteors from its ring, and house-size
+boulders streaking in on fire: 0:08.7 one explodes over the skyline, then they hit the harbour floor (0:10.3, 0:12.5), a waterfront
+front (0:10.75), the harbour 96 m from you (0:11.25: a fireball and a mushroom of smoke, the ground jolts) and the hotel tower
+(0:11.9), leaving fires burning. Popup ITS RINGS HIT US, caption. 0:12 the aurora. 0:13.5 the lights go out toward you;
 phone torches. Popup THE LIGHTS GO OUT, caption. 0:15 its lower edge sinks behind the skyline with the Red Spot on it.
 0:16.2 the phone goes up over the heads; a lane is open down the steps. From here Jupiter's face is a churning ceiling of bright
 zones and dark brown cloud lanes and cloud towers, streaming outward and growing as it closes. 0:17 the second quake: the steps
@@ -4258,8 +4260,8 @@ and drops onto the mud, the people by you are dragged down a step and grab the h
 toward Jupiter, ploughing furrows; caption (nearly a quarter of your weight). 0:26.5 the near block on the left sheds its 104 m
 front into the harbour, its dust streaming toward Jupiter; 0:27.4 the supertall breaks. 0:28 the quay's front edge tears off with
 the railing and the furniture and slides out over the mud; caption (its tide 3 million times the Moon's). 0:30.1 it hits the
-Earth 3,100 miles away: a flash on the horizon, the shadows swing toward you, a glow stays and widens; caption. 0:31.8 a ragged
-front of flame climbs off the horizon, its clouds lit from below, lightning; popup THE SKY CATCHES FIRE (0:33.8), caption.
+Earth 3,100 miles away: a flash on the horizon, the shadows swing toward you, a glow stays and widens; caption. 0:31 a ragged
+front of turbulent fire climbs off the horizon, its clouds lit from below, lightning; popup THE SKY CATCHES FIRE (0:33.8), caption.
 0:38 everyone runs up the steps at you. 0:39.5 SLOW MOTION (caption to 0:44.3, then picture only): the wall of fire with a dark
 cloud mass over it comes in over the sea, swallows the skyline (0:43-0:43.5), crosses the bay, the harbour, the crane and the
 boats, the quay; 0:46.85 white; the loop cuts inside it to frame 0.
@@ -4282,11 +4284,12 @@ running out at the slope its pull asks for (real water may lag) and the far sea'
 fifth to a quarter of your weight does slide boats, but real mud may grip harder (drawn sliding freely); its face is
 drawn, not a photo (its bands, ovals and Red Spot are where they really are); lightning on its day side is my guess at how it would
 look; the meteors of a 2-minute ring crossing are squeezed into ~4 s, and the people and short events (the furniture, the car, the boats
-sliding over the mud) run at watching speed while the counter races; the burning front is held 23-28 degrees up in the last 10 s so it
+sliding over the mud) run at watching speed while the counter races; the burning front is held 22-26 degrees up in the last 10 s so it
 reads as a wall (by the numbers alone it would cover the whole sky from ~0:41); the burning sky's heat would kill you a second or two before its clouds arrive; the picture keeps you to the end, and
-no one is shown hurt.
+no one is shown hurt; Jupiter's main ring is mostly dust and pebbles, and house-size boulders among its parent bodies are
+plausible but unproven.
 Upload questionnaire: "None of the above" (nobody is shown hurt).
-Cover: `week 10/jupiter-hits/out/jupiter-hits_v4_cover.png` (`node render.mjs --cover 10.2`: Jupiter's lower half filling the top
+Cover: `week 10/jupiter-hits/out/jupiter-hits_v4_cover.png` (`node render.mjs --cover 8.55`: just before the first boulder hits, Jupiter's lower half filling the top
 of the frame with the Great Red Spot, meteors from its ring streaking across it, the dusk skyline, the bare harbour and the
 crowd on the steps; "WHAT IF / Jupiter / crashed into Earth?").
 
