@@ -9,7 +9,8 @@
 //   - the last real second (slow motion): its burning cloud deck comes down (a plane in the world, so it hides what it has passed);
 //     where it meets the ground the fire is white-hot; it crosses the bay to you
 import * as THREE from 'three';
-import { CAM0, EYE, CAFE, FOUNT, QUAY, LOW_Y, RULER, CRANE, CAR, STEP_TOP } from './layout.js';
+import { CAM0, EYE, CAFE, FOUNT, QUAY, LOW_Y, RULER, CRANE, CAR, STEP_TOP, STEP_RUN, STEP_N, SHED, SIDE_Y } from './layout.js';
+import { CRACK_X } from './land.js';
 import { B, HITS, V_SLOW, T_END, storyT, jupAt, TH } from './timeline.js';
 import { bedY } from './bay.js';
 import { SKY_GLSL } from './sky.js';
@@ -57,11 +58,6 @@ export function makeEvents(scene, sh) {
         vec3 v = normalize(vW - cameraPosition);
         float hd, bo;
         vec3 c = skyCol(v, 0.0, hd, bo);
-        // where it meets the ground and the buildings: white-hot, boiling
-        float hgt = vW.y;
-        float edge = exp(-max(hgt, 0.0) / 60.0);
-        float n = vn(vW.xz * 0.02 + vec2(0.0, uT * 3.0), 81) * 0.6 + vn(vW.xz * 0.07 - uT * 5.0, 82) * 0.4;
-        c = mix(c, fireCol(clamp(0.55 + 0.5 * n, 0.0, 1.0)) * 1.1, edge * 0.85);
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -70,7 +66,12 @@ export function makeEvents(scene, sh) {
   scene.add(deck);
   const W0 = new THREE.Vector3();
   // ---------------- lightning on Jupiter ----------------
-  const LIT = Array.from({ length: 40 }, (_, i) => ({ t: 25.0 + i * 0.36 + R0() * 0.3, az: -16 + R0() * 32, el: 2 + R0() * 14, k: 0.6 + R0() * 0.8 }));
+  const LIT = Array.from({ length: 60 }, (_, i) => ({ t: 25.0 + i * 0.24 + R0() * 0.2, az: -18 + R0() * 36, el: 3 + R0() * 22, k: 0.7 + R0() * 0.9 }));
+  // concrete chunks off the shedding front, thrown when it lands
+  const NK = 160;
+  const chunks = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xa8a094, roughness: 0.9 }), NK);
+  chunks.frustumCulled = false; chunks.castShadow = true; chunks.instanceMatrix.setUsage(THREE.DynamicDrawUsage); scene.add(chunks);
+  const CK = Array.from({ length: NK }, () => ({ u: R0(), vx: 2 + R0() * 14, vy: 4 + R0() * 14, vz: -2 - R0() * 10, s: 1.5 + R0() * 4.5, w: [R0() * 4, R0() * 4, R0() * 4] }));
 
   // how far (m, along the ground straight ahead) the deck has reached at video time v
   const deckLine = (v) => { const T = storyT(v); const h = jupAt(v).cloud * 1000; return h / Math.sin(TH); };
@@ -81,7 +82,7 @@ export function makeEvents(scene, sh) {
       // ---- the ground shaking ----
       const q1 = v > B.quake1 ? Math.exp(-(v - B.quake1) / 1.4) * smooth(B.quake1, B.quake1 + 0.08, v) : 0;
       const q2 = v > B.quake2 ? 1.3 * Math.exp(-(v - B.quake2) / 2.0) * smooth(B.quake2, B.quake2 + 0.08, v) : 0;
-      const rumble = 0.12 * smooth(12, 16, v) + 0.15 * smooth(26, 30, v) + 0.25 * smooth(B.fire, B.fire + 5, v);
+      const rumble = 0.12 * smooth(12, 16, v) + 0.15 * smooth(26, 30, v) + 0.25 * smooth(B.fire, B.fire + 5, v) + (v > B.block + 1.9 ? 0.45 * Math.exp(-(v - B.block - 1.9) / 0.6) : 0) + (v > B.split ? 0.35 * Math.exp(-(v - B.split) / 0.8) : 0);
       const crane = v > B.crane + 1.8 ? 0.5 * Math.exp(-(v - B.crane - 1.8) / 0.5) : 0;
       const car = v > B.slide + 2.3 ? 0.25 * Math.exp(-(v - B.slide - 2.3) / 0.4) : 0;
       const quake = clamp(q1 + q2 + rumble + crane + car, 0, 1.6);
@@ -92,9 +93,12 @@ export function makeEvents(scene, sh) {
       L.exposure = 1.0 - 0.12 * smooth(B.fire, B.fire + 6, v);
       L.bloom = 0.3 + 0.12 * L.hitFlash;
       // the burning sky's light on everything
-      L.fireI = 0.8 * smooth(B.fire - 1, B.fire + 7, v) + 0.9 * smooth(V_SLOW, T_END, v);
-      // the last instant: the fire reaches the lens
-      L.fill = smooth(T_END - 0.35, T_END + 0.02, v);
+      L.fireI = 0.6 * smooth(B.fire - 1, B.fire + 7, v) + 0.6 * smooth(V_SLOW, T_END, v);
+      // (no smeared fill at the end: the wall itself fills the frame, then the white)
+      L.fill = 0;
+      // it touches the Earth: a flash on the horizon ahead (under 0.3 s), then a glow that stays
+      L.touch = v > B.touch ? Math.exp(-(v - B.touch) / 0.07) * smooth(B.touch, B.touch + 0.03, v) : 0;
+      L.hitFlash = Math.max(L.hitFlash, 0.0);
       // lightning
       sky.uniforms.uLit.value.w = 0;
       for (const f of LIT) { const t = v - f.t; if (t > 0 && t < 0.25) { const k = f.k * (t < 0.05 ? t / 0.05 : Math.exp(-(t - 0.05) / 0.05)) * (0.6 + 0.4 * Math.sin(t * 90)); if (k > sky.uniforms.uLit.value.w) { const d = dirAE(f.az, f.el); sky.uniforms.uLit.value.set(d.x, d.y, d.z, k * 0.9); } } }
@@ -112,7 +116,7 @@ export function makeEvents(scene, sh) {
       if (cpw > 0) for (const [x, y, z] of [[7, -1.2, -15.4], [10, -1.2, -15.4], [13, -1.2, -15.4], [7, 2.2, -15.4], [10, 2.2, -15.4], [13, 2.2, -15.4]]) glows.add(x, y, z, 2.4, 0.45 * cpw, 0.3 * cpw, 0.14 * cpw);
       for (const [x, y, z] of people.torches) glows.add(x, y, z, 0.3, 1.6, 1.6, 1.5);
       // the police car's lights (battery: they keep flashing in the mud)
-      if (props.car) { const b = props.car.userData.bar; b.getWorldPosition(tmp); const ph = Math.floor(av * 5) % 2; glows.add(tmp.x - 0.4, tmp.y + 0.1, tmp.z, 1.6, ph ? 0.1 : 2.2, 0.1, ph ? 2.6 : 0.2); glows.add(tmp.x + 0.4, tmp.y + 0.1, tmp.z, 1.6, ph ? 2.2 : 0.1, 0.1, ph ? 0.2 : 2.6); }
+      if (props.car) { const b = props.car.userData.bar; b.getWorldPosition(tmp); const ph = Math.floor(av * 5) % 2; glows.add(tmp.x - 0.4, tmp.y + 0.1, tmp.z, 0.9, ph ? 0.05 : 1.2, 0.05, ph ? 1.4 : 0.1); glows.add(tmp.x + 0.4, tmp.y + 0.1, tmp.z, 0.9, ph ? 1.2 : 0.05, 0.05, ph ? 0.1 : 1.4); }
       // the ruler's aviation light, blinking (on its own battery)
       if (Math.sin(av * 4.4) > 0.2) glows.add(city.rulerTop.x, city.rulerTop.y, city.rulerTop.z, 22, 2.5, 0.1, 0.05);
       // ---- the fountain's jets (until the power goes; they lean a little toward the bay as the pull grows) ----
@@ -150,8 +154,9 @@ export function makeEvents(scene, sh) {
       {
         const t = v - B.quake2 - 0.2;
         if (t > 0 && t < 5) for (let k = 0; k < 16; k++) { const R = rng(500 + k); const a = clamp(t / 0.4) * Math.exp(-t / 2.2); smoke.puff(CAFE.x0 + R() * 10, LOW_Y + 0.5 + t * 0.6 + R() * 2, CAFE.z1 + R() * 2 - 1, 0.9 + t * 0.4 + R(), 0.35 * a, 0.55, 0, R()); }
+        // the steps' crack: dust bursting up along it, down the steps
         const t2 = v - B.quake2;
-        if (t2 > 0 && t2 < 3) for (let k = 0; k < 20; k++) { const R = rng(600 + k); const x = -10 + R() * 20; smoke.puff(x, -2.4 + t2 * 0.3, -9.6 + (R() - 0.5), 0.4 + t2 * 0.3, 0.3 * Math.exp(-t2 / 1.0) * clamp(t2 / 0.2), 0.55, 0, R()); }
+        if (t2 > 0 && t2 < 3) for (let k = 0; k < 26; k++) { const R = rng(600 + k); const z = STEP_TOP - 0.3 - R() * (STEP_N * STEP_RUN); const y0 = -Math.ceil((STEP_TOP - z) / STEP_RUN - 1e-6) * 0.45; smoke.puff(CRACK_X + (R() - 0.5) * 0.5, y0 + 0.2 + t2 * (0.4 + R()), z, 0.25 + t2 * 0.35, 0.45 * Math.exp(-t2 / 0.9) * clamp(t2 / 0.12), 0.6, 0, R()); }
       }
       // ---- the crane's jib in the mud ----
       {
@@ -231,6 +236,55 @@ export function makeEvents(scene, sh) {
         const t = v - (B.tower + 0.9);
         if (t > 0 && t < 10) for (let k = 0; k < 18; k++) { const R = rng(1000 + k); const a = clamp(t / 0.4) * Math.exp(-t / 4); smoke.puff(RULER.x + (R() - 0.5) * 80, 0.45 * RULER.h + (R() - 0.5) * 40 + t * 6, RULER.z + (R() - 0.5) * 60, 30 + t * 10, 0.45 * a, 0.4, 0, R()); }
       }
+      // ---- the shedding front: dust off it as it goes, then a burst where it lands, streaming away toward Jupiter (-z) ----
+      {
+        const sh = city.shed, tl = sh.land;
+        const t = v - B.block;
+        if (t > 0 && t < 12) {
+          for (let k = 0; k < 30; k++) {
+            const R = rng(1300 + k), u = R();
+            const born = B.block + 0.3 + u * 1.6, a0 = v - born;
+            if (a0 < 0) continue;
+            const hgt = SHED.h * (0.2 + 0.8 * R());
+            const ang = sh.ang * clamp(a0 / 1.0);
+            const x = SHED.x1 + Math.sin(ang) * hgt, y = SIDE_Y + Math.cos(ang) * hgt;
+            smoke.puff(x + a0 * 3, y - a0 * 2, SHED.z0 + R() * (SHED.z1 - SHED.z0) - a0 * 9, 4 + a0 * 4, 0.35 * Math.exp(-a0 / 3), 0.55, 0, R());
+          }
+          const ta = v - tl;
+          if (ta > 0) for (let k = 0; k < 46; k++) {
+            const R = rng(1400 + k), u = R();
+            const x = SHED.x1 + 10 + u * (SHED.h - 10), z = SHED.z0 + R() * (SHED.z1 - SHED.z0);
+            smoke.puff(x + ta * 4 * (R() - 0.3), -14 + 6 + ta * (3 + 5 * R()), z - ta * (10 + 8 * R()), 6 + ta * 6 + 4 * R(), 0.6 * clamp(ta / 0.15) * Math.exp(-ta / 4.5), 0.5, 0.0, R());
+          }
+          let ki = 0;
+          for (const c of CK) {
+            const tt = v - tl - 0.05;
+            if (tt <= 0 || tt > 6) { chunks.setMatrixAt(ki++, zero); continue; }
+            const x0 = SHED.x1 + 8 + c.u * (SHED.h - 8), z0 = SHED.z0 + c.w[2] / 4 * (SHED.z1 - SHED.z0);
+            const y = Math.max(-15, -12 + c.vy * tt - 0.5 * G * tt * tt);
+            e4.set(c.w[0] * tt * 2, c.w[1] * tt * 2, c.w[2] * tt); q4.setFromEuler(e4);
+            p4.set(x0 + c.vx * tt * (c.u > 0.5 ? 1 : -0.4), y, z0 + c.vz * tt);
+            m4.compose(p4, q4, s4.setScalar(c.s));
+            chunks.setMatrixAt(ki++, m4);
+          }
+          chunks.instanceMatrix.needsUpdate = true;
+        } else { for (let i = 0; i < NK; i++) chunks.setMatrixAt(i, zero); chunks.instanceMatrix.needsUpdate = true; }
+      }
+      // ---- the boats ploughing over the mud: a spray of mud off each one's bow ----
+      if (v > B.boats && v < B.boats + 20) for (const b of bay.BOATS) {
+        if (!b.trail || b.far || !b.g.visible) continue;
+        const R = rng(1500 + Math.floor(b.ph * 100));
+        const sp = Math.min(1, (v - B.boats) / 2);
+        for (let k = 0; k < 3; k++) smoke.puff(b.g.position.x + (R() - 0.5) * b.L * 0.4, b.g.position.y + 0.5 + R() * b.L * 0.15, b.g.position.z - b.L * 0.45 - R() * 2, b.L * (0.12 + 0.1 * R()), 0.45 * sp, 0.3, 0, R());
+      }
+      // ---- the quay's front edge tearing off: dust out of the crack, then off its fall onto the mud ----
+      {
+        const t = v - B.split;
+        if (t > 0 && t < 6) for (let k = 0; k < 30; k++) {
+          const R = rng(1600 + k), x = -16 + 32 * R();
+          smoke.puff(x, LOW_Y + 0.3 + t * (1 + R()), QUAY + 8 + (R() - 0.5) * 1.5 - (k > 15 ? t * t * 1.6 : 0), 0.5 + t * 0.8, 0.5 * clamp(t / 0.15) * Math.exp(-t / 1.6), 0.55, 0, R());
+        }
+      }
       // ---- the last second: the deck ----
       const line = s.deckLine;
       if (line < 120000) {
@@ -245,12 +299,16 @@ export function makeEvents(scene, sh) {
         deck.scale.set(S * 3, S * 3, 1);
         deck.renderOrder = 2;
       } else deck.visible = false;
-      // fires where the burning air has touched (along the deck's line, the last ~1.5 km before it reaches you)
-      if (line < 4000) {
-        for (let k = 0; k < 40; k++) {
+      // the burning foot of the wall: flames along the line where its deck meets the ground, on the side toward you, taller than
+      // anything they reach (a fifth to a third of their distance), the brightest thing in the frame
+      if (line < 30000) {
+        const n = 56;
+        for (let k = 0; k < n; k++) {
           const R = rng(1200 + k);
-          const zz = -(line - 8 - R() * 50), xx = (R() - 0.5) * (-zz) * 0.95;
-          fire.add(xx, bedY(xx, zz), zz, 30 + R() * 40, 40 + R() * 80, 1.2, R());
+          const zz = -Math.max(line - 4 - R() * (0.04 * line + 6), 2), xx = (R() * 2 - 1) * (-zz) * 0.52 + (R() - 0.5) * 6;
+          const base = Math.max(bedY(xx, zz), -zz < 30 ? LOW_Y : -16);
+          const hh = (0.16 + 0.18 * R()) * line + 18, ww = (0.045 + 0.05 * R()) * line + 8;
+          fire.add(xx, base - 0.05 * hh, zz, ww, hh, 0.85 * smooth(30000, 12000, line) * smooth(25, 160, line), R());
         }
       }
     },

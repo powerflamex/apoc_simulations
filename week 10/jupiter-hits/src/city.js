@@ -4,7 +4,7 @@
 // The supertall on the skyline (the ruler) is its own set of boxes: at 0:26.4 it leans away toward Jupiter and breaks at
 // 45% of its height; its top goes over behind the skyline.
 import * as THREE from 'three';
-import { BLD, RULER, CAM0 } from './layout.js';
+import { BLD, RULER, CAM0, SHED, SIDE_Y } from './layout.js';
 import { B } from './timeline.js';
 import { smooth, clamp, rng } from './util.js';
 
@@ -142,7 +142,7 @@ function facadeMaterial() {
 export const powerOff = (x, z) => {
   const d = Math.hypot(x - CAM0.x, z - CAM0.z);
   if (d > 2500) return B.blackout + Math.min(0.5, (d - 2500) / 4000) + 0.2 * Math.sin(x * 0.01);
-  return B.blackout + 0.6 + Math.max(0, 700 - d) / 380;
+  return B.blackout + 0.6 + Math.max(0, 700 - d) / 300;
 };
 
 export function makeCity(scene) {
@@ -177,12 +177,47 @@ export function makeCity(scene) {
   const spire = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 3.2, RULER.spire, 6).translate(0, RULER.spire / 2, 0), new THREE.MeshStandardMaterial({ color: 0xb8c4d0, roughness: 0.4, metalness: 0.5 }));
   scene.add(spire);
   const q = new THREE.Quaternion(), e = new THREE.Euler(), p = new THREE.Vector3(), sc = new THREE.Vector3(), piv = new THREE.Vector3();
+  // ---- the shedding front: a 1.6 m concrete slab with dark windows, in two pieces (it breaks at 45% of its height as it goes) ----
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 512;
+  { const g = cv.getContext('2d'); g.fillStyle = '#b8b0a4'; g.fillRect(0, 0, 512, 512);
+    const nx = 30, ny = 30;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const r = Math.random; g.fillStyle = `rgb(${20 + 20 * ((i * 7 + j * 13) % 5) / 5},${24 + 18 * ((i * 3 + j * 5) % 7) / 7},${30})`; g.fillRect(i * 512 / nx + 3, j * 512 / ny + 4, 512 / nx - 6, 512 / ny - 9); }
+    g.fillStyle = 'rgba(0,0,0,0.12)'; for (let j = 0; j < ny; j++) g.fillRect(0, j * 512 / ny, 512, 2); }
+  const slabTex = new THREE.CanvasTexture(cv); slabTex.colorSpace = THREE.SRGBColorSpace; slabTex.anisotropy = 8;
+  const slabMat = new THREE.MeshStandardMaterial({ map: slabTex, roughness: 0.85 });
+  const SL = SHED.z1 - SHED.z0, HB = 0.45 * SHED.h;
+  const mkPiece = (h0, h1) => {
+    const g = new THREE.BoxGeometry(1.6, h1 - h0, SL).translate(0.8, (h0 + h1) / 2, 0);
+    // (texture the piece's part of the facade on its +x face)
+    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, (h0 + uv.getY(i) * (h1 - h0)) / SHED.h);
+    const m = new THREE.Mesh(g, slabMat); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m;
+  };
+  const slabLo = mkPiece(0, HB), slabHi = mkPiece(HB, SHED.h);
+  const shed = { ang: 0, angHi: 0, land: B.block + 1.9, hinge: new THREE.Vector3(SHED.x1, SIDE_Y, (SHED.z0 + SHED.z1) / 2), topPos: new THREE.Vector3() };
   return {
     mesh,
     // the ruler's top (for the glows: its aviation light), and where it is
     rulerTop: new THREE.Vector3(),
+    shed,
     frame(v, s) {
       CU.uV.value = v;
+      // the shedding front: it peels off its block at 0:26.5 and goes over into the harbour (+x), its top half breaking away and
+      // turning further; it lands across the mud at ~0:28.4
+      {
+        const f = smooth(B.block, B.block + 1.9, v);
+        const ang = (Math.PI / 2 - 0.05) * f * f;
+        shed.ang = ang;
+        slabLo.position.copy(shed.hinge); slabLo.rotation.set(0, 0, -ang);
+        // the top piece: hinged at the break, it turns further and drops
+        const brk = smooth(B.block + 0.6, B.block + 1.9, v);
+        const a2 = ang + 0.35 * brk;
+        const hp = new THREE.Vector3(0, HB, 0).applyEuler(slabLo.rotation).add(shed.hinge);
+        slabHi.position.copy(hp).add(new THREE.Vector3(6 * brk, -4 * brk, 0)); slabHi.rotation.set(0, 0, -a2);
+        slabHi.position.sub(new THREE.Vector3(0, HB, 0).applyEuler(slabHi.rotation));
+        shed.topPos.set(0, SHED.h, 0).applyEuler(slabHi.rotation).add(slabHi.position);
+        // (from 0:23 the harbour's mud slides; the slab, landed, stays where it hits)
+        slabLo.visible = slabHi.visible = v > B.block - 3 || true;
+      }
       // the ruler leans away (toward Jupiter, -z) from 0:26.4, and at 0:27.3 breaks at 45% of its height; its top goes over
       const lean = 0.05 * smooth(B.tower, B.tower + 0.9, v);
       const brk = smooth(B.tower + 0.9, B.tower + 3.6, v);

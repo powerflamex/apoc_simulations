@@ -16,13 +16,14 @@ export const SKY_UNIFORMS = () => ({
   uJC: { value: new THREE.Vector3(0, 100000, -100000) }, uJA: { value: new THREE.Vector3(0, 0.67, 0.74) }, uJRot: { value: 0 },
   uJI: { value: 1 }, uNearP: { value: new THREE.Vector3() }, uNear: { value: 0 }, uH: { value: 1e5 },
   uAur: { value: 0 }, uFire: { value: 0 }, uMet: { value: 0 }, uLit: { value: new THREE.Vector4(0, 0, -1, 0) }, uRedSky: { value: 0 },
-  uBlack: { value: 0 },
+  uBlack: { value: 0 }, uNearK: { value: 0 }, uGf: { value: 250 }, uTouch: { value: 0 }, uTGlow: { value: 0 }, uTGw: { value: 10 },
 });
 
 export const SKY_GLSL = /* glsl */ `
 uniform vec3 uSun; uniform vec3 uSunCol; uniform float uT; uniform float uPx; uniform float uDusk;
 uniform vec3 uJC; uniform vec3 uJA; uniform float uJRot; uniform float uJI; uniform vec3 uNearP; uniform float uNear; uniform float uH;
 uniform float uAur; uniform float uFire; uniform float uMet; uniform vec4 uLit; uniform float uRedSky; uniform float uBlack;
+uniform float uNearK; uniform float uGf; uniform float uTouch; uniform float uTGlow; uniform float uTGw;
 const float RJ = 71492.0, RJP = 66854.0, RE = 6371.0;
 // integer hashes (no float-hash stripes at large coordinates)
 uvec2 pcg2(uvec2 v) { v = v * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
@@ -91,10 +92,10 @@ vec3 jupAlb(float lat, float lon, vec2 Q, float fp, float lo) {
   // the equatorial zone (orange-tan in recent years): dark blue-grey hot spots and white plumes, strong enough to read when it fills the sky
   {
     float ezk = smoothstep(7.5, 4.0, abs(L));
-    float hs = smoothstep(0.62, 0.78, T.x) * smoothstep(0.35, 0.6, F.x);
+    float hs = smoothstep(0.74, 0.86, T.x) * smoothstep(0.45, 0.65, F.x);
     float pl = smoothstep(0.3, 0.16, T.x);
     c = mix(c, vec3(0.8, 0.5, 0.26), ezk * smoothstep(0.4, 0.6, F.x) * 0.45);
-    c = mix(c, vec3(0.28, 0.3, 0.38), ezk * hs * 0.75);
+    c = mix(c, vec3(0.3, 0.3, 0.36), ezk * hs * 0.6);
     c = mix(c, vec3(0.97, 0.94, 0.88), ezk * pl * 0.7);
   }
   // festoons: dark blue-grey plumes trailing off the north belt's south edge into the equatorial zone
@@ -173,6 +174,58 @@ vec3 aurora(vec3 v) {
   return acc * uAur * 0.2;
 }
 
+// ---- the near detail (0:17 on): storm cells, then separate cloud towers, each a dome with a lit and a shadowed side and dark
+// brown gaps between them, fading in octave by octave as a pixel shrinks, fixed to its surface (so they stream outward from the
+// point nearest you and grow as it closes). Q: km on its surface; fp: km per pixel; sunT: the Sun in (east, north, up).
+// Returns an albedo factor; nT: the tilt of the cloud tops (east, north) for the light
+vec3 nearTowers(vec2 Q, float fp, vec3 sunT, out vec2 nT) {
+  nT = vec2(0.0);
+  vec3 alb = vec3(1.0); float S = 3000.0;
+  for (int i = 0; i < 16; i++) {
+    float k = smoothstep(5.0, 14.0, S / fp) * (1.0 - smoothstep(60.0, 180.0, S / fp));
+    if (k > 0.001) {
+      mat2 Rm = rot2(float(i) * 1.83 + 0.4);
+      float an = mix(2.2, 1.15, smoothstep(600.0, 30.0, S));          // big storms stretched east-west
+      vec2 P = Rm * (Q / S) * vec2(1.0 / an, 1.0);
+      P += 0.45 * vec2(vn(P * 0.7 + 5.0, 380 + i), vn(P * 0.7 + 9.0, 390 + i)) - 0.225;          // (irregular, not round)
+      vec2 base = floor(P - 0.5);
+      float cov = 0.0; vec2 g = vec2(0.0);
+      for (int j = 0; j < 4; j++) {
+        vec2 ci = base + vec2(float(j & 1), float(j >> 1));
+        float hh = hi2(ci, 300 + i);
+        if (hh > 0.78) continue;
+        vec2 cc = ci + 0.2 + 0.6 * vec2(hi2(ci, 320 + i), hi2(ci, 340 + i));
+        float rr = 0.32 + 0.22 * hi2(ci, 360 + i);
+        vec2 d = (P - cc) / rr;
+        float d2 = dot(d, d);
+        if (d2 >= 1.0) continue;
+        // (a soft dome, (1 - d^2)^2: no rim, so no fish-scale outlines)
+        float hgt = (1.0 - d2) * (1.0 - d2);
+        if (hgt > cov) { cov = hgt; g = d * 4.0 * (1.0 - d2) * 0.5; }
+      }
+      // back to surface directions; the tower's side facing the Sun lit, the other side in shade
+      vec2 gs = transpose(Rm) * (g * vec2(1.0 / an, 1.0));
+      nT += gs * 0.42 * k;
+      float fill = smoothstep(0.0, 0.5, cov);
+      alb *= mix(1.0, mix(0.86, 1.08, fill), k * 0.5);
+    }
+    // dark belt lanes: long crisp east-west streaks of deep brown cloud between the bright zones, at this scale
+    float kl = smoothstep(6.0, 18.0, S / fp) * (1.0 - smoothstep(90.0, 300.0, S / fp));
+    if (kl > 0.001) {
+      mat2 Rl = rot2(0.22 * sin(float(i) * 2.1));
+      vec2 L2 = Rl * (Q / (S * 2.2)) * vec2(0.16, 1.0);
+      L2 += 0.5 * vec2(vn(L2 * 1.7 + 3.0, 420 + i), vn(L2 * 1.7 + 7.0, 440 + i));
+      float ln = vn(L2 + float(i) * 13.1, 400 + i);
+      float lane = smoothstep(0.6, 0.66, ln);
+      float edge = smoothstep(0.52, 0.6, ln) * (1.0 - lane);
+      alb = mix(alb, alb * vec3(0.42, 0.27, 0.16), lane * kl * 0.85);
+      alb = mix(alb, alb * vec3(1.08, 1.04, 0.98), edge * kl * 0.5);            // (bright rims on the zones' edges)
+    }
+    S *= 0.42;
+  }
+  return max(alb, vec3(0.18));
+}
+
 // ---- the burning air's colour (hot: 0..1) ----
 vec3 fireCol(float hot) {
   vec3 c = mix(vec3(0.32, 0.04, 0.01), vec3(0.95, 0.3, 0.05), smoothstep(0.05, 0.5, hot));
@@ -219,35 +272,60 @@ vec3 skyCol(vec3 v, float lo, out float hitD, out float burnOut) {
     float mu = max(dot(N, -v), 0.0);
     float fp = uPx * t / max(mu, 0.08);                                 // km per pixel on its face
     vec3 alb = jupAlb(lat, lon, Q, fp, lo);
+    vec3 Nsh = N;
+    vec3 E2 = cross(E1, uJA);
+    if (lo < 0.5 && uNearK > 0.0) {
+      vec3 sunT = vec3(dot(uSun, E1), dot(uSun, uJA), dot(uSun, N));
+      vec2 nT;
+      vec3 nf = nearTowers(Q, fp, sunT, nT);
+      alb *= mix(vec3(1.0), nf, uNearK);
+      Nsh = normalize(N + (E1 * nT.x + uJA * nT.y) * uNearK);
+    }
+    // the Earth's shadow: low over the land ahead the Sun has set for its clouds too (only its lowest deck, in the last seconds)
+    vec3 qE = v * t + vec3(0.0, RE, 0.0);
+    float bS = dot(qE, uSun);
+    float missS = sqrt(max(dot(qE, qE) - bS * bS, 0.0));
+    float shadowE = bS < 0.0 ? smoothstep(RE + 40.0, RE - 5.0, missS) : 0.0;
     // light: the Sun (darker toward the limb), a little light from the Earth below it
-    float mu0 = dot(N, uSun);
-    float sh = pow(max(mu0, 0.0), 0.85) * pow(max(mu, 0.02), -0.12) * smoothstep(-0.04, 0.08, mu0);
+    float mu0 = dot(Nsh, uSun), mu0g = dot(N, uSun);
+    float sh = pow(max(mu0, 0.0), 0.85) * pow(max(mu, 0.02), -0.12) * smoothstep(-0.04, 0.08, mu0g) * (1.0 - shadowE);
     vec3 jc = alb * uSunCol * sh * 1.3 * uJI;
-    jc += alb * vec3(0.12, 0.13, 0.17) * 0.22 * uJI;
+    jc += alb * vec3(0.12, 0.13, 0.17) * 0.22 * uJI * (1.0 - 0.8 * shadowE);
     // lightning deep in its clouds (near the end, in the belts low down)
-    if (uLit.w > 0.0) { float a = acos(clamp(dot(v, uLit.xyz), -1.0, 1.0)); jc += vec3(0.75, 0.85, 1.0) * uLit.w * (exp(-a * a / 0.00025) * 1.2 + exp(-a * a / 0.003) * 0.3); }
+    if (uLit.w > 0.0) { float a = acos(clamp(dot(v, uLit.xyz), -1.0, 1.0)); jc += vec3(0.75, 0.85, 1.0) * uLit.w * (exp(-a * a / 0.00012) * 0.7 + exp(-a * a / 0.002) * 0.25) * (0.6 + 0.8 * (1.0 - alb.r)); }
     // through our air: dimmer and redder low down (a moonrise), the sky's light laid over it
     float am = 1.0 / (max(sin(radians(max(el, 0.0))), 0.0) + 0.06);
     vec3 tr = exp(-vec3(0.02, 0.04, 0.085) * am);
     jc = jc * tr + c * (1.0 - tr) * 0.3;
-    // the burning air: where its clouds are within ~170 km of the ground, the air between is shock-heated; it streams out from
-    // under the deck in tongues (bright) and soot lanes (dark), on the scale of the gap; Jupiter's billows show through, lit red
+    float az = degrees(atan(v.x, -v.z));
+    // it touches the Earth (0:30.1), 3,100 miles ahead, below the horizon: a flash, then a glow that stays on the horizon and widens,
+    // lighting its clouds from below
+    if (uTGlow > 0.0 || uTouch > 0.0) {
+      float gl = uTGlow * exp(-max(el, 0.0) / (2.5 + uTGw * 0.25)) * exp(-az * az / (2.0 * uTGw * uTGw));
+      jc += alb * vec3(1.3, 0.72, 0.36) * gl * 2.2 + vec3(1.0, 0.6, 0.3) * gl * 0.5;
+      jc += vec3(1.5, 1.4, 1.25) * uTouch * (0.35 + 1.4 * exp(-max(el, 0.0) / 9.0));
+    }
+    // the burning air: where its clouds are within uGf km of the ground the air between is shock-heated: flames with white-yellow
+    // cores and orange edges in ragged tongues climbing off the horizon; above the front its clouds are lit hard from below
     if (uFire > 0.0) {
       vec3 hp = v * t + vec3(0.0, RE, 0.0);
       float gap = length(hp) - RE;
-      float bn = uFire * smoothstep(170.0, 12.0, gap);
-      if (bn > 0.0) {
-        vec2 fq = Qloc / max(gap * 0.25, 0.04);
-        // (it streams away from the point under Jupiter: the flow runs 'up' the frame toward you)
-        vec2 wq = fq + 0.8 * vec2(vn(fq * 0.3 + 11.0, 74), vn(fq * 0.3 + 23.0, 75));
-        float t1 = vn(wq * vec2(0.3, 1.0) + vec2(0.0, -uT * 1.2), 71), t2 = vn(wq * vec2(0.9, 2.6) + vec2(3.0, -uT * 2.0), 72), t3 = vn(wq * vec2(2.6, 6.0) + vec2(7.0, -uT * 3.1), 73);
-        float tur = t1 * 0.5 + t2 * 0.32 + t3 * 0.18;
-        float hot = bn * (0.2 + 1.0 * pow(tur, 1.7));
-        vec3 fc = fireCol(clamp(hot, 0.0, 1.0)) * (0.45 + 0.85 * tur);
-        vec3 lit = alb * vec3(1.1, 0.42, 0.12) * (0.35 + 0.6 * bn);
-        jc = mix(jc, lit, smoothstep(0.0, 0.4, bn) * 0.6);
-        jc = mix(jc, fc, smoothstep(0.05, 0.6, bn) * (0.5 + 0.45 * bn) * smoothstep(0.15, 0.45, tur + 0.2 * bn));
-        burnOut = bn;
+      float g = gap / uGf;
+      if (g < 3.5) {
+        float ns = vn(vec2(az * 0.22, el * 0.06 - uT * 0.7), 77) * 0.55 + vn(vec2(az * 0.8, el * 0.22 - uT * 1.6), 78) * 0.3 + vn(vec2(az * 2.6, el * 0.7 - uT * 3.1), 79) * 0.15;
+        float gg = g * (0.62 + 0.75 * ns);
+        // (white-yellow only in the cores; the body orange, streaked dark, so the wall keeps its shape and never washes out)
+        float n2 = vn(vec2(az * 0.7 + 3.0, el * 0.3 - uT * 1.6), 76) * 0.65 + vn(vec2(az * 2.0, el * 0.8 - uT * 2.8), 75) * 0.35;
+        float hot = clamp((1.0 - gg) * 1.7, 0.0, 1.0) * (0.55 + 0.55 * n2);
+        float fl = smoothstep(0.0, 0.12, clamp((1.0 - gg) * 1.7, 0.0, 1.0)) * uFire;
+        vec3 fcol = fireCol(hot) * (0.6 + 0.7 * hot * hot);
+        // above the front: soot just past the tips, then its clouds lit from below (the towers' sides facing down bright)
+        float ul = exp(-max(gg - 1.0, 0.0) * 1.8) * uFire;
+        float down = clamp(0.5 + 1.2 * dot(Nsh - N, -E2 * 0.0 + vec3(0.0, -1.0, 0.0)), 0.0, 1.5);
+        jc *= 1.0 - 0.35 * smoothstep(1.0, 1.25, gg) * (1.0 - smoothstep(1.25, 1.9, gg)) * uFire;
+        jc += alb * vec3(1.25, 0.5, 0.15) * ul * (0.45 + 0.9 * down) * 1.1;
+        jc = mix(jc, fcol, fl);
+        burnOut = fl;
       }
     }
     c = mix(c, jc, cov);

@@ -128,11 +128,12 @@ export function makeSoundtrack(outFile) {
       const gl = glassF[0].run(white(), 5200, 0.6).bp * 0.025 * a * (0.5 + 0.5 * Math.sin(v * 47) * Math.sin(v * 13));
       l += gl; r += glassF[1].run(white(), 6100, 0.6).bp * 0.022 * a; wet += gl; }
     // --- the cars sliding: a low metal groan ---
-    { const a = smooth(B.slide, B.slide + 0.5, vv) * (1 - smooth(B.slide + 2.5, B.slide + 4.5, vv));
+    // the furniture scraping to the railing (0:19.4-0:23.5), then the boats ploughing off over the mud (from 0:23)
+    { const a = smooth(B.slide, B.slide + 0.5, vv) * (1 - smooth(B.slide + 3.8, B.slide + 4.6, vv)) + 0.8 * smooth(B.boats, B.boats + 1, vv) * (1 - smooth(B.boats + 6, B.boats + 9, vv));
       const gr = groanF.run(white(), 900 + 500 * Math.sin(v * 23) * Math.sin(v * 7), 0.6).bp * 0.07 * a * (0.5 + 0.5 * Math.abs(Math.sin(v * 13)));
       l += gr; r += gr * 0.9; wet += gr * 0.3; }
     // --- the towers' tops (0:12 and 0:33.6): a long crash each ---
-    for (const [tt, kk] of [[B.crane + 1.8, 0.9], [B.fireball + 0.05, 1.0], [B.quake2 + 0.6, 0.6], [B.slide + 2.3, 0.5], [B.tower + 1.6, 0.45]]) { const d = vv - tt;
+    for (const [tt, kk] of [[B.crane + 1.8, 0.9], [B.fireball + 0.05, 1.0], [B.quake2 + 0.6, 0.6], [B.slide + 3.6, 0.6], [B.block + 1.9, 1.0], [B.tower + 1.6, 0.35], [B.split + 0.1, 0.75], [B.split + 2.1, 0.7]]) { const d = vv - tt;
       if (d > 0 && d < 5) { const e = env(d, 0.05, 1.6), tail = env(d - 0.2, 0.3, 2.2);
         const th = (thLP.run(white()) * 7 * tail + crF.run(white(), 260 + 500 * Math.exp(-d * 2), 0.5).bp * 0.6 * e) * kk;
         dl += th * 0.55; dr += (thLP2.run(white()) * 7 * tail * 0.55 + crF.b * 0.25 * e) * kk; wet += th * 0.3; } }

@@ -144,8 +144,10 @@ sh.finish = finish; sh.bloom = bloom;
 // ---------- the camera: your phone at the top of the steps, looking across the harbour at Jupiter ----------
 const FOV = 72, PITCH = 12.0 * DEG;
 function camAt(v) {
-  const pos = new THREE.Vector3(CAM0.x, EYE, CAM0.z);
-  let pitch = PITCH, yaw = 0, roll = 0;
+  // (from 0:16.2 the phone goes up over the heads, so the steps' lane and the quay show)
+  const pos = new THREE.Vector3(CAM0.x, EYE + 0.25 * smooth(16.2, 17.0, v), CAM0.z);
+  // (at 0:38 the phone tips down to the people running up the steps at you, the wall behind them)
+  let pitch = PITCH - 9 * DEG * smooth(38.0, 39.4, v), yaw = 0, roll = 0;
   pos.x += wobble(v * 0.5, 2) * 0.02; pos.y += wobble(v * 0.7, 5) * 0.015;
   yaw += wobble(v * 0.45, 4) * 0.25 * DEG; pitch += wobble(v * 0.55, 3) * 0.22 * DEG;
   return { pos, yaw, pitch, roll, fov: FOV };
@@ -164,7 +166,7 @@ function update(v, cover = -1) {
   if (cover >= 0) s.title *= 1 - smooth(0.55, 1, cover);
   const j = s.j;
   // the clock everything that moves on its own runs on: the video's in the time-lapse (people do not race), real time (slowed) after
-  s.av = v < V_SLOW ? v : V_SLOW + (1 - storyT(v)) * 2.2;
+  s.av = v < V_SLOW ? v : V_SLOW + (1 - storyT(v)) * 1.5;
   const av = s.av;
   s.hz = { shake: 0, camShake: 0, kick: 0 };
   s.L = { exposure: 1, bloom: 0.32, hitFlash: 0, hitDir: null, fireI: 0, fill: 0 };
@@ -172,9 +174,10 @@ function update(v, cover = -1) {
   // ---- the sea ----
   const Sl = seaSlope(v);
   s.sea = {
-    S: v < 2.4 ? 0 : keys([[2.4, 0], [3.2, 60], [4.2, 300], [5.5, 900], [7.0, 1800], [9.5, 2550], [14, 3000], [22, 3250], [40, 3330]], v),
+    // the waterline runs out across the harbour (to its mouth at 650 m by ~8.3 s), then across the outer bay
+    S: v < 2.4 ? 0 : keys([[2.4, 0], [3.4, 25], [4.6, 80], [5.8, 170], [7.0, 290], [8.3, 470], [9.6, 700], [11.2, 1400], [13.0, 2300], [15.0, 3000], [22, 3250], [40, 3330]], v),
     Sl,
-    Hill: keys([[0, 30], [10, 120], [18, 400], [21, 900], [27, 2300], [40, 2900]], v),
+    Hill: keys([[0, 30], [10, 120], [18, 300], [40, 450]], v),
     Lv: v < B.drain + 2.2 ? lerp(-5.0, -14.5, smooth(B.drain, B.drain + 2.2, v)) : -14.5 - 60 * smooth(B.drain + 2.2, B.drain + 4.0, v),
   };
   s.split = smooth(B.split, B.split + 1.2, v);
@@ -206,30 +209,48 @@ function update(v, cover = -1) {
     u.uT.value = av;
     u.uPx.value = (camera.fov * DEG) / H_PX;
     const h = j.cloud;
-    u.uNear.value = h < 400 ? 1 : 0;
+    u.uNear.value = h < 8 ? 1 : 0;
     u.uH.value = h;
     u.uNearP.value.copy(JD).multiplyScalar(h);
-    u.uAur.value = smooth(B.aurora, B.aurora + 1.5, v) * (1 - 0.65 * smooth(B.aurora + 3, B.aurora + 7, v)) * (1 - 0.6 * smooth(30, 36, v));
-    u.uFire.value = smooth(B.fire - 2, B.fire, v);
+    u.uAur.value = smooth(B.aurora, B.aurora + 1.5, v) * (1 - 0.65 * smooth(B.aurora + 3, B.aurora + 7, v)) * (1 - smooth(18.6, 19.8, v));
+    u.uFire.value = smooth(B.touch + 0.3, B.fire, v);
+    // the burning layer's depth (km of gap under its clouds): 250 km, shrinking with the line where its deck meets the ground
+    // (from 0:36 the burning front is held at a set height in the sky so a dark cloud mass always sits above the wall; it climbs
+    //  only in the last half second)
+    { const ef = keys([[36, 23], [43.5, 25], [45.5, 28], [46.5, 33], [46.85, 75]], v) * DEG;
+      const gEl = Math.SQRT2 * h * Math.sin(ef) / (Math.sin(ef) + Math.cos(ef));
+      u.uGf.value = v < 36 ? Math.min(250, 0.3 * h * Math.SQRT2 + 0.4) : lerp(Math.min(250, 0.3 * h * Math.SQRT2 + 0.4), gEl, smooth(36, 37.5, v)); }
+    u.uNearK.value = smooth(14.5, 18.0, v);
+    u.uTouch.value = s.L.touch || 0;
+    u.uTGlow.value = smooth(B.touch, B.touch + 0.25, v) * (1 - 0.5 * smooth(36, 40, v));
+    u.uTGw.value = 7 + 28 * smooth(B.touch + 0.2, B.fire + 2, v);
     u.uMet.value = smooth(B.ring, B.ring + 0.5, v) * (1 - smooth(B.ring + 4, B.ring + 9, v));
-    u.uJI.value = 1.0 - 0.3 * smooth(13, 24, v);
+    u.uJI.value = 1.0 - 0.12 * smooth(13, 24, v);
   }
   // ---------- the light ----------
-  jupL.position.copy(JD).multiplyScalar(300).add(lcen);
+  // Jupiter's light, the shadow-caster; at the touch (0:30.1) it snaps to the flash low on the horizon ahead (every shadow swings
+  // toward you), then stays low and orange with the glow; in the slow motion it is the burning wall's light, low ahead
+  const tf = smooth(B.touch, B.touch + 0.04, v), wallK = smooth(V_SLOW - 0.5, V_SLOW + 0.5, v);
+  const LD = JD.clone().lerp(new THREE.Vector3(0, 0.09, -1).normalize(), Math.max(tf * (1 - wallK), 0)).lerp(new THREE.Vector3(0, 0.16, -1).normalize(), wallK).normalize();
+  jupL.position.copy(LD).multiplyScalar(300).add(lcen);
   jupL.target.position.copy(lcen); jupL.target.updateMatrixWorld();
-  jupL.intensity = (0.3 + 1.1 * Math.min(covK, 0.75)) * (1 - 0.6 * smooth(B.fire, B.fire + 6, v));
-  jupL.color.setRGB(1.0, 0.86, 0.68);
+  const jupI = (0.3 + 1.1 * Math.min(covK, 0.75)) * (1 + 0.5 * smooth(B.blackout, B.blackout + 3, v));
+  jupL.intensity = lerp(lerp(jupI, 1.2, tf), 1.7 + 1.0 * smooth(43.5, T_END, v), wallK) + 7.0 * (s.L.touch || 0);
+  jupL.color.setRGB(1.0, 0.86, 0.68).lerp(new THREE.Color(1.0, 0.62, 0.32), tf).lerp(new THREE.Color(1.0, 0.7, 0.4), wallK);
   const dk = lerp(1, 0.45, dusk);
-  hemi.intensity = 0.75 * dk + 0.25 * covK;
-  hemi.color.setRGB(0.36, 0.42, 0.62); hemi.groundColor.setRGB(0.16, 0.13, 0.11);
+  // after the blackout the bright cream sky that size lights the ground like an overcast day
+  const ovc = smooth(B.blackout, B.blackout + 3.5, v) * (1 - 0.55 * wallK);
+  hemi.intensity = 0.75 * dk + 0.25 * covK + 1.1 * ovc;
+  hemi.color.setRGB(0.36, 0.42, 0.62).lerp(new THREE.Color(0.95, 0.85, 0.7), ovc); hemi.groundColor.setRGB(0.16, 0.13, 0.11).lerp(new THREE.Color(0.32, 0.26, 0.2), ovc);
   westL.position.set(0, 40, 300).add(lcen); westL.target.position.copy(lcen); westL.target.updateMatrixWorld();
-  westL.intensity = 0.5 * (1 - 0.6 * dusk);
+  // (and in the last seconds a soft fill from behind you so the runners' faces and shirts read)
+  westL.intensity = 0.5 * (1 - 0.6 * dusk) + 0.7 * smooth(B.run - 1, V_SLOW, v);
   const aur = sky.uniforms.uAur.value;
   aurL.position.set(-50, 300, -100).add(lcen); aurL.target.position.copy(lcen); aurL.target.updateMatrixWorld();
   aurL.intensity = 0.18 * aur;
   fireL.position.copy(JD).multiplyScalar(300).add(lcen).setY(120);
   fireL.target.position.copy(lcen); fireL.target.updateMatrixWorld();
-  fireL.intensity = s.L.fireI;
+  fireL.intensity = s.L.fireI * (1 - wallK);
   flashL.position.set(-40, 300, -200).add(lcen); flashL.target.position.copy(lcen); flashL.target.updateMatrixWorld();
   flashL.intensity = 2.5 * s.L.hitFlash;
   LAMPS.forEach((l, i) => { const k = s.power(l.x, l.z); LU.uLampK.value[i] = k * (s.lampSway ? 1 : 1); lampL[i].intensity = 2.2 * k; });

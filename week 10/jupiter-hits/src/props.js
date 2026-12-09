@@ -12,7 +12,8 @@
 import * as THREE from 'three';
 import { LAMPS, CAFE, FOUNT, CAR, RAIL_Z, TABLES, CRANE, LOW_Y, QUAY, STEP_TOP, STEP_RUN, STEP_RISE, groundY } from './layout.js';
 import { B } from './timeline.js';
-import { bedY } from './bay.js';
+import { bedY, mudSlide } from './bay.js';
+import { onStrip } from './land.js';
 import { smooth, clamp, lerp, rng, wobble } from './util.js';
 
 const G = 9.81;
@@ -107,7 +108,33 @@ export function makeProps(scene, ctx) {
       ITEMS.push({ kind: 1, x: t.x + Math.sin(a) * 0.85, z: t.z + Math.cos(a) * 0.85, yaw: a + Math.PI + (R() - 0.5) * 0.5, mu: 0.25 + 0.2 * R(), ph: R() * 6 });
     }
   }
-  // chairs and cushions left on the steps (they slide down them)
+  // where each one fetches up in the pile against the railing (ranked by how near the railing it starts, in 1.1 m lanes)
+  {
+    const lanes = new Map();
+    [...ITEMS].sort((a, b) => a.z - b.z).forEach((it) => { const k = Math.round(it.x / 1.1); const r = lanes.get(k) || 0; it.rank = r; lanes.set(k, r + 1); });
+  }
+  // the fountain's water pouring across the quay to the harbour in a sheet (0:19.6-0:27)
+  const sheetMat = new THREE.ShaderMaterial({
+    uniforms: { uT: { value: 0 }, uK: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = vec2(uv.x, 1.0 - uv.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uT; uniform float uK; varying vec2 vUv;
+      float h(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){
+        float w = 0.25 + 0.75 * vUv.y;                       // it fans out as it runs (vUv.y: 1 at the basin, 0 at the edge)
+        float x = (vUv.x - 0.5) * 2.0;
+        float edge = 1.0 - smoothstep(w * 0.7, w, abs(x + 0.15 * sin(vUv.y * 9.0 + uT * 3.0)));
+        float st = n(vec2(vUv.x * 18.0, vUv.y * 4.0 + uT * 5.0)) * 0.6 + n(vec2(vUv.x * 40.0, vUv.y * 9.0 + uT * 8.0)) * 0.4;
+        float front = smoothstep(0.0, 0.05, vUv.y - (1.0 - clamp(uK * 1.6, 0.0, 1.0)));
+        float a = edge * front * (0.35 + 0.45 * st) * clamp(uK * 3.0, 0.0, 1.0) * (1.0 - clamp((uK - 0.75) * 4.0, 0.0, 1.0));
+        gl_FragColor = vec4(mix(vec3(0.35, 0.45, 0.55), vec3(0.85, 0.9, 0.95), smoothstep(0.6, 0.85, st)) * 0.8, a);
+      }`,
+  });
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), sheetMat);
+  sheet.renderOrder = 3; sheet.frustumCulled = false;
+  const SZ0 = FOUNT.z - FOUNT.r, SZ1 = RAIL_Z - 0.4;
+  sheet.position.set(FOUNT.x + 0.4, LOW_Y + 0.03, (SZ0 + SZ1) / 2); sheet.scale.set(5.5, 1, SZ0 - SZ1);
+  scene.add(sheet);
 
   // ---------------- the car ----------------
   const car = new THREE.Group();
@@ -163,10 +190,10 @@ export function makeProps(scene, ctx) {
         if (L.falls) { const f = smooth(B.quake2 + 0.3, B.quake2 + 1.3, v); rz += -f * f * 1.5; }
         // the one by the cafe goes over the railing toward the harbour at 0:23.6 (the pull and the shaking)
         if (L.falls2) { const f = smooth(23.6, 24.6, v); rx += -f * f * 1.75; }
-        // the ones on the front strip go down with it at 0:28.2
-        if (L.l.z < QUAY + 8.1 && L.l.y < -1) { const k = s.split || 0; dy = -2.4 * k; rx += -0.16 * k - 0.4 * k * k; }
+        L.g.position.set(L.l.x, L.l.y, L.l.z);
+        // the ones on the front strip go with it when it tears off at 0:28
+        if (L.l.z < QUAY + 8.1 && L.l.y < -1) { const T = onStrip(L.l.x, L.l.y, L.l.z, v, L.g.position); rx += T.rx; }
         L.g.rotation.set(rx, 0, rz);
-        L.g.position.y = L.l.y + dy;
         const pw = s.power(L.l.x, L.l.z);
         L.glob.emissiveIntensity = 2.0 * pw;
         if (pw > 0) {
@@ -176,18 +203,20 @@ export function makeProps(scene, ctx) {
           }
         }
       }
-      // ---- the railing (the stretch where the car goes through bends out; all of it goes with the strip) ----
-      const k = s.split || 0;
-      const carT = clamp((v - (B.slide + 0.4)) / 3.0);
+      // ---- the railing (the stretch the police car goes through bends out; all of it goes with the front strip at 0:28) ----
+      const carT = clamp((v - (B.slide + 2.2)) / 1.0);
       let pi = 0, ri = 0;
+      const W = { x: 0, y: 0, z: 0 };
       for (let i = 0; i < RX.length; i++) {
         const x = RX[i];
-        const bend = carT > 0.25 ? smooth(2.6, 0.5, Math.abs(x - CAR.x)) * smooth(0.25, 0.5, carT) : 0;
-        e.set(-0.16 * k - 1.1 * bend, 0, 0); q.setFromEuler(e);
-        p.set(x, LOW_Y - 2.4 * k - 0.3 * bend, RAIL_Z - 0.6 * k);
+        const bend = carT > 0 ? smooth(2.4, 0.4, Math.abs(x - CAR.x)) * smooth(0, 0.4, carT) : 0;
+        const T = onStrip(x, LOW_Y, RAIL_Z, v, W);
+        e.set(T.rx - 1.1 * bend, 0, 0); q.setFromEuler(e);
+        p.set(W.x, W.y - 0.3 * bend, W.z);
         posts.setMatrixAt(pi++, m4.compose(p, q, sc.set(1, 1, 1)));
         if (i < RX.length - 1) for (const h of [0.55, 1.08]) {
-          p.set(x + 1.0, LOW_Y + h * Math.cos(0.16 * k + 1.1 * bend) - 2.4 * k, RAIL_Z - 0.6 * k - h * Math.sin(1.1 * bend));
+          onStrip(x + 1.0, LOW_Y + h * Math.cos(1.1 * bend), RAIL_Z - h * Math.sin(1.1 * bend), v, W);
+          p.set(W.x, W.y, W.z);
           rails.setMatrixAt(ri++, m4.compose(p, q, sc.set(1, 1, 1)));
         }
       }
@@ -207,39 +236,33 @@ export function makeProps(scene, ctx) {
       cafe.position.copy(p);
       roof.position.y = -2.0 * fold; roof.rotation.x = 0.14 * fold;
       cafe.position.x += 0.05 * quake * Math.sin(v * 11);
-      // ---- the fountain: the jets die with the power (events draws them); at 0:19.4 its water tips toward the bay ----
+      // ---- the fountain: the jets die with the power (events draws them); at 0:19.4 its water tips toward the bay and pours out ----
       const tilt = (s.j ? s.j.tilt : 0) * smooth(B.slide - 0.5, B.slide + 0.6, v);
-      pool.rotation.set(-Math.PI / 2 + 0, 0, 0);
-      pool.rotation.x = -Math.PI / 2 - tilt;
-      pool.position.y = 0.5 - 0.25 * smooth(B.slide, B.slide + 3, v);
-      // ---- tables and chairs: they skitter toward the harbour from 0:19.4 ----
+      pool.rotation.set(-Math.PI / 2 - tilt, 0, 0);
+      pool.position.y = 0.5 - 0.3 * smooth(B.slide, B.slide + 5, v);
+      sheetMat.uniforms.uT.value = v; sheetMat.uniforms.uK.value = clamp((v - B.slide - 0.2) / 7.0, 0, 1) * (v < B.split ? 1 : 0);
+      // ---- tables and chairs: from 0:19.4 they slide in one mass to the railing and pile against it (the pull, the shaking) ----
       let ti = 0, ci = 0;
-      const g = (s.j ? s.j.side : 0) * G;           // the sideways pull (m/s^2)
+      const S = { x: 0, y: 0, z: 0 };
       for (const it of ITEMS) {
         let x = it.x, z = it.z, y = groundY(x, z), yaw = it.yaw, rx = 0, rz = 0;
-        // the quakes make them dance (a few cm)
         x += 0.03 * quake * Math.sin(v * 13 + it.ph); z += 0.03 * quake * Math.sin(v * 11 + it.ph * 2);
-        if (v > B.slide) {
-          // a slide toward -z under (pull - friction x weight), shaken loose; on the steps they tumble down
-          const t = v - B.slide - it.ph * 0.12;
-          if (t > 0) {
-            const a = Math.max(0.6, g * 1.0 - it.mu * 3.0);
-            let d = 0.5 * a * t * t;
-            if (it.steps) {
-              d = Math.min(d, it.z - (QUAY + 1.2));
-              z = it.z - d; y = groundY(x, z) + 0.15 * Math.abs(Math.sin(d * 2.4));
-              rx = -d * 0.9; yaw = it.yaw + d * 0.3;
-            } else {
-              // (they lurch ~1 m toward the water and tip over: people stand round them)
-              const lim = 0.5 + 0.6 * (it.ph % 1);
-              d = Math.min(d, lim);
-              z = it.z - d; yaw = it.yaw + d * 0.25 * (it.ph > 3 ? 1 : -1);
-              rx = -Math.min(d * 0.4, it.kind === 0 ? 1.3 : 1.5) * (it.ph > 2 ? 1 : 0.3);
-              if (z < QUAY + 0.3) { const past = QUAY + 0.3 - z; const tf = Math.sqrt(2 * past / Math.max(a, 0.6)); y = Math.max(LOW_Y - 0.5 * G * tf * tf, bedY(x, z) + 0.2); rx -= 1.2 + tf; }
-            }
-          }
+        const t = v - B.slide - (it.ph % 1) * 0.25;
+        if (t > 0) {
+          const a = 1.6;
+          const stop = RAIL_Z + 0.45 + it.rank * 0.55 + (it.kind === 0 ? 0.3 : 0);
+          const d = Math.min(0.5 * a * t * t, it.z - stop);
+          z = it.z - d;
+          x += 0.25 * Math.sin(it.ph * 3) * Math.min(d / 4, 1);
+          yaw = it.yaw + d * 0.25 * (it.ph > 3 ? 1 : -1);
+          // they skitter and tip: some go over on their backs, the rest jolt as they hit the pile
+          const tip = it.ph > 2.2 ? smooth(1.0, 4.0, d) : 0;
+          rx = -(it.kind === 0 ? 1.35 : 1.55) * tip + 0.08 * Math.sin(d * 3.0) * (1 - tip);
+          y += (it.kind === 1 ? 0.12 : 0.05) * Math.abs(Math.sin(d * 2.2)) * (d < it.z - stop - 0.01 ? 1 : 0);
+          if (d >= it.z - stop - 0.01) y += 0.22 * Math.min(it.rank, 2) * 0;
         }
-        if (z < QUAY + 8 && z > QUAY && !it.steps) { y -= 2.4 * k; rx -= 0.16 * k; }
+        // on the front strip when it tears off: they go with it
+        if (z < QUAY + 8.0) { const T = onStrip(x, y, z, v, S); x = S.x; y = S.y; z = S.z; rx += T.rx; }
         e.set(rx, yaw, rz, 'YXZ'); q.setFromEuler(e);
         p.set(x, y, z);
         m4.compose(p, q, sc.set(1, 1, 1));
@@ -247,35 +270,36 @@ export function makeProps(scene, ctx) {
       }
       tops.count = legs.count = ti; chairs.count = ci;
       for (const m of [tops, legs, chairs]) m.instanceMatrix.needsUpdate = true;
-      // ---- the car: it starts to roll at 0:19.8, breaks through the railing and drops into the empty harbour ----
+      // ---- the police car: it rolls from 0:19.4, through the railing (~0:21.9) and drops onto the mud; from 0:23 it slides away ----
       {
-        const t = v - (B.slide + 0.4);
+        const t = v - B.slide;
         let x = CAR.x, z = CAR.z, y = LOW_Y, rx = 0, rz = 0;
+        const a = 1.9;
         if (t > 0) {
-          const a = Math.max(0.5, g * 0.85);
           const d = 0.5 * a * t * t;
           z = CAR.z - d;
-          // over the edge: the front tips down first, then it falls to the mud and lands on its nose, then its back
-          const over = Math.max(0, QUAY + 1.0 - z);
-          if (over > 0) {
-            const tf = Math.max(0, t - Math.sqrt(2 * (CAR.z - QUAY - 1.0) / a));
-            rx = -Math.min(over * 0.35, 1.2);
+          const edgeT = Math.sqrt(2 * (CAR.z - (QUAY + 1.6)) / a);
+          if (t > edgeT) {
+            const tf = t - edgeT, vz = a * edgeT;
+            z = QUAY + 1.6 - vz * tf - 0.5 * a * tf * tf * 0.3;
+            rx = -Math.min(tf * 2.2, 1.25);
             y = LOW_Y - 0.5 * G * tf * tf;
-            const bed = bedY(x, z) + 0.5;
-            if (y < bed) { y = bed; rx = -1.2 - 0.5 * smooth(0, 0.6, tf - Math.sqrt(2 * (LOW_Y - bed) / G)); }
+            const bed = bedY(x, z) + 0.6;
+            const tl = Math.sqrt(2 * (LOW_Y - bed) / G);
+            if (tf > tl) { y = bed; z = QUAY + 1.6 - vz * tl - 1.2 * smooth(0, 0.5, tf - tl); rx = -1.25 + 1.0 * smooth(0, 0.5, tf - tl); rz = 0.35 * smooth(0, 0.5, tf - tl); }
           }
         }
-        if (z > QUAY && z < QUAY + 8) { y -= 2.4 * k; rx -= 0.16 * k; }
+        if (y < LOW_Y - 1) z -= mudSlide(v) * 0.8;
         car.position.set(x, y, z);
-        car.rotation.set(rx, CAR.yaw * 0 + Math.PI, rz);
+        car.rotation.set(rx, Math.PI, rz);
       }
-      // ---- the crane: it goes over at 0:06.6 toward the harbour (+x), turning a little away from you, till its jib hits the mud ----
+      // ---- the crane: it goes over at 0:06.6 toward the harbour (+x) till its jib hits the mud; from 0:23 it is dragged away ----
       {
         const f = smooth(B.crane, B.crane + 1.9, v);
         const ang = CR_MAX * f * f;
         api.craneFall = f; api.craneAng = ang;
         crane.rotation.set(0.15 * ang, -0.25 * f, -ang, 'YXZ');
-        // the tip of its jib (for the splash)
+        crane.position.z = CRANE.z - 0.7 * mudSlide(v);
         api.craneTip = new THREE.Vector3(CRANE.jib, CRANE.h + 0.8, 0).applyEuler(crane.rotation).add(crane.position);
       }
     },

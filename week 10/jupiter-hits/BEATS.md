@@ -97,3 +97,57 @@ Time-lapse paced on the distance to its clouds: ~10% closer every second at the 
 | 0:45 | | it crosses the inner harbour's mud and the boats; the harbour fronts go |
 | 0:46.5 | | the lower quay, the steps, the people round you; it fills the frame |
 | **0:46.85** | (00:00.000) | white; the loop cuts inside it to frame 0 |
+
+## Fix pass (Dec 9, the owner's three notes)
+
+1. **"We lose tension after it fills the sky" (0:17-0:39).** Jupiter's face gets close-up layers that fade in as it nears
+   (storm cells, then separate cloud towers with a lit and a shaded side, and long dark-brown cloud lanes between bright zones at
+   every scale), fixed to its surface so they stream outward from its nearest point and grow. The aurora is gone by 0:19.8.
+   After the blackout the cream sky lights the ground like an overcast day. The phone goes up 25 cm at 0:16.2 and a lane opens
+   down the middle of the steps (a handrail runs down it). A big thing near the camera every ~3 s:
+   - 0:17 quake: the steps crack down the middle and their left side drops 55 cm; the cafe folds; a lamp post falls.
+   - 0:17.5 the lower quay's middle and front clear (people walk to the sides, each when its way is clear).
+   - 0:19.4 EVERYTHING SLIDES: every table and chair slides in one mass and piles against the railing; the fountain's water
+     pours across the quay in a sheet; the police car (now mid-quay, 22 m out) rolls through the railing (~0:21.9) and drops onto
+     the mud; the people by you are dragged down a step, lean back, grab the handrail; two fall and slide.
+   - 0:23 THE BAY SLIDES AWAY: every grounded boat, the tour boat (it rolls over), the car and the fallen crane slide away over
+     the mud toward Jupiter, ploughing dark furrows, mud spraying off their bows. Caption: its sideways pull at 0:24.9 is 24.1% of
+     your weight ("nearly a quarter"). The sea hill is gone (it read as a strip of haze).
+   - 0:26.5 the near waterfront block on the left sheds its harbour face (104 m tall): it peels off, breaks at 45% of its height
+     and lands across the mud at ~0:28.4, concrete flying, its dust streaming off toward Jupiter. The supertall goes at 0:27.4.
+   - 0:28 the lower quay's front 8 m tears off with the railing, two lamps and the piled furniture and slides out over the mud.
+     Caption: its tide at 0:28.4 is 2.99 million times the Moon's ("3 million"). "You weigh 8% less" is dropped.
+   - 0:30.1 it touches the Earth: a 0.25 s white flash on the horizon ahead, every shadow on the quay swings toward you (its light
+     drops to the horizon), its clouds lit from below; the glow stays on the horizon and widens. Then the caption.
+2. **"The fire sky texture is ass" (0:33-0:47).** The streaky orange layer is gone; the sky stays Jupiter's cloud face and the
+   fire is added to it: flames with white-yellow cores, orange bodies and ragged tongues where the gap under its clouds is
+   under 250 km (it reaches the horizon at ~0:31.8 and is ~14 degrees up by 0:33.8, when the popup goes up); above the front its
+   clouds are lit hard from below, lightning in them. No near/far switch any more (that was the seam at 0:37). From 0:36 the
+   front is held 23-28 degrees up so a dark cloud mass always sits over the wall (the deck below ~15 km is in the Earth's shadow:
+   the Sun has set for it too), and the burning foot is drawn with flame shapes along the line where the deck meets the ground.
+   The slow motion: the wall comes in over the sea behind the skyline (0:39.5-0:43), crosses the skyline (0:43-0:43.5), the outer
+   bay, the harbour mouth (~0:46.1), the crane and boats, the quay (0:46.8), you (0:46.85), white. At 0:38 the phone tips down
+   9 degrees to the people running up the steps at you (from 0:38.2; 18 of them cut into the lane), faces to the lens, rim-lit by
+   the wall. The slow-motion caption ends at 0:44.3: the last 2.5 s is picture only. No smeared fill at the end.
+3. **"'The bay empties' is said too late."** The waterline still leaves the quay steps at 0:01.2, then runs out across the
+   harbour more slowly: 290 m at 0:07, 470 m at 0:08.3, the harbour mouth (700 m) at 0:09.6, the far shore by 0:15. Caption:
+   "Its pull on the sea is 330,000x the Moon's: the whole bay runs out."
+
+**Every popup and caption against its event:**
+| text | on screen | what is happening then |
+|---|---|---|
+| THE SEA RUNS TO JUPITER | 5.2-6.7 | the waterline racing out across the harbour (1.2-9.6) |
+| Its pull on the sea... the whole bay runs out. | 6.8-10.3 | waterline 250 m -> past the harbour mouth |
+| ITS RINGS HIT US | 10.6-12.1 | meteors 8.0-14, the burst 9.8, its pieces in the mud 10.45-11.25 |
+| Its rings rain down on you at 107,000 mph. | 12.2-14.1 | meteors still falling |
+| THE LIGHTS GO OUT | 14.3-15.8 | the blackout running toward you 13.5-16.4 |
+| Its magnetic field is 3x Earth's: every light around you dies. | 15.9-18.9 | the lamps by you go 15.9-16.4 |
+| EVERYTHING SLIDES | 19.6-21.1 | furniture and the car sliding 19.4-23.5 |
+| Jupiter drags you toward it with a fifth of your weight. | 21.2-23.1 | pile at the railing, the car over the edge |
+| THE BAY SLIDES AWAY | 23.2-24.7 | boats sliding from 23.0 |
+| Its pull is now nearly a quarter of your weight: the bay slides toward it. | 24.8-27.6 | boats, crane, car still sliding |
+| Its tide is 3 million times the Moon's: the quay tears off. | 28.3-30.0 | the quay's edge tearing off 28.0-30 |
+| It has hit the Earth, 3,100 miles from you. | 30.5-33.6 | the flash 30.1, the glow widening |
+| THE SKY CATCHES FIRE | 33.8-35.3 | the burning front ~14 degrees up and climbing |
+| The sky over you burns: its air hits ours at 37 miles a second. | 35.4-39.3 | the front at 23 degrees, flames, lightning |
+| In slow motion: it lands on you at 133,000 mph. | 39.6-44.3 | the wall coming in over the sea and the skyline |

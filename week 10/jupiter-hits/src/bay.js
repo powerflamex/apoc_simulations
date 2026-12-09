@@ -44,7 +44,11 @@ float waterY(float x, float z) {
   return y - (x * x + z * z) / ${(2 * RE_M).toFixed(1)} + uSwell * sin(d * 0.08 - uTime * 1.1 + x * 0.01) * smoothstep(0.0, 30.0, d - uS);
 }
 `;
+// from 0:23 the grounded boats (and the crane, the car) slide away over the wet mud toward Jupiter (m), at watching speed
+export const mudSlide = (v) => (v <= B.boats ? 0 : Math.min(0.5 * 2.4 * (v - B.boats) ** 2, 400));
+export const NTRAIL = 16;
 export const BU = {
+  uTrail: { value: Array.from({ length: NTRAIL }, () => new THREE.Vector4(0, 0, 0, 0)) },
   uTime: { value: 0 }, uS: { value: 0 }, uSl: { value: 0 }, uHill: { value: 1 }, uLv: { value: WATER_Y }, uSwell: { value: 0.05 },
   uJupL: { value: new THREE.Vector3(0, 0.7, -0.7) }, uJupCol: { value: new THREE.Color(1, 0.9, 0.75) }, uAmb: { value: new THREE.Color(0.1, 0.12, 0.2) },
   uHaze: { value: new THREE.Color(0.2, 0.2, 0.3) }, uHazeD: { value: 20000 }, uWall: { value: new THREE.Vector4(0, 0, 0, 0) },
@@ -87,7 +91,7 @@ export function makeBay(scene, ctx) {
   bedMat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, U);
     const decl = `uniform float uTime; uniform float uS; uniform float uSl; uniform float uHill; uniform float uLv; uniform float uSwell;
-      uniform vec3 uHaze; uniform float uHazeD; varying vec3 vBW;
+      uniform vec3 uHaze; uniform float uHazeD; varying vec3 vBW; uniform vec4 uTrail[${NTRAIL}];
       ${BED_GLSL}`;
     sh.vertexShader = sh.vertexShader
       .replace('#include <common>', `#include <common>
@@ -115,6 +119,15 @@ export function makeBay(scene, ctx) {
         mud *= 0.92 + 0.08 * rip;
         // weed and shells near the old waterline, darker in the harbour's middle
         mud = mix(mud, vec3(0.16, 0.18, 0.1), smoothstep(0.62, 0.8, vn(P * 0.6, 7)) * 0.5);
+        // the furrows the sliding boats plough (dark, wet, with lighter churned lips)
+        for (int i = 0; i < ${NTRAIL}; i++) {
+          vec4 tr = uTrail[i];
+          if (tr.w <= 0.0) continue;
+          float dx = abs(P.x - tr.x);
+          float inZ = smoothstep(tr.z - 0.5, tr.z + 2.0, P.y) * smoothstep(tr.y + 3.0, tr.y - 1.0, P.y);
+          mud = mix(mud, vec3(0.07, 0.05, 0.035), smoothstep(tr.w, tr.w * 0.6, dx) * inZ * 0.9);
+          mud = mix(mud, vec3(0.42, 0.33, 0.22), smoothstep(tr.w * 1.35, tr.w, dx) * smoothstep(tr.w * 0.85, tr.w, dx) * inZ * 0.7);
+        }
         diffuseColor.rgb = mud;
         float puddle = smoothstep(0.66, 0.7, vn(P * 0.08, 8) * 0.7 + vn(P * 0.4, 9) * 0.3) * (1.0 - smoothstep(0.3, 1.5, aw));
       `)
@@ -240,7 +253,11 @@ export function makeBay(scene, ctx) {
     const g = mk(L, COL[Math.floor(R() * COL.length)], kind);
     BOATS.push({ g, x: side * (PONT_X - L * 0.4), z, L, yaw0: side * Math.PI / 2 + (R() - 0.5) * 0.12, roll: side * (0.35 + 0.35 * R()), drift: 3 + R() * 5, ph: R() * 10 });
   }
-  // a tour boat at the quay on the left, and boats on moorings in the middle
+  // the tour boat on a mooring mid-harbour on the left (broadside to you), and boats on moorings in the middle
+  {
+    const g = mk(24, 0xf4f2ec, 3);
+    BOATS.push({ g, x: -26, z: -125, L: 24, yaw0: Math.PI / 2, roll: -0.45, drift: 6, ph: 1.3, tour: true, slideK: 1.1 });
+  }
   for (const [x, z] of [[22, -95], [-30, -130], [48, -175], [-12, -215], [30, -260], [-55, -300], [8, -340], [62, -420], [-38, -470], [20, -540]]) {
     const kind = R() < 0.5 ? 1 : R() < 0.5 ? 2 : 0, L = 8 + R() * 9;
     const g = mk(L, COL[Math.floor(R() * COL.length)], kind);
@@ -267,12 +284,23 @@ export function makeBay(scene, ctx) {
     const afloat = w - bed > draft;
     let x = b.x, z = b.z, y, r = 0, p = 0, yaw = b.yaw0;
     // dragged toward Jupiter by the outflow while they still float (the ones on moorings swing and strain)
-    const pull = smooth(B.drain, B.drain + 3.5, v);
-    if (!b.tour) z -= b.drift * pull;
+    const pull = smooth(B.drain, B.drain + 7.0, v);
+    z -= b.drift * pull;
     yaw = lerp(b.yaw0, b.far ? b.yaw0 : Math.PI * 0.0 + (b.x > 0 ? -0.15 : 0.15), b.far ? 0 : pull * 0.5);
     const w2 = waterAt(x, z, s), bed2 = bedY(x, z);
     if (w2 - bed2 > draft) { y = w2 + b.L * 0.02 + 0.03 * Math.sin(v * 1.3 + b.ph); r = 0.03 * Math.sin(v * 1.1 + b.ph); p = 0.02 * Math.sin(v * 0.9 + b.ph * 2); }
-    else { y = bed2 + b.L * 0.05; r = b.roll * smooth(0, 1, clamp((draft - (w2 - bed2)) / (b.L * 0.12))); }
+    else {
+      y = bed2 + b.L * 0.05; r = b.roll * smooth(0, 1, clamp((draft - (w2 - bed2)) / (b.L * 0.12)));
+      // aground: from 0:23 it slides away over the mud toward Jupiter, ploughing a furrow; the tour boat rolls over as it goes
+      const sd = mudSlide(v) * (b.slideK || (0.75 + 0.05 * (b.ph % 10)));
+      if (sd > 0) {
+        b.z0 = z;
+        z -= sd; y = bedY(x, z) + b.L * 0.05;
+        yaw += 0.004 * sd * (b.ph > 5 ? 1 : -1);
+        if (b.tour) { r = b.roll - 1.9 * smooth(2, 30, sd); y += b.L * 0.12 * smooth(2, 30, sd); }
+        b.trail = [x, b.z0, z, b.L * 0.17];
+      } else b.trail = null;
+    }
     b.g.position.set(x, y, z);
     b.g.rotation.set(p, yaw, r);
     return afloat;
@@ -286,6 +314,10 @@ export function makeBay(scene, ctx) {
         place(b, s.sea, v);
         if (b.g.userData.lit) { b.g.userData.lit.emissiveIntensity = 0.9 * s.power(b.x, b.z); }
       }
+      // the furrows (the boats you can see in the harbour)
+      let ti = 0;
+      for (const b of BOATS) { if (ti >= NTRAIL) break; if (!b.trail || b.far || b.z < -560 || Math.abs(b.x) > 0.45 * -b.z + 30) continue; BU.uTrail.value[ti++].set(...b.trail); }
+      for (; ti < NTRAIL; ti++) BU.uTrail.value[ti].set(0, 0, 0, 0);
       PONTS.forEach((p, i) => {
         const w = Math.max(waterAt(p.x, p.z, s.sea), bedY(p.x, p.z) + 0.3);
         m4.makeTranslation(p.x, w + 0.2, p.z);

@@ -6,6 +6,31 @@ import * as THREE from 'three';
 import { STEP_TOP, STEP_N, STEP_RISE, STEP_RUN, LOW_Y, QUAY, HARB_X, HARB_END, SIDE_Y, FAR_Z, MOUTH_X, LAMPS } from './layout.js';
 // (note: the far shore shares vertices between its top and its face, so computeVertexNormals blends them at the edge only)
 import { farShoreZ } from './bay.js';
+import { B } from './timeline.js';
+import { smooth, clamp } from './util.js';
+
+// 0:17: the steps crack down the middle (just left of the handrail) and their left side drops
+export const CRACK_X = -0.6;
+export const stepDrop = (v) => 0.55 * smooth(B.quake2, B.quake2 + 0.3, v);
+export const dropAt = (x, z, v) => (x < CRACK_X && z < STEP_TOP + 0.01 && z > STEP_TOP - STEP_N * STEP_RUN - 0.01 ? -stepDrop(v) : 0);
+// 0:28: the lower quay's front 8 m tears off (with the railing, the lamps and the piled furniture) and slides out over the mud
+export function tearAt(v) {
+  const t = v - B.split;
+  if (t <= 0) return { dz: 0, dy: 0, rx: 0 };
+  const dz = -Math.min(0.5 * 3.2 * t * t, 60);
+  const off = clamp((-dz - 2) / 7);
+  const dy = -0.8 * smooth(0, 0.6, t) - 6.6 * smooth(0, 1, off);
+  const rx = -0.28 * smooth(0, 0.6, t) * (1 - off) - 0.06 * off;
+  return { dz, dy, rx };
+}
+const PIV = { y: LOW_Y, z: QUAY + 8.0 };
+// where a point that was on the front strip is now
+export function onStrip(x, y, z, v, out) {
+  const T = tearAt(v);
+  const py = y - PIV.y, pz = z - PIV.z, c = Math.cos(T.rx), sn = Math.sin(T.rx);
+  out.x = x; out.y = PIV.y + py * c - pz * sn + T.dy; out.z = PIV.z + py * sn + pz * c + T.dz;
+  return T;
+}
 
 export const LU = {
   uTime: { value: 0 }, uLampK: { value: new Float32Array(LAMPS.length + 1) }, uLamps: { value: LAMPS.map((l) => new THREE.Vector3(l.x, l.y + l.h, l.z)).concat([new THREE.Vector3(0, -99, 0)]) },
@@ -65,14 +90,10 @@ export function makeLand(scene) {
           // far land: paving and roads (only seen far off)
           c = vec3(0.36, 0.35, 0.34) * (0.85 + 0.3 * ln(P.xz * 0.05));
         }
-        // the crack across the steps and the lower quay (0:17): a jagged dark line, its lips broken
-        if (uCrack > 0.0) {
-          float zc = -9.6 + 0.9 * sin(P.x * 0.37) + 0.4 * sin(P.x * 1.3 + 1.0) + 0.25 * (ln(vec2(P.x * 2.0, 1.0)) - 0.5);
-          float cw = uCrack * (0.06 + 0.1 * ln(vec2(P.x * 0.8, 3.0)));
-          float dd = abs(P.z - zc);
-          c = mix(c, c * 0.5, smoothstep(cw + 0.35, cw, dd) * 0.8);
-          c = mix(c, vec3(0.01), smoothstep(cw, cw * 0.6, dd));
-        }
+        #ifdef STRIP
+        if (top) { vec2 t = fract(P.xz / vec2(0.5, 0.5)); float j = min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y));
+          c = vec3(0.46, 0.45, 0.44) * (0.82 + 0.3 * lh(floor(P.xz / 0.5))) * (0.75 + 0.25 * smoothstep(0.0, 0.05 + aw * 2.0, j)); }
+        #endif
         diffuseColor.rgb = c;
       `)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
@@ -102,10 +123,30 @@ export function makeLand(scene) {
   // the upper promenade
   add(new THREE.BoxGeometry(260, 4, 80), 0, -2, STEP_TOP + 40);
   // the steps (a block each, down to the lower quay's level)
-  const steps = [];
+  const steps = [], stepsL = [];
   for (let i = 1; i <= STEP_N; i++) {
     const top = -i * STEP_RISE, z0 = STEP_TOP - (i - 1) * STEP_RUN, z1 = STEP_TOP - i * STEP_RUN;
-    steps.push(add(new THREE.BoxGeometry(70, top - LOW_Y + 4, STEP_RUN + 0.002), 0, (top + LOW_Y - 4) / 2, (z0 + z1) / 2));
+    const hh = top - LOW_Y + 4;
+    // (two halves: the left one drops at 0:17)
+    const wl = CRACK_X + 35, wr = 35 - CRACK_X;
+    stepsL.push(add(new THREE.BoxGeometry(wl, hh, STEP_RUN + 0.002), -35 + wl / 2, (top + LOW_Y - 4) / 2, (z0 + z1) / 2));
+    steps.push(add(new THREE.BoxGeometry(wr, hh, STEP_RUN + 0.002), 35 - wr / 2, (top + LOW_Y - 4) / 2, (z0 + z1) / 2));
+  }
+  stepsL.forEach((m) => { m.userData.y0 = m.position.y; });
+  // the handrail down the middle of the steps (a lane runs down beside it)
+  {
+    const railM = new THREE.MeshStandardMaterial({ color: 0x3a3f46, roughness: 0.35, metalness: 0.6 });
+    const a = new THREE.Vector3(0, 0.95, STEP_TOP - 0.2), b2 = new THREE.Vector3(0, LOW_Y + 0.95, STEP_TOP - STEP_N * STEP_RUN + 0.2);
+    const L = a.distanceTo(b2);
+    const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, L, 8), railM);
+    tube.position.copy(a).add(b2).multiplyScalar(0.5);
+    tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b2.clone().sub(a).normalize());
+    tube.castShadow = true; scene.add(tube);
+    for (let i = 0; i <= 4; i++) {
+      const z = STEP_TOP - 0.2 - i * (STEP_N * STEP_RUN - 0.4) / 4, y0 = -Math.ceil((STEP_TOP - z) / STEP_RUN - 1e-6) * STEP_RISE;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.95, 6).translate(0, 0.475, 0), railM);
+      post.position.set(0, y0, z); post.castShadow = true; scene.add(post);
+    }
   }
   // planter walls either side of the steps (the promenade's edge drops to the quay)
   add(new THREE.BoxGeometry(100, 4, 12), -85, -2 - 1.8, STEP_TOP - 5);
@@ -114,7 +155,9 @@ export function makeLand(scene) {
   const quayMain = add(new THREE.BoxGeometry(300, 12, QUAY + 8.0 - (STEP_TOP - STEP_N * STEP_RUN) + 0.001), 0, LOW_Y - 6, 0);
   quayMain.position.z = ((STEP_TOP - STEP_N * STEP_RUN) + (QUAY + 8.0)) / 2;
   // the front strip (8 m deep): it splits along the railing's line at 0:28 and its front edge drops toward the harbour
-  const strip = add(new THREE.BoxGeometry(300, 12, 8.0), 0, LOW_Y - 6, QUAY + 4.0);
+  const stripMat = mat.clone(); stripMat.defines = { STRIP: 1 }; stripMat.onBeforeCompile = mat.onBeforeCompile;
+  const strip = add(new THREE.BoxGeometry(300, 3, 8.0), 0, LOW_Y - 1.5, QUAY + 4.0);
+  strip.material = stripMat;
   // the harbour's side quays and the shores (big slabs; the far land beyond the mouth)
   for (const side of [-1, 1]) {
     add(new THREE.BoxGeometry(1400, 14, -HARB_END + 50), side * (HARB_X + 700), SIDE_Y - 7, (HARB_END - 20) / 2 + QUAY / 2);
@@ -143,13 +186,14 @@ export function makeLand(scene) {
     add(g, 0, 2, 0);
   }
   return {
-    mat, steps, strip,
+    mat, steps, stepsL, strip,
     frame(v, s) {
       // the lower quay's front strip: at 0:28 it cracks off along the railing's line and drops, tipping toward the harbour
-      const k = s.split || 0;
-      strip.position.y = LOW_Y - 6 - 2.4 * k;
-      strip.rotation.x = -0.16 * k;
-      strip.position.z = QUAY + 4.0 - 0.6 * k;
+      const P = { x: 0, y: 0, z: 0 };
+      const T = onStrip(0, LOW_Y - 1.5, QUAY + 4.0, v, P);
+      strip.position.set(0, P.y, P.z); strip.rotation.x = T.rx;
+      const d = stepDrop(v);
+      stepsL.forEach((m) => { m.position.y = m.userData.y0 - d; });
     },
   };
 }

@@ -38,6 +38,8 @@ export const farShoreWiggle = (x) => 60 * Math.sin(x * 0.0021 + 0.7) + 40 * Math
 // ---- buildings: { x, y, z, w (along x), d (along z), h, kind, col, far } ----
 // kind 0: stone and concrete (punched windows), 1: glass, 2: older (small windows, cornices), 4: towers (glass curtain walls)
 export const BLD = [];
+// the near waterfront block on the left that sheds its front into the harbour at 0:26.5 (its harbour face is a separate slab)
+export const SHED = { x0: -186, x1: -147.5, z0: -405, z1: -322, h: 104 };
 export const RULER = { x: 260, z: FAR_Z - 160, w: 62, h: 420, spire: 95 };   // the supertall (1,700 ft to the spire tip)
 {
   const R = rng(5309);
@@ -61,6 +63,9 @@ export const RULER = { x: 260, z: FAR_Z - 160, w: 62, h: 420, spire: 95 };   // 
       add(side * (HARB_X + 70 + R() * 160 + w / 2), z2, w, d, 30 + R() * 50 + (R() < 0.2 ? 40 + R() * 50 : 0), R() < 0.4 ? 4 : 0, R() < 0.4 ? pick(TOWER) : undefined, SIDE_Y);
     }
   }
+  // (clear its plot, then the block itself: a tall slab block, its front facing the harbour)
+  for (let i = BLD.length - 1; i >= 0; i--) { const b = BLD[i]; if (b.x + b.w / 2 > SHED.x0 - 12 && b.x - b.w / 2 < SHED.x1 + 2 && b.z + b.d / 2 > SHED.z0 - 6 && b.z - b.d / 2 < SHED.z1 + 6) BLD.splice(i, 1); }
+  add((SHED.x0 + SHED.x1) / 2, (SHED.z0 + SHED.z1) / 2, SHED.x1 - SHED.x0, SHED.z1 - SHED.z0, SHED.h, 0, 0xc8c0b4, SIDE_Y);
   // the hotel tower on the left at the harbour's mouth (lit, 26 floors)
   add(-HARB_X - 40, -560, 36, 30, 92, 4, 0x6a88a8, SIDE_Y);
   // the outer bay's near shores (low blocks along the water, both sides)
@@ -85,7 +90,7 @@ export const RULER = { x: 260, z: FAR_Z - 160, w: 62, h: 420, spire: 95 };   // 
 // the lower quay: the cafe pavilion (glass, two floors) on the right, the fountain on the left, tables and chairs
 export const CAFE = { x0: 4.8, x1: 11.8, z0: -26.5, z1: -19.0, h: 4.6 };
 export const FOUNT = { x: -7.5, z: -21.5, r: 2.6 };
-export const CAR = { x: -2.2, z: -27.4, yaw: Math.PI * 0.5 };                    // a small car parked along the railing
+export const CAR = { x: 0.3, z: -21.6, yaw: Math.PI * 0.5 };   // a police car parked nose to the harbour, mid-quay                    // a small car parked along the railing
 export const RAIL_Z = QUAY + 0.4;
 // lamps: along the lower quay's railing and up on the promenade
 export const LAMPS = [];
@@ -95,7 +100,7 @@ for (const x of [-9, 9]) LAMPS.push({ x, z: STEP_TOP + 0.6, y: 0, h: 5.6 });
 export const TABLES = [];
 {
   const R = rng(77);
-  for (const [x, z] of [[-1.2, -16.0], [1.8, -17.4], [-3.4, -19.0], [0.6, -20.4], [-4.8, -16.6], [3.6, -15.6], [-0.2, -18.2]]) {
+  for (const [x, z] of [[-3.2, -15.4], [-0.9, -16.4], [1.6, -15.6], [3.4, -17.2], [-4.0, -17.9], [-1.8, -18.6], [2.2, -18.9]]) {
     TABLES.push({ x: x + (R() - 0.5) * 0.4, z: z + (R() - 0.5) * 0.4, yaw: R() * 3, chairs: 2 + Math.floor(R() * 3), ph: R() });
   }
 }

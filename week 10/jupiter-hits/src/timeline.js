@@ -97,20 +97,22 @@ export const seaSlope = (v) => Math.max(0, jupAt(Math.min(v, V_SLOW)).side);
 // ---------------- the story beats (video s) ----------------
 export const B = {
   drain: 1.2,            // the water slides off the quay steps; the harbour runs out toward Jupiter
-  empty: 5.0,            // the harbour is bare mud
+  empty: 8.5,            // the water's edge has run out of the harbour (the drain is stretched so the words land on it)
   quake1: 4.3,           // the first jolt: lamps whip, the cafe's glass front bursts
   crane: 6.6,            // the tower crane on the left quay goes over across the harbour
   ring: 8.0,             // the Earth tears into its main ring: meteors
   fireball: 9.8,         // a big one bursts overhead; its pieces thump into the mud
-  aurora: 11.8,          // the sky lights up green and pink
+  aurora: 11.8,          // the sky lights up green and pink (gone again by 0:19.8)
   blackout: 13.5,        // the lights go out, far to near
-  quake2: 17.0,          // inside the Roche limit: the steps crack, the cafe folds, a lamp post falls
-  slide: 19.4,           // its sideways pull: tables, chairs, a car slide toward the water
-  hill: 22.0,            // the sea climbs into a hill on the horizon under it
-  tower: 26.4,           // the supertall on the skyline leans and breaks
-  split: 28.2,           // the lower quay's front edge splits off into the harbour
-  touch: 30.1,           // it touches the Earth 3,109 mi ahead (T = 33.8 s)
-  fire: 32.6,            // the air under its clouds burns on the horizon ahead and climbs
+  quake2: 17.0,          // inside the Roche limit: the steps crack and their left side drops, the cafe folds, a lamp post falls
+  slide: 19.4,           // its sideways pull: the furniture slides in one mass to the railing, the police car rolls off the quay
+  boats: 23.0,           // the grounded boats, the crane and the car slide away over the mud toward it
+  block: 26.5,           // the near waterfront block on the left sheds its front into the harbour
+  tower: 27.4,           // the supertall on the skyline leans and breaks (far off)
+  split: 28.0,           // the lower quay's front edge tears off with the railing and the furniture and slides out over the mud
+  touch: 30.1,           // it touches the Earth 3,109 mi ahead (T = 33.8 s): a flash on the horizon, then a glow that stays
+  fire: 31.8,            // the burning front reaches the horizon ahead and climbs
+  run: 38.2,             // everyone runs up the steps toward you (mid-run when the slow motion starts)
 };
 // its ring pieces that land where you can see (the fragments of the fireball): [video s, x, z (m), size]
 export const HITS = [
@@ -147,12 +149,12 @@ export const lineAt = (v) => {
 // ---------------- the gold popups (a phrase, no number) and the captions (what it does to you, one hard number) ----------------
 export const POP = 1.5;
 export const POPS = [
-  [5.2, 'THE SEA RUNS TO JUPITER'],
-  [10.6, 'ITS RINGS HIT US'],
-  [14.3, 'THE LIGHTS GO OUT'],
-  [19.6, 'EVERYTHING SLIDES'],
-  [24.2, 'THE SEA STANDS UP'],
-  [33.2, 'THE SKY CATCHES FIRE'],
+  [5.2, 'THE SEA RUNS TO JUPITER'],          // the waterline is racing out across the harbour (1.2 -> ~8.3 s)
+  [10.6, 'ITS RINGS HIT US'],                // meteors 8.0 -> 14
+  [14.3, 'THE LIGHTS GO OUT'],               // the blackout 13.5 -> 16.3 (the lamps by you last)
+  [19.6, 'EVERYTHING SLIDES'],               // the furniture and the car slide 19.4 -> 23
+  [23.2, 'THE BAY SLIDES AWAY'],             // the boats slide from 23.0 on
+  [33.8, 'THE SKY CATCHES FIRE'],            // the front climbs off the horizon from 31.8; ~10 degrees up by 33.8
 ];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
@@ -164,15 +166,15 @@ export function popupAt(v) {
   return null;
 }
 export const CAPTIONS = [
-  [6.8, 10.3, 'Its pull on the sea is 330,000x the Moon’s. The bay at your feet empties.'],
+  [6.8, 10.3, 'Its pull on the sea is 330,000x the Moon’s: the whole bay runs out.'],
   [12.2, 14.1, 'Its rings rain down on you at 107,000 mph.'],
-  [15.9, 19.3, 'Its magnetic field is 3x Earth’s: every light around you dies.'],
-  [21.2, 24.0, 'Jupiter drags you toward it with a fifth of your weight.'],
-  [25.8, 28.0, 'In front of you, the sea is pulled up into a hill a mile high.'],
-  [28.1, 30.0, 'You weigh 8% less: it is lifting you.'],
-  [30.1, 32.6, 'It has hit the Earth, 3,100 miles from you.'],
-  [34.8, 39.3, 'The sky over you burns: its air hits ours at 37 miles a second.'],
-  [39.6, 46.4, 'In slow motion: it lands on you at 133,000 mph.'],
+  [15.9, 18.9, 'Its magnetic field is 3x Earth’s: every light around you dies.'],
+  [21.2, 23.1, 'Jupiter drags you toward it with a fifth of your weight.'],
+  [24.8, 27.6, 'Its pull is now nearly a quarter of your weight: the bay slides toward it.'],
+  [28.3, 30.0, 'Its tide is 3 million times the Moon’s: the quay tears off.'],
+  [30.5, 33.6, 'It has hit the Earth, 3,100 miles from you.'],
+  [35.4, 39.3, 'The sky over you burns: its air hits ours at 37 miles a second.'],
+  [39.6, 44.3, 'In slow motion: it lands on you at 133,000 mph.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
