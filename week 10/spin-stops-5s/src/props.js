@@ -3,11 +3,11 @@
 //    the first few hundredths of a second; the lamp heads tear off (debris.js flies them)
 //  - palms: the fronds tear off at once (debris.js), the trunks bend over hard, away from you, and stay bent
 //  - the elevated metro: deck, parapets, two tracks, piers, the station's wider platforms and its concrete stair tower (it
-//    clips the bus), and the curve where the track swings away right into the open lot (the train flies on straight)
+//    takes the front off the bus), and the terminus where the line ends (the train bursts through its end wall: vehicles.js)
 //  - planters, benches, the bike rack, the traffic island, the bollard line at the end of the roadways, the granite statue
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CENTRE, KERB, PIERS, VIA, D_CURVE, CURVE_R, STATION, PLANTERS, BENCHES, RACK, ISLANDS, STATUE, D_BOLLARDS, CROSS, CROSS_W, PROM, ROAD, BIKE, D_PLAZA, TOWER } from './layout.js';
+import { CENTRE, KERB, PIERS, VIA, D_END, BRIDGE, STATION, PLANTERS, BENCHES, RACK, ISLANDS, D_BOLLARDS, CROSS, CROSS_W, PROM, ROAD, BIKE, D_PLAZA, TOWER } from './layout.js';
 import { CU } from './city.js';
 
 const G = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
@@ -133,7 +133,7 @@ export function makeProps(world, ctx) {
     crownMat.m.side = THREE.DoubleSide;
     const PALMS = [...CENTRE.filter((c) => c.kind === 'palm').map((c) => ({ x: 0, D: c.D, seed: c.seed })), ...KERB.filter((c) => c.kind === 'palm').map((c) => ({ x: c.x, D: c.D, seed: c.seed }))];
     // the plaza's palm rows
-    for (let D = D_PLAZA + 25; D < TOWER.D - 25; D += 22) for (const x of [-26, -14, 14, 26]) PALMS.push({ x, D: D + (x > 0 ? 6 : 0), seed: ((D * 0.731 + x * 0.17) % 1 + 1) % 1, plaza: true });
+    for (let D = D_PLAZA + 25; D < TOWER.D - 25; D += 22) for (const x of [-32, -21, 21, 32]) PALMS.push({ x, D: D + (x > 0 ? 6 : 0), seed: ((D * 0.731 + x * 0.17) % 1 + 1) % 1, plaza: true });
     const n = PALMS.length;
     const aF = new Float32Array(n * 4);
     const tMesh = new THREE.InstancedMesh(tr, trunkMesh.mat.m, n), cMesh = new THREE.InstancedMesh(crownGeo, crownMat.m, n);
@@ -177,30 +177,19 @@ export function makeProps(world, ctx) {
       for (const tc of [-2.1, 2.1]) for (const r of [-0.72, 0.72]) seg(x0 + nx * (tc + r), z0 + nz * (tc + r), x1 + nx * (tc + r), z1 + nz * (tc + r), 0.09, VIA.y1, VIA.y1 + 0.2, railParts);
       for (const tc of [-2.1, 2.1]) seg(x0 + nx * tc, z0 + nz * tc, x1 + nx * tc, z1 + nz * tc, 2.4, VIA.y1, VIA.y1 + 0.06, darkParts);
     };
-    // straight part, in 60 m pieces (to the station, the station's wide deck, on to the curve)
+    // straight, in 60 m pieces, to the terminus (its end wall is drawn by vehicles.js: the train breaks it)
     const sD0 = STATION.D0, sD1 = STATION.D1;
-    for (let D = -320; D < D_CURVE; D += 60) {
-      const a = D, b = Math.min(D + 60, D_CURVE);
-      deck(VIA.x, -a, VIA.x, -b, VIA.w);
-    }
-    // the station: platforms either side of the tracks (wider deck), a low canopy frame
+    for (let D = -320; D < D_END; D += 60) deck(VIA.x, -D, VIA.x, -Math.min(D + 60, D_END), VIA.w);
+    // the station: platforms either side of the tracks (wider deck), a canopy frame
     seg(VIA.x - VIA.w / 2 - 2.5, -sD0, VIA.x - VIA.w / 2 - 2.5, -sD1, 2.6, VIA.y0 + 0.3, VIA.y1, parts);
     seg(VIA.x + VIA.w / 2 + 2.5, -sD0, VIA.x + VIA.w / 2 + 2.5, -sD1, 2.6, VIA.y0 + 0.3, VIA.y1, parts);
     for (let D = sD0 + 4; D < sD1; D += 12) for (const o of [-6.4, 6.4]) seg(VIA.x + o, -D, VIA.x + o, -D - 0.3, 0.3, VIA.y1, VIA.y1 + 4.2, darkParts);
-    // the curve: swinging right (+x) round a centre at (VIA.x + R, -D_CURVE), 0 -> 100 degrees
-    const R = CURVE_R;
-    let prev = null;
-    for (let a = 0; a <= 100.01; a += 5) {
-      const th = a * Math.PI / 180;
-      const pt = [VIA.x + R * (1 - Math.cos(th)), -(D_CURVE + R * Math.sin(th))];
-      if (prev) deck(prev[0], prev[1], pt[0], pt[1], VIA.w);
-      prev = pt;
-    }
-    // piers (straight part from layout; the curve every ~28 m)
+    for (const o of [-6.4, 6.4]) seg(VIA.x + o, -sD0, VIA.x + o, -sD1, 0.35, VIA.y1 + 4.0, VIA.y1 + 4.3, darkParts);
+    // piers (layout), a big block under the terminus
     const pierG = [];
     const pier = (x, z, rot = 0) => { const g = new THREE.BoxGeometry(1.6, VIA.y0, 2.4).translate(0, VIA.y0 / 2, 0); const c = new THREE.BoxGeometry(VIA.w - 1, 0.9, 2.8).translate(0, VIA.y0 - 0.45, 0); const gg = G([g, c]); gg.rotateY(rot).translate(x, 0, z); pierG.push(gg); };
     for (const pr of PIERS) pier(pr.x, -pr.D);
-    for (let a = 14; a <= 100; a += 15) { const th = a * Math.PI / 180; pier(VIA.x + R * (1 - Math.cos(th)), -(D_CURVE + R * Math.sin(th)), -th); }
+    parts.push(new THREE.BoxGeometry(4, VIA.y0, 4).translate(VIA.x + 1.5, VIA.y0 / 2, -(D_END - 2)));
     // the station's stair tower: a concrete box from the street up to the platform, jutting into lane 3
     const st = STATION.stair;
     parts.push(new THREE.BoxGeometry(st.x1 - st.x0, VIA.y1 + 3.2, st.l).translate((st.x0 + st.x1) / 2, (VIA.y1 + 3.2) / 2, -(st.D + st.l / 2)));
@@ -228,37 +217,27 @@ export function makeProps(world, ctx) {
       stoneP.push(new THREE.BoxGeometry(is.w, 0.22, is.l).translate(is.x, 0.11, -(is.D + is.l / 2)));
       yellowP.push(new THREE.CylinderGeometry(0.16, 0.18, 1.05, 10).translate(is.x, 0.52, -(is.D + 0.3)));
     }
-    // the bollard line across both roadways and bike lanes at the end of the avenue
-    for (const sx of [-1, 1]) for (let x = PROM + 0.6; x < ROAD + 1.5; x += 1.55) {
-      if (sx > 0 && Math.abs(x - STATUE.x) < 3.4) continue;
-      steelP.push(new THREE.CylinderGeometry(0.14, 0.15, 1.0, 10).translate(sx * x, 0.5, -D_BOLLARDS));
-      yellowP.push(new THREE.CylinderGeometry(0.152, 0.152, 0.12, 10).translate(sx * x, 0.82, -D_BOLLARDS));
+    // the bollard line across the left roadway where the avenue opens into the plaza (the right lanes run on to the tower)
+    for (let x = PROM + 1.9; x < ROAD + 0.5; x += 1.55) {
+      steelP.push(new THREE.CylinderGeometry(0.16, 0.17, 1.0, 10).translate(-x, 0.5, -D_BOLLARDS));
+      yellowP.push(new THREE.CylinderGeometry(0.172, 0.172, 0.12, 10).translate(-x, 0.82, -D_BOLLARDS));
+    }
+    // the road bridge across the avenue (glass-tower stretch): deck, parapets and its piers (the middle one splits the crowd)
+    {
+      const B0 = BRIDGE, zc = -(B0.D + B0.len / 2);
+      stoneP.push(new THREE.BoxGeometry(49, B0.y1 - B0.y0, B0.len).translate(0, (B0.y0 + B0.y1) / 2, zc));
+      for (const o of [-B0.len / 2 + 0.2, B0.len / 2 - 0.2]) stoneP.push(new THREE.BoxGeometry(49, 1.1, 0.35).translate(0, B0.y1 + 0.55, zc + o));
+      for (const px of B0.piers) {
+        const w = px === 0 ? 1.8 : 1.2, l = px === 0 ? 7 : 5;
+        stoneP.push(new THREE.BoxGeometry(w, B0.y0, l).translate(px, B0.y0 / 2, zc));
+      }
+      // a painted band and lights along its face (it reads as a bridge from far off)
+      yellowP.push(new THREE.BoxGeometry(49, 0.35, 0.05).translate(0, B0.y0 + 0.5, zc + B0.len / 2 + 0.03));
     }
     const mk = (arr, mat) => { if (!arr.length) return; const mm = new THREE.Mesh(G(arr), mat); shadowy(mm); world.add(mm); };
     mk(stoneP, stone); mk(steelP, steel); mk(bushP, bush); mk(yellowP, yellow);
     void wood;
   }
 
-  // ---------------- the statue: a seated granite figure on a big plinth (chunky enough to stand in the wind) ----------------
-  {
-    const granite = plainMat(0x8f8a84, 0.75), dark = plainMat(0x6f6a64, 0.8);
-    const x = STATUE.x, z = -STATUE.D - 2.4;
-    const plinth = G([
-      new THREE.BoxGeometry(5.2, 0.6, 5.2).translate(0, 0.3, 0),
-      new THREE.BoxGeometry(4.4, 3.0, 4.4).translate(0, 2.1, 0),
-      new THREE.BoxGeometry(4.8, 0.4, 4.8).translate(0, 3.8, 0),
-    ]).translate(x, 0, z);
-    const fig = G([
-      new THREE.BoxGeometry(2.0, 1.0, 1.6).translate(0, 4.5, 0.3),         // the seat block
-      new THREE.BoxGeometry(1.5, 1.9, 1.0).translate(0, 5.9, 0.4),         // body
-      new THREE.BoxGeometry(1.4, 0.7, 1.7).translate(0, 5.25, -0.5),       // lap / thighs
-      new THREE.BoxGeometry(1.3, 1.1, 0.6).translate(0, 4.4, -1.15),       // shins
-      new THREE.SphereGeometry(0.48, 12, 10).translate(0, 7.3, 0.35),      // head
-      new THREE.BoxGeometry(0.42, 1.3, 0.5).translate(-0.95, 6.0, 0.1),    // arms
-      new THREE.BoxGeometry(0.42, 1.3, 0.5).translate(0.95, 6.0, 0.1),
-    ]).translate(x, 0, z);
-    const pm = new THREE.Mesh(plinth, dark), fm = new THREE.Mesh(fig, granite);
-    shadowy(pm); shadowy(fm); world.add(pm, fm);
-  }
   return out;
 }

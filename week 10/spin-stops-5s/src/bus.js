@@ -6,11 +6,11 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 let seedR = 7;
 const rnd = () => ((seedR = (seedR * 16807) % 2147483647) / 2147483647);   // seeded (both render Chromes must draw the same)
-export function makeBus(scene) {
+export function makeBus(scene, { color = 0xc81e24, roofCol = null } = {}) {
   const P = (c, r = 0.5, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: 0.1, ...extra });
   const g = new THREE.Group();
   const L = 12.2, W = 2.55, H = 3.15 - 0.32;            // body from 0.32 m above the street to the roof
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, L, 3, 0.12).translate(0, -H / 2, 0), P(0xc81e24, 0.35));
+  const body = new THREE.Mesh(new RoundedBoxGeometry(W, H, L, 3, 0.12).translate(0, -H / 2, 0), P(color, 0.35));
   g.add(body);
   // the roof: grey-white with grime, panel seams, rivet lines, two escape hatches, the fleet number painted big (for
   // the police helicopters), and the air-con pod at the front
@@ -69,7 +69,31 @@ export function makeBus(scene) {
     new THREE.BoxGeometry(0.22, 0.3, 0.04).translate(-W / 2 + 0.25, -H + 0.7, L / 2 + 0.03),
     new THREE.BoxGeometry(0.22, 0.3, 0.04).translate(W / 2 - 0.25, -H + 0.7, L / 2 + 0.03),
   ]), P(0x400000, 0.3, { emissive: 0xff2010, emissiveIntensity: 2.5 })));
-  g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true; } });
+  // the crush: the front 3 m folds back into 0.8 m, buckling (uCrush 0..1), when something bolted down takes the front off
+  const uCrush = { value: 0 };
+  const zc = -L / 2 + 3.0;
+  g.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false; o.castShadow = true; o.receiveShadow = true;
+    const m = o.material;
+    if (m.userData.crush) return;
+    m.userData.crush = true;
+    const prev = m.onBeforeCompile;
+    m.onBeforeCompile = (sh, r) => {
+      if (prev) prev(sh, r);
+      sh.uniforms.uCrush = uCrush;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uCrush;')
+        .replace('#include <begin_vertex>', `#include <begin_vertex>
+          if (transformed.z < ${zc.toFixed(3)}) {
+            float d = ${zc.toFixed(3)} - transformed.z;
+            transformed.z = ${zc.toFixed(3)} - d * (1.0 - 0.73 * uCrush);
+            transformed.x *= 1.0 - 0.18 * uCrush * d / 3.0;
+            transformed.y += uCrush * d / 3.0 * (0.35 * sin(transformed.x * 2.7 + 1.0) - 0.25);
+          }`);
+    };
+    const key = m.customProgramCacheKey ? m.customProgramCacheKey.bind(m) : () => '';
+    m.customProgramCacheKey = () => 'crush-' + key();
+  });
   scene.add(g);
-  return { group: g, L, W, H, glassM };
+  return { group: g, L, W, H, glassM, uCrush };
 }

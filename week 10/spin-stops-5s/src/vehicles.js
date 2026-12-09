@@ -3,17 +3,18 @@
 //    hundredths of a second; they slide on their rims and bellies (sparks from every wheel), slowly turning. One in the
 //    left lanes hits a traffic island at B.flip and flips end over end. At the end of the avenue every car hits the bollard
 //    line: it shears the bollards, loses a third of its speed and cartwheels back past you.
-//  - the bus: edging right as it pulled away, its front corner is clipped by the station's stair tower at B.bus: windows
-//    burst, it spins, tips, slides on in a shower of sparks, and at B.end slams into the statue's plinth and flips over it.
-//  - the train: skids along the viaduct beside you (sparks under every wheel); where the track curves away its cars fly
-//    off straight one by one, glide down over the right lanes and land ahead, skidding on.
+//  - the red bus: edging right as it pulled away, the station's stair tower takes its front off at B.bus (it folds back,
+//    the windows burst, the pieces stay with the tower and race past): it loses most of its lead and slides back past you.
+//  - the blue coach far ahead and the cars in the right lanes slide all the way and burst against the tower's base first.
+//  - the train (bright yellow): skids along the viaduct beside you (sparks under every wheel); the line ends at a terminus
+//    wall: its cars burst through it one by one, fly on over the right lanes and land ahead in plain view, skidding on.
 //  - the market stalls and the rental scooters slide with you until the planters and the bike rack stop them.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFleet } from './cars.js';
 import { makeBus } from './bus.js';
-import { CARS, FLIP, BUS, BUS_HIT, busPath, TRAIN, trainFront, D_CURVE, STALLS, D_PLANT, SCOOT, D_RACK, STATUE, D_BOLLARDS, ISLAND, TRAIN_LEAVE, STALL_HIT, SCOOT_HIT } from './layout.js';
-import { S, drift, DEC, SLOW, V0 } from './timeline.js';
+import { CARS, BUS, BUS_HIT, busPath, COACH, coachZ, COACH_HIT, TRAIN, trainFront, D_END, VIA, STALLS, SCOOT, TRAIN_LEAVE, TRAIN_FALL, STALL_HIT, SCOOT_HIT } from './layout.js';
+import { S, drift, DEC, V0, D_TOWER, speed } from './timeline.js';
 import { rng, clamp, smooth, lerp } from './util.js';
 
 const G = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
@@ -79,7 +80,9 @@ function makeTrainMesh(scene, ctx) {
   const n = TRAIN.cars;
   const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, n); ctx.shadowy(m); scene.add(m); return m; };
   const winMat = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.3 });
-  return { L, H, W, parts: [mk(body, ctx.plainMat(0xd8dade, 0.35, { metalness: 0.35 })), mk(stripe, ctx.plainMat(0x1f6fd0, 0.5)), mk(wins, winMat), mk(under, ctx.plainMat(0x1c1d20, 0.8))], winMat };
+  const nose = G([new THREE.BoxGeometry(W + 0.02, 0.5, 0.05).translate(0, 1.05, -L / 2 - 0.03), ...[-0.9, 0.9].map((x) => new THREE.BoxGeometry(0.35, 0.2, 0.05).translate(x, 1.6, -L / 2 - 0.04))]);
+  const stripe2 = G([...[-1, 1].map((s) => new THREE.BoxGeometry(0.045, 0.5, L).translate(s * (W / 2 + 0.012), 1.75, 0))]);
+  return { L, H, W, parts: [mk(body, ctx.plainMat(0xf2c418, 0.4, { metalness: 0.15 })), mk(stripe, ctx.plainMat(0xd0241a, 0.5)), mk(stripe2, ctx.plainMat(0xd0241a, 0.5)), mk(wins, winMat), mk(under, ctx.plainMat(0x1c1d20, 0.8)), mk(nose, new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 5.6, 4.8) }))], winMat };
 }
 
 // ---------------- a market stall: a wooden table with crates of fruit and a striped canopy ----------------
@@ -128,12 +131,22 @@ export function makeVehicles(scene, ctx) {
     y -= 0.17 * smooth(burst, burst + 0.04, s);
     pitch = c.dir === -1 ? dive : -dive;    // (rotation about x: east end down)
     let hit = -1;
+    if (c.tower && s > c.hitS) {
+      // it bursts against the tower's base: stopped dead there (it now comes at you with the tower), folded up
+      const t = s - c.hitS;
+      hit = t;
+      z = S(s) - D_TOWER + c.len * 0.3;
+      y += 0.4 * Math.sin(Math.min(Math.PI, t * 40)) + 0.6 * smooth(0, 0.02, t);
+      pitch += (c.dir === -1 ? -1 : 1) * 0.5 * smooth(0, 0.03, t);
+      roll += (c.seed - 0.5) * 0.8 * smooth(0, 0.04, t);
+      return { x, y, z, yaw, pitch, roll, hit, crushed: 1 };
+    }
     if (s > c.hitS) {
       const t = s - c.hitS;
       hit = t;
       const dv = c.island ? 26 + 4 * c.seed : 40 + 40 * c.seed;   // speed lost in the hit (m/s): it shears what it hits and flies on
       z += dv * t;
-      const up = c.island ? 7 + 2 * c.seed : 6 + 5 * c.seed;
+      const up = c.island ? 10 + 3 * c.seed : 8 + 5 * c.seed;      // (high enough to show over the crowd)
       const T = 2 * up / 9.81;                                     // time in the air
       const rate = c.island ? 3.8 + c.seed : 3 + 3 * c.seed;
       const sgn = c.dir === -1 ? -1 : 1;
@@ -151,8 +164,27 @@ export function makeVehicles(scene, ctx) {
     }
     return { x, y, z, yaw, pitch, roll, hit };
   };
-  // ---- the bus ----
+  // ---- the red bus, and the blue coach far ahead ----
   const bus = makeBus(group);
+  const coach = makeBus(group, { color: 0x1f5fc0 });
+  // pieces: the bus's front (left with the stair tower, racing past), wreckage thrown off at the tower
+  const BR = rng(717);
+  const BITS = [];
+  for (let k = 0; k < 26; k++) BITS.push({ s0: BUS_HIT, x: BUS.x + BUS.vx * BUS_HIT + 0.8 + BR() * 1.4, y: 0.4 + BR() * 2.6, zf: -1, vx: (BR() - 0.3) * 6, vy: 1 + BR() * 5, vz: (BR() - 0.5) * 8, sz: 0.25 + BR() * 0.6, col: BR() < 0.5 ? 0 : 1, rx: BR(), ry: BR(), pin: 1 });
+  const bitM = [new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xb81c20, 0.5), BITS.length), new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0x18191c, 0.6), BITS.length)];
+  for (const m of bitM) { ctx.shadowy(m); group.add(m); }
+  // ---- the terminus wall at the end of the line (fixed: it comes at you like the ground) ----
+  const wallM = ctx.plainMat(0xbdb8ae, 0.85);
+  const wallWhole = new THREE.Mesh(G([new THREE.BoxGeometry(VIA.w, 4.6, 1.2).translate(0, VIA.y1 + 2.3, 0), new THREE.BoxGeometry(VIA.w + 0.6, 0.4, 1.5).translate(0, VIA.y1 + 4.8, 0)]), wallM);
+  const wallBroken = new THREE.Mesh(G([new THREE.BoxGeometry(2.2, 1.6, 1.2).translate(-3.4, VIA.y1 + 0.8, 0), new THREE.BoxGeometry(2.6, 3.4, 1.2).translate(3.2, VIA.y1 + 1.7, 0), new THREE.BoxGeometry(1.0, 0.7, 1.2).translate(0.2, VIA.y1 + 0.35, 0)]), wallM);
+  const buffers = new THREE.Mesh(G([-2.1, 2.1].map((x) => new THREE.BoxGeometry(1.6, 1.1, 0.8).translate(x, VIA.y1 + 0.6, 1.0))), ctx.plainMat(0xe0b020, 0.5));
+  for (const m of [wallWhole, wallBroken, buffers]) { ctx.shadowy(m); group.add(m); }
+  // ---- fruit from the stalls ----
+  const FR = rng(909);
+  const FRUIT = []; STALLS.forEach((st, i) => { for (let k = 0; k < 14; k++) FRUIT.push({ i, dx: (FR() - 0.5) * 1.6, vy: 2 + FR() * 6, vx: (FR() - 0.5) * 3, vz: 20 + FR() * 60, col: [0xe8a020, 0xd23a20, 0x5aa02a, 0xf0d040][(i + k) % 4] }); });
+  const fruitM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.09, 8, 6), ctx.plainMat(0xffffff, 0.6), FRUIT.length);
+  FRUIT.forEach((f, k) => fruitM.setColorAt(k, new THREE.Color(f.col)));
+  ctx.shadowy(fruitM); group.add(fruitM);
   // ---- the train ----
   const train = makeTrainMesh(group, ctx);
   const carLeave = TRAIN_LEAVE;
@@ -161,6 +193,7 @@ export function makeVehicles(scene, ctx) {
     const zOn = (ss) => trainFront(ss) + k * TRAIN.carL;
     const L = train.L;
     if (s <= sl) return { x: TRAIN.x, y: TRAIN.y, z: zOn(s) + L / 2, pitch: 0, roll: 0, yaw: 0, air: 0, land: -1 };
+    void TRAIN_FALL;
     const t = s - sl;
     // airborne: no friction (the air moves with it), falls; relative to you it pulls ahead (you are still sliding)
     const uRel = TRAIN.u0 + (DEC - TRAIN.a) * sl;      // its lead on you at the moment it leaves (m/s)
@@ -207,49 +240,73 @@ export function makeVehicles(scene, ctx) {
         const r = carAt(c, s);
         e.set(r.pitch, r.yaw, r.roll, 'YXZ');
         q.setFromEuler(e);
-        m4.compose(p.set(r.x, r.y, r.z), q, one);
+        m4.compose(p.set(r.x, r.y, r.z), q, one.set(1, r.crushed ? 0.75 : 1, r.crushed ? 0.42 : 1));
+        one.set(1, 1, 1);
         fleet.set(i, m4, s < 0.05);
+        if (r.crushed && r.hit < 0.05) for (let j = 0; j < 6; j++) sparks.spray(1200 + i * 7 + j, v, r.x + (j - 2.5) * 0.4, 0.4 + j * 0.25, r.z - 1.5, 3 * (1 - r.hit / 0.05), 4, 3);
         // sparks from the rims while it slides on the road (none while it flies)
-        if (s > 0.03 && r.y < 0.05 && r.z > -160) {
+        if (s > 0.03 && r.y < 0.05 && r.z > -160 && !r.crushed) {
           const half = c.len / 2 - 0.8, I = smooth(0.02, 0.08, s);
           for (const [sx, sz] of [[-0.8, -half], [0.8, -half], [-0.8, half], [0.8, half]]) {
             const cy = Math.cos(r.yaw), sy = Math.sin(r.yaw);
             sparks.spray(i * 4 + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0), v, r.x + sx * cy + sz * sy, 0.05, r.z - sx * sy + sz * cy, I * 0.8, 2, 1);
           }
         }
-        if (r.hit >= 0 && r.hit < 0.06) for (let j = 0; j < 3; j++) sparks.spray(900 + i * 7 + j, v, r.x, 0.5 + j * 0.2, r.z - c.len / 2, 1.1 * (1 - r.hit / 0.06), 3, 1.8);
+        if (!r.crushed && r.hit >= 0 && r.hit < 0.06) for (let j = 0; j < 3; j++) sparks.spray(900 + i * 7 + j, v, r.x, 0.5 + j * 0.2, r.z - c.len / 2, 1.1 * (1 - r.hit / 0.06), 3, 1.8);
       });
       fleet.commit();
-      // ---- the bus ----
+      // ---- the red bus ----
       {
         const b = busPath(s);
         const t = b.hit > 0 ? b.hit : 0;
-        // it tips toward the way it slides as it turns side-on, leaning ~25 degrees
-        const tipR = 0.42 * smooth(0.2, 1.6, t);
-        let y = 3.15 - 0.2 * smooth(0.03, 0.08, s), roll = -tipR, pitch = 0.035 * smooth(0, 0.03, s) * (1 - smooth(0.05, 0.12, s));
-        let yaw = b.yaw, z = b.z, x = b.x;
-        // the statue: at B.end its front hits the plinth; the bus pitches up and over it, losing speed
-        const sEnd = 36 / SLOW;
-        if (s > sEnd) {
-          const tt = s - sEnd;
-          z += 70 * tt;
-          y += Math.max(0, 16 * tt - 4.9 * tt * tt) + 2.5 * smooth(0, 0.06, tt);
-          pitch += 3.2 * tt;
-          roll -= 1.5 * tt;
-        }
+        // after the hit it tips a little toward the way it is thrown, sliding on its belly
+        let y = 3.15 - 0.2 * smooth(0.03, 0.08, Math.max(0, s)), roll = 0.12 * smooth(0, 0.3, t), pitch = 0.035 * smooth(0, 0.03, s) * (1 - smooth(0.05, 0.12, s)) - 0.06 * smooth(0, 0.05, t);
+        const yaw = b.yaw, z = b.z, x = b.x;
         bus.group.position.set(x, y, z);
         busEuler.set(pitch, yaw, roll, 'YXZ');
         bus.group.quaternion.setFromEuler(busEuler);
-        if (s > BUS_HIT && !state.busHit) { state.busHit = true; bus.glassM.color.setHex(0x050607); bus.glassM.emissiveIntensity = 0; bus.glassM.roughness = 0.9; }
-        if (s <= BUS_HIT && state.busHit) { state.busHit = false; bus.glassM.color.setHex(0x141b22); bus.glassM.emissiveIntensity = 0.02; bus.glassM.roughness = 0.08; }
-        // sparks from its rims and (after the clip) its scraping side; a burst at the clip
+        bus.uCrush.value = smooth(0, 0.012, t);
+        const hitNow = s > BUS_HIT;
+        if (hitNow !== state.busHit) { state.busHit = hitNow; bus.glassM.color.setHex(hitNow ? 0x050607 : 0x141b22); bus.glassM.emissiveIntensity = hitNow ? 0 : 0.02; bus.glassM.roughness = hitNow ? 0.9 : 0.08; }
         if (s > 0.04) {
           const cy = Math.cos(yaw), sy = Math.sin(yaw);
-          for (const [sx, sz] of [[-1.15, -3.7], [1.15, -3.7], [-1.15, 3.5], [1.15, 3.5]]) sparks.spray(500 + sx * 3 + sz, v, x + sx * cy + sz * sy, 0.05, z - sx * sy + sz * cy, 1.0, 3, 1.2);
-          if (t > 0) for (let j = -2; j <= 2; j++) sparks.spray(520 + j, v, x + (-1.3) * cy + j * 2.4 * sy, 0.1, z + 1.3 * sy + j * 2.4 * cy, 1.4 * smooth(0.2, 0.8, t), 3, 1.6);
+          for (const [sx, sz] of [[-1.15, -3.7], [1.15, -3.7], [-1.15, 3.5], [1.15, 3.5]]) sparks.spray(500 + sx * 3 + sz, v, x + sx * cy + sz * sy, 0.05, z - sx * sy + sz * cy, 0.8 + 0.4 * smooth(0, 0.1, t), 2, 1.2);
         }
-        if (t > 0 && t < 0.12) for (let j = 0; j < 14; j++) sparks.spray(540 + j, v, x + 1.3, 0.5 + j * 0.18, z - 6.1, 4 * (1 - t / 0.12), 3, 3);
-        if (s > sEnd && s < sEnd + 0.1) for (let j = 0; j < 16; j++) sparks.spray(600 + j, v, STATUE.x, 0.3 + j * 0.25, (S(s) - STATUE.D), 4, 3, 3);
+        if (t > 0 && t < 0.06) for (let j = 0; j < 8; j++) sparks.spray(540 + j, v, x + 1.4, 0.4 + (j % 4) * 0.6, z - 6.6, 1.6 * (1 - t / 0.06), 2, 2);
+      }
+      // ---- the blue coach: it slides the whole way and bursts against the tower's base ----
+      {
+        const hit = s > COACH_HIT, t = hit ? s - COACH_HIT : 0;
+        const z = hit ? S(s) - D_TOWER + COACH.L / 2 * 0.85 : coachZ(s);
+        const y = 3.15 - 0.2 * smooth(0.03, 0.08, Math.max(0, s)) + 0.5 * smooth(0, 0.02, t);
+        coach.group.position.set(COACH.x, y, z);
+        busEuler.set(-0.08 * smooth(0, 0.03, t), 0.1 * smooth(0, 0.05, t), 0.06 * smooth(0, 0.05, t), 'YXZ');
+        coach.group.quaternion.setFromEuler(busEuler);
+        coach.uCrush.value = smooth(0, 0.015, t);
+        coach.glassM.color.setHex(s > 0.004 ? 0x050607 : 0x141b22);
+        if (s > 0.04 && !hit) for (const [sx, sz] of [[-1.15, -3.7], [1.15, -3.7], [-1.15, 3.5], [1.15, 3.5]]) sparks.spray(560 + sx * 3 + sz, v, COACH.x + sx, 0.05, z + sz, 1.0, 3, 1.2);
+        if (hit && t < 0.06) for (let j = 0; j < 20; j++) sparks.spray(580 + j, v, COACH.x - 1.2 + (j % 5) * 0.6, 0.4 + (j % 7) * 0.45, z - 4, 5 * (1 - t / 0.06), 4, 3.5);
+      }
+      // the bus's front pieces: left with the stair tower (fixed), so they race past you like the ground
+      BITS.forEach((bt, k) => {
+        const t = s - bt.s0;
+        for (const m of bitM) m.setMatrixAt(k, m4.makeScale(0, 0, 0));
+        if (t <= 0) return;
+        const y = bt.y + bt.vy * t - 4.9 * t * t;
+        if (y < 0.05) return;
+        const zf = busPath(bt.s0).z - BUS.L / 2 + 1.0;
+        const z = zf + (S(s) - S(bt.s0)) + bt.vz * t;
+        q.setFromEuler(e.set(bt.rx * 20 * t, bt.ry * 20 * t, 0));
+        m4.compose(p.set(bt.x + bt.vx * t, y, z), q, one.set(bt.sz * 1.6, bt.sz, bt.sz * 0.4));
+        one.set(1, 1, 1);
+        bitM[bt.col].setMatrixAt(k, m4);
+      });
+      for (const m of bitM) m.instanceMatrix.needsUpdate = true;
+      // the terminus wall: whole until the front car reaches it, broken after
+      {
+        const zw = S(s) - D_END - 0.6, broken = s > TRAIN_LEAVE[0];
+        wallWhole.visible = !broken; wallBroken.visible = broken; buffers.visible = !broken;
+        for (const m of [wallWhole, wallBroken, buffers]) m.position.set(VIA.x, 0, zw);
       }
       // ---- the train ----
       for (let k = 0; k < TRAIN.cars; k++) {
@@ -280,7 +337,7 @@ export function makeVehicles(scene, ctx) {
         chunkM.setMatrixAt(i, m4);
       });
       chunkM.instanceMatrix.needsUpdate = true;
-      train.winMat.color.setHex(s > 0.02 ? 0x0a0c0e : 0x223040);
+      train.winMat.color.setHex(s > 0.004 ? 0x0a0c0e : 0x223040);
       // ---- stalls ----
       stalls.forEach((st, i) => {
         const hs = stallHitS[i];
@@ -300,6 +357,15 @@ export function makeVehicles(scene, ctx) {
         st.can.visible = s < hs + 0.01;
         if (s > hs && s < hs + 0.06) for (let j = 0; j < 4; j++) sparks.spray(800 + i * 5 + j, v, st.x, 0.9, z - 1, 0.6, 2, 0.5);
       });
+      FRUIT.forEach((f, k) => {
+        const hs = stallHitS[f.i], st = stalls[f.i], t = s - hs;
+        if (t <= 0) { m4.compose(p.set(st.g.position.x + f.dx * 0.6, 1.14, st.g.position.z + (k % 2) * 0.15), q.identity(), one); fruitM.setMatrixAt(k, m4); return; }
+        const y = 1.1 + f.vy * t - 4.9 * t * t;
+        if (y < 0.05) { fruitM.setMatrixAt(k, m4.makeScale(0, 0, 0)); return; }
+        m4.compose(p.set(st.x + f.dx + f.vx * t, y, st.z + drift(hs, 0.55 * 9.81) + f.vz * t), q.identity(), one);
+        fruitM.setMatrixAt(k, m4);
+      });
+      fruitM.instanceMatrix.needsUpdate = true;
       // ---- scooters ----
       scoots.forEach((sc, i) => {
         const hs = scootHitS[i];

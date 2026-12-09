@@ -12,12 +12,12 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { makeSky } from './sky.js';
-import { makeGround } from './ground.js';
+import { makeGround, GU } from './ground.js';
 import { makeCity, CU, hazed } from './city.js';
 import { makeProps } from './props.js';
 import { makeOverlay } from './overlay.js';
 import { WD, LATE, ghost, lateObj } from './late.js';
-import { state, VIDEO_DURATION, V_END, S, storyOf, SLOW, B } from './timeline.js';
+import { state, VIDEO_DURATION, V_END, V_STOP, S, storyOf, rateAt, speed, B } from './timeline.js';
 import { smooth, wobble, clamp, keys, lerp, DEG } from './util.js';
 
 const W = 1080, H_PX = 1920;
@@ -61,7 +61,7 @@ makeProps(world, ctx);
 // ---------- what travels with you (layer 1) ----------
 const movers = [];
 async function addMovers() {
-  const mods = [['./people.js', 'makePeople'], ['./vehicles.js', 'makeVehicles'], ['./debris.js', 'makeDebris'], ['./plane.js', 'makePlane']];
+  const mods = [['./people.js', 'makePeople'], ['./vehicles.js', 'makeVehicles'], ['./debris.js', 'makeDebris'], ['./end.js', 'makeEnd']];
   for (const [file, fn] of mods) {
     try {
       const m = await import(file);
@@ -183,22 +183,24 @@ composer.addPass(finish);
 // keys [v, x, y, z (your frame), look x, look y, look z, fov]: standing at frame 0, dropping with you as you go down
 // (0:00.6-0:03), then riding low over your back; it drifts closer to the road and a little left as the end nears.
 const CAMK = [
-  [0.0, 1.45, 1.8, 3.6, 1.2, 0.9, -60, 58],
-  [0.5, 1.45, 1.8, 3.6, 1.2, 0.9, -60, 58],
-  [3.2, 1.55, 1.5, 2.5, 1.5, 0.8, -60, 58],
-  [5.4, 1.55, 1.48, 2.5, 1.5, 0.85, -60, 58],
-  [6.6, 1.6, 1.48, 2.5, 8.5, 0.9, -60, 58],      // a look right at the bus as the stair tower clips it
-  [8.6, 1.6, 1.48, 2.5, 8.5, 0.9, -60, 58],
-  [10.2, 1.55, 1.46, 2.5, 1.5, 0.9, -60, 58],
-  [13.0, 1.55, 1.46, 2.5, 2.0, 1.6, -60, 58],
-  [14.0, 1.6, 1.46, 2.5, 6.0, 2.6, -60, 58],      // and at the train as it flies off
-  [17.0, 1.6, 1.46, 2.5, 6.0, 2.6, -60, 58],
-  [19, 1.5, 1.46, 2.5, 1.4, 1.3, -60, 58],
-  [23, 1.5, 1.46, 2.5, 1.4, 3.6, -60, 58],
-  [29, 1.5, 1.46, 2.5, 1.4, 3.6, -60, 58],
-  [33, 1.45, 1.44, 2.5, 1.3, 3.0, -60, 60],
-  [40, 1.45, 1.4, 2.4, 1.3, 5.0, -60, 63],
-  [45, 1.4, 1.34, 2.3, 1.2, 7.5, -60, 66],
+  [0.0, 1.45, 1.8, 3.6, 1.2, 0.9, -60, 58],        // walking with you at normal speed
+  [1.2, 1.45, 1.8, 3.6, 1.2, 0.9, -60, 58],        // the stop
+  [3.5, 1.5, 1.68, 3.2, 1.3, 0.85, -60, 58],
+  [9.0, 1.55, 1.46, 2.5, 1.5, 0.85, -60, 58],      // you are down: low over your back
+  [11.0, 1.55, 1.46, 2.5, 1.5, 0.85, -60, 58],
+  [12.0, 1.6, 1.48, 2.5, 15.0, 0.9, -60, 58],      // a look right: the stair tower takes the bus's front off
+  [13.8, 1.6, 1.48, 2.5, 15.0, 0.9, -60, 58],
+  [15.2, 1.55, 1.46, 2.5, 1.5, 0.9, -60, 58],
+  [17.4, 1.55, 1.46, 2.5, 1.8, 1.4, -60, 58],
+  [18.2, 1.6, 1.48, 2.5, 10.0, 3.0, -60, 58],      // a look right and up: the train through the terminus wall
+  [21.0, 1.6, 1.48, 2.5, 10.0, 3.0, -60, 58],
+  [22.6, 1.55, 1.46, 2.5, 1.4, 1.6, -60, 58],
+  [28.2, 1.55, 1.46, 2.5, 1.6, 1.6, -60, 58],
+  [29.2, 1.55, 1.46, 2.5, 6.0, 1.4, -60, 58],      // the train comes down ahead on the right
+  [31.0, 1.55, 1.46, 2.5, 6.0, 1.4, -60, 58],
+  [32.5, 1.5, 1.46, 2.5, 1.4, 2.2, -60, 59],
+  [38, 1.45, 1.42, 2.4, 1.3, 4.0, -60, 62],
+  [45, 1.4, 1.34, 2.3, 1.2, 6.5, -60, 66],
 ];
 const ck = (v, j) => keys(CAMK.map((k) => [k[0], k[j]]), v);
 const tgt = new THREE.Vector3();
@@ -208,8 +210,11 @@ function camPose(v, cam, shakeK = 1) {
   cam.up.set(0, 1, 0);
   cam.lookAt(tgt);
   cam.fov = ck(v, 7);
+  // walking: a gentle step bob; the stop: one hard jolt (the camera is thrown down and forward), then the ride
+  if (v < V_STOP) { cam.position.y += 0.025 * Math.abs(Math.sin(v * Math.PI * 1.8)); cam.rotation.z += 0.004 * Math.sin(v * Math.PI * 1.8); }
+  { const d = v - V_STOP; if (d >= 0) { const j = Math.exp(-d / 0.35); cam.rotation.x -= 0.06 * j * shakeK; cam.rotation.z += 0.035 * j * Math.sin(d * 9) * shakeK; cam.position.y -= 0.12 * j * shakeK; } }
   // a ride over rough asphalt: small, fast jolts plus a slow sway (rotation in the same YXZ order as the blur's camera)
-  const sh = (0.0022 + 0.002 * smooth(0, 3, v)) * shakeK;
+  const sh = (v < V_STOP ? 0.0005 : 0.0022 + 0.002 * smooth(V_STOP, 4, v) + 0.0015 * smooth(20, 40, v)) * shakeK;
   cam.rotation.x += wobble(v * 9, 1) * sh + wobble(v * 0.5, 2) * 0.004;
   cam.rotation.y += wobble(v * 7, 3) * sh * 0.8 + wobble(v * 0.4, 4) * 0.004;
   cam.rotation.z += wobble(v * 6, 5) * sh * 0.7 + wobble(v * 0.3, 6) * 0.006;
@@ -231,13 +236,15 @@ function update(v) {
   // ---- the sky and its light (a clear tropical afternoon) ----
   const su = sky.uniforms;
   su.uSun.value.copy(SUN); su.uT.value = v * 0.0; su.uWind.value = 0;
-  su.uHi.value.setRGB(0.12, 0.3, 0.66); su.uLo.value.setRGB(0.6, 0.73, 0.88);
+  su.uHi.value.setRGB(0.07, 0.22, 0.6); su.uLo.value.setRGB(0.48, 0.64, 0.86);
   CU.uSun.value.copy(SUN); CU.uSkyHi.value.copy(su.uHi.value); CU.uSkyLo.value.copy(su.uLo.value); CU.uSunCol.value.setRGB(1.0, 0.9, 0.75);
   CU.uHaze.value.setRGB(0.6, 0.71, 0.86); CU.uHazeD.value = 6500;
   // the shadow camera sits over the stretch just ahead of you
   sunL.target.position.set(4, 0, -48);
   sunL.position.copy(sunL.target.position).addScaledVector(SUN, 350);
   sunL.target.updateMatrixWorld();
+  // how far the ground moves in one frame (the paving's joints fade once they would step past each other)
+  GU.uTravel.value = speed(s) * rateAt(v) / 60;
   // ---- what travels with you ----
   for (const m of movers) m.frame(v, s, Ss, { camera, world });
   // ---- the camera ----
@@ -262,8 +269,10 @@ function update(v) {
   bloom.strength = 0.2;
   const F = finish.uniforms;
   F.uTime.value = v;
-  F.uWhite.value = window.__cover ? 0 : st.white;
-  F.uAb.value = 0.12;
+  // the stop: one hard frame (a flash and a colour split), easing over the next few frames
+  const hitK = v >= V_STOP ? Math.exp(-(v - V_STOP) / 0.06) : 0;
+  F.uWhite.value = window.__cover ? 0 : Math.max(st.white, 0.45 * hitK);
+  F.uAb.value = 0.12 + 1.6 * hitK;
   st.hide = smooth(0.4, 0.9, st.white);
   overlay(v, st);
   return st;

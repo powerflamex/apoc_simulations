@@ -90,6 +90,20 @@ const LOOK = /* glsl */ `
         // some spandrels hang on a while
         col = mix(col, base * 0.45, (1.0 - strip) * gone * (1.0 - spand) * 0.8 * ok);
         totalEmissiveRadiance += refl * base * (0.25 + 0.5 * fres) * (1.0 - gone) * ok;
+        // the red steel lattice (diagrid) on its faces and its red corner columns: it stays when the glass goes, so the
+        // tower keeps a strong shape and colour against the sky
+        {
+          float P = W / 3.0;
+          float da = abs(fract((u + y) / P + 0.5) - 0.5), db = abs(fract((u - y) / P + 0.5) - 0.5);
+          float dd = min(da, db) * P * 0.7071;
+          float aa = max(fw.x * colW, 0.05) * 1.5;
+          float member = 1.0 - smoothstep(1.35, 1.35 + aa, dd);
+          float edge = 1.0 - smoothstep(2.2, 2.2 + aa, min(u, W - u));
+          float m = max(member, edge) * step(g0, y);
+          vec3 red = vec3(0.9, 0.07, 0.03) * (0.85 + 0.15 * h21(floor(vec2(u, y) * 0.2)));
+          col = mix(col, red, m);
+          totalEmissiveRadiance += vec3(0.3, 0.02, 0.005) * m;
+        }
         // the lobby: tall open bays between columns
         if (y < g0) {
           float bay = fract((u - 3.75) / 7.5);           // (columns at x = +-3.75, +-11.25...: you go in between two)
@@ -204,7 +218,7 @@ function facadeMaterial() {
         ${PARS}`)
       .replace('#include <emissivemap_fragment>', LOOK)
       .replace('#include <fog_fragment>', `#include <fog_fragment>
-        gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, 1.0 - exp(-length(vWP - cameraPosition) * (vS.y > 3.5 ? 0.55 : 1.0) / uHazeD));`);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, 1.0 - exp(-length(vWP - cameraPosition) * (vS.y > 3.5 ? 0.25 : 1.0) / uHazeD));`);
   };
   m.customProgramCacheKey = () => 'spin-facade-v1';
   // the shadow pass leans the boxes too
@@ -253,7 +267,7 @@ export function makeCity(world) {
     { x: -12, z: tz, w: T.w * 0.48, d: T.d * 0.6, h: 22, y: T.h + 26, kind: 4, col: 0x2c5878 },
   ];
   const ALL = [...BUILDINGS.map((b) => ({ x: b.x + b.side * b.dep / 2, z: -b.D, w: b.dep, d: b.w, h: b.h, y: 0, kind: b.kind, col: b.col, failS: b.failS, lean: b.lean, side: b.side })),
-    ...towerParts.map((p) => ({ ...p, failS: 2.9, lean: 0.11, tower: true }))];
+    ...towerParts.map((p) => ({ ...p, failS: 99, lean: 0, tower: true }))];
   const geo = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   const n = ALL.length;
   const aS = new Float32Array(n * 4), aCol = new Float32Array(n * 3), aL = new Float32Array(n * 4);
@@ -285,29 +299,7 @@ export function makeCity(world) {
     mesh, towerIndex: iT,
     frame(s) {
       CU.uS.value = s;
-      // the shaft's lean (same formula as the shader): pivot on its far foot line, toward (-0.45, -1)
-      const th = Math.min(0.11, (() => { const t = Math.max(0, s - 2.9); return 0.05 * t + 0.16 * t * t; })());
-      const d = new THREE.Vector2(-0.45, -1).normalize();
-      const P = towerParts[0];
-      const hd = Math.hypot(P.w, P.d) * 0.5;
-      const p0 = new THREE.Vector2(P.x, P.z).addScaledVector(d, hd * 0.7);
-      const lean = (x, y, z, out) => {
-        const rx = x - p0.x, rz = z - p0.y, hh = rx * d.x + rz * d.y;
-        const px = rx - d.x * hh, pz = rz - d.y * hh;
-        const nh = hh + y * Math.sin(th), ny = y * Math.cos(th);
-        return out.set(p0.x + px + d.x * nh, ny, p0.y + pz + d.y * nh);
-      };
-      for (const k of [1, 2]) {
-        const Q = towerParts[k];
-        lean(Q.x, Q.y, Q.z, shaftTop);
-        // rotation: about the axis perpendicular to d, by th
-        const axis = new THREE.Vector3(d.y, 0, -d.x).normalize();
-        const q = new THREE.Quaternion().setFromAxisAngle(axis, -th);
-        m4.compose(shaftTop, q, new THREE.Vector3(Q.w, Q.h, Q.d));
-        mesh.setMatrixAt(iT + k, m4);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-      return th;
+      return 0;
     },
   };
 }

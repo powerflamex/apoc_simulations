@@ -33,7 +33,7 @@ export function makeOverlay() {
     line.style.opacity = ((s.lineK || 0) * (1 - hide) * (ln ? 1 : 0)).toFixed(3);
     const tg = tagAt(v);
     if (tg) text(tag, tg);
-    tag.style.opacity = ((s.lineK || 0) * (1 - hide) * (tg ? 1 : 0)).toFixed(3);
+    tag.style.opacity = ((s.tagK || 0) * (1 - hide) * (tg ? 1 : 0)).toFixed(3);
     const pp = popupAt(v);
     if (pp) {
       text(popup, pp.text);

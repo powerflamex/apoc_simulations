@@ -4154,63 +4154,57 @@ Which floor do you live on? 👇
 
 ## Next Short. What if Earth stopped spinning for 5 seconds? — `week 10/spin-stops-5s/out/spin-stops-5s_v4_1080x1920_60fps_tiktok.mp4`
 
-45.45 s, loops (built Dec 8 from the owner's brief; beat list, physics and what changed from the brief in `week 10/spin-stops-5s/BEATS.md`,
-numbers in `week 10/spin-stops-5s/physics.mjs`). The whole video is those 5 seconds in 9x slow motion (SLOW MOTION tag), one unbroken
-shot that travels with you: low behind your left shoulder (red hoodie), looking east down a palm avenue in a made-up equator city,
-the Sun low behind the camera. At the end of the avenue, 1.40 miles away: one glass tower, the ruler and the finish line.
-Counter: EARTH STOPPED FOR 0.00 s running evenly to 5.00 s; under it (from 0:05) TOWER: 7,388 FT AWAY falling to 0.
+45.45 s, loops (built Dec 8; reworked Dec 9 from the owner's notes on the first render: a normal street first, faster and
+faster, the ground must look like it moves, fixed things must hit what slides, four different stretches, no limbs in the road,
+a real train beat, plain words, a real hit at the tower). Beat list, the clock and the physics changes: `week 10/spin-stops-5s/BEATS.md`;
+numbers: `week 10/spin-stops-5s/physics.mjs`.
+One shot riding with you (red hoodie), low behind your shoulder, east down an avenue in a made-up equator city toward a red
+steel-lattice tower 1.40 miles away. The clock: 1.2 s at normal speed, then the stop, then slow motion that eases off all the
+way (26x at the stop, 12x from 0:11, 8x from 0:21, 5.5x from 0:33; it adds up to exactly 5.00 s). Counter: EARTH STOPS IN 1.20 s
+racing to 0, then EARTH STOPPED FOR 0.00 s to 5.00 s with a SLOW MOTION tag; under it (from 0:05) TOWER: 7,388 FT AWAY falling to 0.
 In order:
-0:00 the packed promenade at the instant the ground stops: people mid-step round you, the red bus ahead right, a metro train on the
-viaduct overhead right, the glass tower small at the end; the road is already a blur; a scream. Title (~5 s) and the counter.
-0:00.1-0:01 every window on both sides bursts at once (glass glitter, shop signs and awnings fly off), every lamp post folds flat
-away from you, the palms are stripped and bent over, their fronds hang in the air.
-0:01-0:03 the road grabs everyone's feet: the whole crowd pitches over east together (on their faces, backs, sides) and slides; the
-camera drops with you onto the road; tyres burst and sparks pour from every wheel.
-0:04 a car in the left lanes hits a traffic island and flips end over end (the cars beyond it have been flipping over it one by
-one since 0:00). 0:05 popup THE GROUND STOPPED; 0:06.4 caption "You didn't. You kept going at 1,040 mph."
-0:07 the camera looks right: the metro station's concrete stair tower clips the bus; its windows burst, it spins and tips, sparks.
-0:09.6 popup THE AIR KEEPS GOING; paper and furniture pour out of every floor and hang in the air; a block ahead starts to lean away;
-0:11 caption "You feel no wind. The buildings feel 1,040 mph."
-0:12 the market stalls sliding on your left hit a row of planters and burst.
-0:14 the camera looks right: where the metro track curves away the train bursts through the parapet and flies on straight, car
-after car, chunks of concrete flying with it; popup THE TRAIN FLIES OFF; 0:15.4 caption "Its track turned. At 1,070 mph, the train
-couldn't." 0:15-0:21 the cars in the second oncoming lane flip over its island one by one.
-0:17.5 the rental scooters and bikes hit a bike rack and cartwheel. 0:19.4 caption "Sliding slows you by only 13 mph a second."
-0:18-0:41 an airliner crosses ahead, low over the roofs, gear down, flying calmly while the city streams under it; 0:23.4 caption
-"Planes in the air feel nothing. Their air never stopped." 0:22-0:29 the third oncoming lane's cars flip over its island.
-0:26 the train comes down ahead on the right lanes (mostly behind the bus).
-0:28.6 caption "Even the tower is giving way: 27 psi on every wall." The tower, stripped to its floors, leans; blocks ahead give way.
-0:32.4-0:37 the avenue ends at a line of steel bollards: car after car hits it and cartwheels; 0:32.8 caption "You are still
-doing 990 mph."; 0:36 popup THE STREET ENDS: the bus
-slams into the granite statue's plinth and flips over it. 0:37.4 caption "Everything bolted down stopped. You didn't."
-0:38-0:45 the plaza: the crowd slides on toward the tower's base, which fills the frame; 0:42.8 caption "You hit it at 975 mph."
-0:45.0 the dark, glassless lobby fills the frame, the counter reaches 5.00 s: white; the loop cuts inside it to frame 0.
-Sound: the ground rushing under you, the roar of the whole sky hitting the city, grinding rims and sparks, every window bursting at
-once, tyres popping, a crash for each hit, the train's wheels screaming at the curve, the airliner's engines panned left to right,
-the tower groaning, a rising rush, the boom under the white; the owner's scream (0:00.1), "oh my god" (the train, 0:14.5), "nooo"
-(0:41.2).
+0:00 the market street at normal speed: you and the crowd walking, the red bus pulling away, the yellow metro train overhead
+right, the red tower at the end. Title (~5 s).
+0:01.2 THE STOP: one hard frame (a bang, a flash, the camera jolts), the road becomes a streak under everyone, the scream; every
+window bursts at once, the lamp posts fold flat, the palms are stripped.
+0:03-0:09 everyone pitches forward at once; you go down with the camera; sparks from every wheel; smoke streams off everyone
+sliding. 0:04.5 far left, the oncoming cars flip over a kerb island one after another.
+0:05 popup THE GROUND STOPPED; 0:06.5 caption "You didn't. You are still going 1,040 mph."
+0:07 the scooters on the right hit a bike rack and cartwheel. 0:09.5 the market stalls on your left smash into a row of concrete
+planters (fruit and crates fly); popup EVERY WINDOW BURSTS over the glass still hanging in the air.
+0:11 caption "The air keeps going too. It hits every building at 1,040 mph." Into the metro station's stretch (grey offices).
+0:12.5 the camera looks right: the station's concrete stair tower takes the front off the red bus; it falls back past you.
+0:14.3 caption "Anything bolted to the ground is now coming at you at 1,000 mph."
+0:18.5 the camera looks right and up: the line ends at a terminus wall and the yellow train bursts through it; its cars fly on
+over the right lanes ahead, chunks of concrete with them. 0:21 caption "The road only slows you by 13 mph every second."
+0:23 the glass towers; 0:26.5 a road bridge across the avenue: its middle pier rushes between the two streams of people, dark
+under the deck. 0:29.8 the train comes down ahead in plain view and skids. 0:28-0:33 the next oncoming lane's cars flip.
+0:34 caption "You reach that tower in 2 seconds." (the counter reads 3.00 s)
+0:34.5-0:38.5 the plaza: the oncoming cars still ahead hit its bollards and cartwheel; the red tower fills the top of the frame.
+0:41.7-0:43.5 the cars in the right lanes and the blue coach reach the tower first: they burst against its base, a lobby column
+breaks and the floor above sags, wreckage and dust blow back at you; the crowd ahead goes into the dust. 0:42.6 caption "You hit
+it at 975 mph." 0:44-0:45 the dust and the wreck fill the frame; 0:45.0 the counter reads 5.00 s: white; the loop cuts inside it.
+Sound: the street, then a bang at the stop, the scream, the glass, a roar that grows louder and higher as the slow motion eases
+off, grinding and sparks, a crash for each hit (louder the nearer), the train's wheels screaming before the wall, the bridge pier's
+whoosh, a rising rush, the boom under the white; the owner's scream (0:01.2), "oh my god" (the train, 0:19.1), "nooo" (0:41.4).
 
 The numbers (`physics.mjs`): the equator moves 465.1 m/s = 1,040 mph (one turn in 23 h 56 min). Sliding and tumbling on asphalt
-(mu ~0.6) costs you 13 mph a second, so in 5 s you slide 2,252 m (1.40 miles, 7,388 ft) and are still doing 975 mph. The air
-keeps going too, so you feel no wind at first (by 5 s it is 66 mph faster than you); everything fixed to the ground meets a Mach
-1.33 wind: 18 psi of 1/2 rho v^2, 27 psi on a wall facing it (the air piles up behind a shock). Window glass breaks at ~1 psi, a
-street light takes ~1/23 of that wind, an office block's frame ~1/3-1/6 of the push. People go down in ~0.31 s (2.8 s of video).
-The train was running east at 31 mph and its wheels skid on steel (it loses only 3 mph a second): it leaves the curve at 1,070 mph.
-Changed from the brief (all in BEATS.md): 1,040 mph not 1,037 (the 24 h figure); the tower is 1.40 miles away, not 1.44; the wind
-hits every building at the same instant, so all the windows burst at 0:00, not in a wave at 0:10, and the posts and trees fold and
-are stripped at once instead of whipping through the crowd standing; the gantry folds too, so the bus is clipped by the station's
-concrete stair tower; the glass lobby can't be glass at the end (it burst at 0:00): the end is the open lobby; the train doesn't
-drop behind you (its wheels skid on steel, it loses less speed than you), so it flies off where its track curves and lands ahead;
-the canal is dropped (its water leaves the instant the ground stops and stays as far ahead as the canal was).
-Honest notes: nobody would live through this (sliding alone turns 2.7 kW per kg of you into heat); no one is shown hurt. The
-falls are timed by the physics; the bounces, rolls and poses are drawn. Near the ground and round every building the air would
-be churned by shock waves; it is shown calm round you. Palms are shown bending (they are flexible); a stiff 40 cm trunk would snap.
-Which blocks give way and when, and the tower's lean (~6 degrees by the end), are drawn from "3-6x what the frames can take", not
-worked out. The speeds the cars, the bus and the stalls keep after each hit are drawn. The airliner is lower over the roofs than a
-real approach would be. The city is made up.
+(mu ~0.6) costs you 13 mph a second, so in 5 s you slide 2,252 m (1.40 miles, 7,388 ft) and hit the tower at 975 mph. The whole
+sky keeps going too, so every wall in the city meets a 1,040 mph wind at the same instant (all the glass goes in the first 0.03 s).
+Changed from the owner's rework notes, on physics: EVERY WINDOW BURSTS goes up at 0:09.5 over the glass still in the air, because
+the windows all burst at 0:01.2 while the title is up; the train can't drop behind you (its wheels skid on steel, it loses less
+speed than you), so it flies on ahead; the red bus loses its front and most of its lead at the stair tower, so it falls back past
+you, and the bus that reaches the tower with the cars is a second one (a blue coach) further ahead; the dust at the tower sits in
+the air piled against it, so from you it comes at you with the tower. Cut: the tower's lean and its caption, the plane and its
+caption, the statue, the bollards in the right lanes (those cars must reach the tower).
+Honest notes: nobody would live through this (sliding alone turns 2.7 kW per kg of you into heat); no one is shown hurt (people
+vanish into the dust at the tower). The falls are timed by the physics (flat in 0.31 s); the bounces, rolls and poses are drawn.
+Near the ground and round every building the air would be churned by shock waves; it is shown calm round you. Palms are shown
+bending; a stiff trunk would snap. The speeds the cars, buses and stalls keep after each hit, and how far the dust is thrown back,
+are drawn. The city is made up.
 Upload questionnaire: "None of the above" (a disaster, nobody is shown hurt).
-Cover: `week 10/spin-stops-5s/out/spin-stops-5s_v4_cover.png` (`node render.mjs --cover 33.6`: the stripped tower big in the
-middle, the bus sliding in its sparks, the whole crowd tumbling down the patterned promenade, your red shoulder in the corner;
+Cover: `week 10/spin-stops-5s/out/spin-stops-5s_v4_cover.png` (`node render.mjs --cover 40.5`, remade Dec 9: the red steel-lattice
+tower big in the middle of the plaza, the oncoming cars cartwheeling over the bollards at its foot, the crowd sliding at it;
 "WHAT IF / Earth / stopped spinning for 5 seconds?").
 
 **YouTube title** (56 characters, the emoji counted as 2):
@@ -4223,97 +4217,13 @@ What if Earth stopped spinning for 5 seconds? 🌍 #whatif
 
 ```
 The ground stops dead. You don't: you, the crowd, every car and the air keep going at 1,040 mph.
-Every window on Earth bursts at the same instant. Every wall feels 27 psi of wind.
-Sliding only slows you by 13 mph a second: in those 5 seconds you cover 1.4 miles.
-Planes in the air feel nothing. Their air never stopped.
-(Slow motion: 5 real seconds shown over 45.)
+Every window bursts at the same instant. Anything bolted to the ground is now coming at you.
+The road only slows you by 13 mph every second: you hit the tower at the end of the street at 975 mph.
+(Slow motion: 5 real seconds shown over 44.)
 
 Where would you want to be when it stops? 👇
 
 #whatif #earth #physics #science #simulation
-```
-
-## Next Short. What if Jupiter crashed into Earth? — `week 10/jupiter-hits/out/jupiter-hits_v4_1080x1920_60fps_tiktok.mp4`
-
-47.3 s, loops (built Dec 8 from the owner's brief, the Mars sequel; fix pass Dec 9 on his three notes; beat list, physics table,
-every change to the brief and every popup/caption against its event in `week 10/jupiter-hits/BEATS.md`). One spot the whole video:
-the top of the wide stone steps at the head of a harbour at dusk, packed, five people right by you; the lower quay below (a glass
-cafe, a fountain, cafe tables, lamps along the railing, a police car), the inner harbour between lit waterfront buildings, and 2 miles
-across the bay a skyline with one supertall tower. The Sun has just set behind you; Jupiter, ahead and high, is the light.
-Counter: JUPITER HITS YOU IN 30:00 racing (a time-lapse), the last real second in slow motion (tenths, then thousandths ticking
-evenly to 00:00.000 on the white). Under it: JUPITER: n MILES AWAY (feet in the last second).
-In order:
-0:00 Jupiter's lower half over the skyline, 53 degrees wide, its bands and the Great Red Spot; the lit harbour; the crowd films and
-points; a scream; title. 0:01.2 the water slides off the quay steps, then its edge runs out across the harbour (boats settle and tip
-on the mud) to the harbour mouth by 0:09.6. 0:04.3 the first quake: the cafe's glass front bursts. Popup THE SEA RUNS TO JUPITER
-(0:05.2), caption (0:06.8). 0:06.6 the tower crane goes over across the harbour. 0:08-0:14 meteors from its ring, and house-size
-boulders streaking in on fire: 0:08.7 one explodes over the skyline, then they hit the harbour floor (0:10.3, 0:12.5), a waterfront
-front (0:10.75), the harbour 96 m from you (0:11.25: a fireball and a mushroom of smoke, the ground jolts) and the hotel tower
-(0:11.9), leaving fires burning. Popup ITS RINGS HIT US, caption. 0:12 the aurora. 0:13.5 the lights go out toward you;
-phone torches. Popup THE LIGHTS GO OUT, caption. 0:15 its lower edge sinks behind the skyline with the Red Spot on it.
-0:16.2 the phone goes up over the heads; a lane is open down the steps. From here Jupiter's face is a churning ceiling of bright
-zones and dark brown cloud lanes and cloud towers, streaming outward and growing as it closes. 0:17 the second quake: the steps
-crack down the middle and their left side drops, the cafe folds, a lamp post falls. 0:19.4 EVERYTHING SLIDES (popup): every
-table and chair slides to the railing in one mass, the fountain pours across the quay, the police car rolls through the railing
-and drops onto the mud, the people by you are dragged down a step and grab the handrail; caption (a fifth of your weight).
-0:23 THE BAY SLIDES AWAY (popup): the grounded boats, the tour boat (rolling over), the car and the crane slide away over the mud
-toward Jupiter, ploughing furrows; caption (nearly a quarter of your weight). 0:26.5 the near block on the left sheds its 104 m
-front into the harbour, its dust streaming toward Jupiter; 0:27.4 the supertall breaks. 0:28 the quay's front edge tears off with
-the railing and the furniture and slides out over the mud; caption (its tide 3 million times the Moon's). 0:30.1 it hits the
-Earth 3,100 miles away: a flash on the horizon, the shadows swing toward you, a glow stays and widens; caption. 0:31 a ragged
-front of turbulent fire climbs off the horizon, its clouds lit from below, lightning; popup THE SKY CATCHES FIRE (0:33.8), caption.
-0:38 everyone runs up the steps at you. 0:39.5 SLOW MOTION (caption to 0:44.3, then picture only): the wall of fire with a dark
-cloud mass over it comes in over the sea, swallows the skyline (0:43-0:43.5), crosses the bay, the harbour, the crane and the
-boats, the quay; 0:46.85 white; the loop cuts inside it to frame 0.
-
-The numbers (`week 10/jupiter-hits/physics.mjs`, top of `src/timeline.js`): Jupiter falls straight in toward the Earth's centre, the
-point under it 45 degrees round the Earth from you (straight ahead, over the sea), 15 km/s far out and 59.6 km/s (36.7 mi/s, 133,000
-mph) at the end. 30 min out its cloud tops are 54,500 mi away and it is 53 degrees wide. Its tide: 335,000x the Moon's at 30 min,
-3.4 million x at the end. It pulls you sideways (toward it) with 2.9% of your weight at 30 min, 20% at ~3 min, 31% at the end (it
-feels like the ground tipping 19 degrees toward the bay); you weigh 0.9% less at 30 min, 8% less at the end. Earth's centre crosses
-its main ring 17 to 14.7 min out (the ring then the halo's dust to 4.7 min); inside its Roche limit (67,400 mi from its centre) from
-9.9 min. Its magnetic field at Earth: 0.35 gauss at 30 min (as strong as Earth's own), 1.5 at ~8 min (3x), 3.5 at the end. It touches
-the Earth 3,109 mi ahead of you 33.8 s before its clouds reach you.
-Corrections to the brief: 54,000 mi and 53 degrees at 30 min (not 62,000 and 50: it speeds up on the way in); you weigh 8% less, not a
-third (a third needs it straight overhead; over the bay most of its pull is sideways, so the beat is everything sliding toward it, not
-floating); the counter says JUPITER HITS YOU IN (it touches the Earth 34 s earlier, 3,100 mi away; a caption says so); rings only, not
-its small moons (Earth would almost surely miss them); the ring of fire starts at the horizon ahead and climbs (not all round); the
-Red Spot reaches the skyline at ~0:15 (it is on Jupiter's lower half, so it sinks as Jupiter nears), not 0:27.
-Honest notes: the Earth's own turn (7.5 degrees in the half hour) is ignored, so Jupiter stays put in the sky; the bay's water is drawn
-running out at the slope its pull asks for (real water may lag) and the far sea's rise toward it is capped; on wet mud a pull of a
-fifth to a quarter of your weight does slide boats, but real mud may grip harder (drawn sliding freely); its face is
-drawn, not a photo (its bands, ovals and Red Spot are where they really are); lightning on its day side is my guess at how it would
-look; the meteors of a 2-minute ring crossing are squeezed into ~4 s, and the people and short events (the furniture, the car, the boats
-sliding over the mud) run at watching speed while the counter races; the burning front is held 22-26 degrees up in the last 10 s so it
-reads as a wall (by the numbers alone it would cover the whole sky from ~0:41); the burning sky's heat would kill you a second or two before its clouds arrive; the picture keeps you to the end, and
-no one is shown hurt; Jupiter's main ring is mostly dust and pebbles, and house-size boulders among its parent bodies are
-plausible but unproven.
-Upload questionnaire: "None of the above" (nobody is shown hurt).
-Cover: `week 10/jupiter-hits/out/jupiter-hits_v4_cover.png` (`node render.mjs --cover 8.55`: just before the first boulder hits, Jupiter's lower half filling the top
-of the frame with the Great Red Spot, meteors from its ring streaking across it, the dusk skyline, the bare harbour and the
-crowd on the steps; "WHAT IF / Jupiter / crashed into Earth?").
-
-**YouTube title** (53 characters, the emoji counted as 2):
-
-```
-What if Jupiter crashed into Earth? 🪐 #whatif #space
-```
-
-**YouTube description:**
-
-```
-Jupiter is 30 minutes away: 54,000 miles off and already 100 Moons wide.
-Its pull on the sea is 330,000x the Moon's: the harbour empties.
-Earth tears through its rings: thousands of meteors.
-Its magnetic field is 3x Earth's: every light goes out.
-Its pull drags you toward it with a quarter of your weight: the whole bay slides away.
-It hits the Earth 3,100 miles away. The sky catches fire.
-Its burning clouds reach you at 133,000 mph.
-The last second, in slow motion.
-
-Where would you watch it from? 👇
-
-#whatif #space #jupiter #science #simulation
 ```
 
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`

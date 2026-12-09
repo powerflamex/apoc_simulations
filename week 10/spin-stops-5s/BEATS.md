@@ -1,3 +1,65 @@
+# Rework, Dec 9: beat list (written before building)
+
+Owner's notes on the Dec 8 render: no normal street before the stop; one steady slow motion is repetitive; from 0:06 to 0:40
+it is one picture (the road doesn't look like it moves, nothing fixed comes at you, one look for 1.4 miles, flat poses);
+limbs sunk in the road; the train beat means nothing; "the tower is giving way" is stupid language with no proof; the crowd
+clips through the tower at the end. Kept: the question, the avenue and the tower as the finish line, you (red) with the
+camera behind your shoulder, EARTH STOPPED FOR n s, TOWER: n FT AWAY, physics.mjs's numbers, ~45 s, the loop in white.
+
+The clock: 1.2 s at normal speed, then the stop, then slow motion that eases off all the way (smoothed; it adds up to 5.00 s):
+26x at the stop, 12x from 0:11, 8x from 0:21, 5.5x from 0:33. The ground passes 0.3 m a frame at 0:09, 0.6 at 0:13, 0.9 at
+0:25, 1.35 at 0:40. Everyone is off their feet by 0:09.
+
+Four stretches of avenue (each its own picture): A market street (low painted shophouses, awnings, stalls, palms), B the
+metro station (the elevated line on the right ends at a terminus wall; grey offices; the station's stair tower), C the glass
+towers (tall glass on both sides, a road bridge across the avenue with a pier in the middle), D the plaza (open granite, palm
+rows, the tower). The ground: grey paving with joints, yellow strips, manhole covers, drain grates, zebra crossings and kerbs
+(marks that flash past), smoke trailing off everyone who slides, sparks off everything metal.
+
+| time | on screen | new / what fixed thing hits what | tower |
+|---|---|---|---|
+| 0:00 | Normal speed: you walk east down the market street in the crowd, a red bus passes, the yellow-and-red metro train runs overhead right. Title; counter EARTH STOPS IN 1.20 s racing down. Street noise. | | 7,388 ft |
+| 0:01.2 | THE STOP, one hard frame: a bang, the camera jolts, the road under everyone becomes a streak, the scream; the counter flips to EARTH STOPPED FOR 0.00 s, SLOW MOTION tag. | the stop | |
+| 0:01.3-0:02 | Every window on both sides bursts at once (glitter fills the air), every lamp post folds flat, the palms are stripped and bent, awnings and signs tear off. | everything at once | |
+| 0:03-0:09 | Everyone pitches forward at once (on faces, backs, sides), the camera drops with you; tyres burst into sparks. | people go down | |
+| 0:04.5 | Far left: the oncoming cars hit a kerb island one after another and flip end over end. | island flips cars (50 m) | |
+| 0:05 | Popup THE GROUND STOPPED; 0:06.4 caption "You didn't. You are still going 1,040 mph." | | |
+| 0:07 | The rental scooters on the right hit a bike rack and cartwheel. | rack takes scooters (25 m) | |
+| 0:09.5 | The market stalls sliding on your left smash into a row of concrete planters: crates, fruit and canopies burst. Popup EVERY WINDOW BURSTS (the glass storm hangs everywhere). | planters take stalls (18 m) | 6,900 ft |
+| 0:11-0:13.6 | Caption "The air keeps going too. It hits every building at 1,040 mph." Into the station: grey offices, the platforms overhead right. | stretch B | |
+| 0:12.5 | Camera looks right: the station's concrete stair tower takes the front off the red bus; it spins away, falls back past you in sparks. | stair tower takes the bus (35 m) | 6,550 ft |
+| 0:14-0:17 | Caption "Anything bolted to the ground is now coming at you at 1,000 mph." Pillars and folded posts stream past. | | |
+| 0:18.5 | Camera looks right: the line ends at a terminus wall; the yellow train bursts through it and flies on over the right lanes AHEAD of you, cars tumbling, chunks of concrete with it. | wall vs train | 5,850 ft |
+| 0:21-0:24 | Caption "The road only slows you by 13 mph every second." The train glides down ahead; the glass towers start. | stretch C | |
+| 0:26.5 | A road bridge across the avenue: its middle pier splits the crowd into two streams inches from you; dark under the deck. | the pier (1 m) | 4,500 ft |
+| 0:29.8 | The train comes down on the right lanes ahead in plain view, skids, its last car rolls. | | |
+| 0:32 | Left: the next oncoming lane's cars flip over their island. | | 3,350 ft |
+| 0:34 | Caption "You reach that tower in 2 seconds." (the counter reads 3.00 s) | | 2,900 ft |
+| 0:37-0:40 | The plaza: the oncoming cars still ahead hit the bollards at its edge and cartwheel; palm rows, fountain basin, flagpoles stream past. The red tower fills the top of the frame. | bollards take cars | 1,600 ft |
+| 0:42.5-0:44.6 | The cars and the blue coach ahead reach the tower first: they burst against its base, a lobby column breaks, the floor above sags, wreckage and dust blow back at you; the crowd ahead goes into the dust. 0:42.6 caption "You hit it at 975 mph." | the tower takes everything | 500 ft |
+| 0:44-0:45 | The dust and wreck fill the frame; 0:45.0 the counter reads 5.00 s: white (0.45 s), loop to frame 0. | | 0 |
+
+Words (at most 3 popups, 6 captions): popups THE GROUND STOPPED, EVERY WINDOW BURSTS; captions as above. Cut: the plane (its
+caption was banned and it means nothing without one), the tower's lean and its caption, the statue and the avenue's bollard
+line in the right lanes (the cars there must reach the tower), "THE TRAIN FLIES OFF", "THE AIR KEEPS GOING".
+Physics vetoes / notes: the glass bursts in the first 0.03 s (0:01.3-0:02), so EVERY WINDOW BURSTS goes up at 0:09.5 over the
+storm of glass still in the air, not at the moment itself (the title is up then). The train can't drop behind you (its
+wheels skid on steel), so it flies on ahead. The red bus loses its front and most of its lead, so it falls back past you; the
+bus that reaches the tower with the cars is a second one (a blue coach) further ahead. Dust from the hits at the tower sits in
+the stopped air there, so from you it comes at you with the tower. The tower doesn't lean in 5 s on screen (cut).
+
+## As built (Dec 9 rework)
+
+- The hits that read best: the stalls on the planters (0:09.5-0:10.4), the stair tower and the bus (0:12.5; the bus's crushed
+  front is on its far side, so what shows is the tower beside it and the bus falling back), the train past the end of the line
+  (0:19) and coming down ahead (0:29.8-0:30.4), the bridge pier rushing between the streams (0:26.5), the bollard flips (0:35-0:38),
+  the tower (0:42-0:45). The kerb-island flips (0:04-0:05) and the scooters (0:07) are small, at the edge of the crowd.
+- The cars in the lane-1 island cascade are thrown higher (10-13 m/s) so they show over the crowd and the market.
+- People are lifted clear of the road after posing (every joint checked with the size of what hangs off it); smoke puffs within
+  4.5 m of the lens are left out (they read as blurry bubbles).
+- The glass-tower stretch's paving is dark granite; the tower is a red steel lattice (diagrid) over dark glass, haze on it cut
+  to a quarter so it stays a strong red shape against the sky.
+
 # What if Earth stopped spinning for 5 seconds? Beat list (written before building, Dec 8)
 
 ONE unbroken shot, 9x slow motion (5.00 story seconds = 45 video seconds), SLOW MOTION tag. The camera travels with you, low

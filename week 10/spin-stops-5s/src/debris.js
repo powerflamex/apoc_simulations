@@ -52,7 +52,7 @@ const FRAG = (kind) => /* glsl */ `
       vec3 H = normalize(uSun + V);
       float gl = pow(max(dot(N, H), 0.0), 60.0);
       float fr = pow(1.0 - abs(dot(N, V)), 3.0);
-      col = vec3(0.06, 0.08, 0.09) + vec3(0.45, 0.55, 0.65) * fr * 0.6 + uSunC * gl * 9.0;
+      col = vec3(0.1, 0.13, 0.15) + vec3(0.5, 0.6, 0.7) * fr * 0.8 + uSunC * gl * 12.0 + vec3(0.25, 0.3, 0.32) * pow(max(dot(N, V), 0.0), 2.0);
     ` : kind === 'frond' ? `
       vec3 base = mix(vec3(0.16, 0.32, 0.08), vec3(0.34, 0.42, 0.12), vTint);
       col = base * (uAmb + uSunC * dif * 1.1);
@@ -108,11 +108,12 @@ export function makeDebris(scene) {
   };
   // ---- glass: every window at once (0.004-0.03 s) ----
   const glass = [];
-  for (let i = 0; i < 6000; i++) {
-    const near = i < 3600;
-    const f = onFacade(near ? -40 : 150, near ? 170 : 900);
+  // (dense: it must read as a storm of glass in the air round you, not a few flecks)
+  for (let i = 0; i < 14000; i++) {
+    const near = i < 9000;
+    const f = onFacade(near ? -40 : 150, near ? 230 : 900);
     if (!f) continue;
-    glass.push({ A: [f.D, f.x, f.y, 0.004 + 0.026 * R()], B: [8 + R() * 22, 5 + R() * 7, 0.09 + 0.16 * R(), R()], C: [-f.side * (0.4 + 3 * R()), 0, 3 + R() * 14, R()] });
+    glass.push({ A: [f.D, f.x, f.y, 0.004 + 0.026 * R()], B: [8 + R() * 22, 3 + R() * 6, 0.14 + 0.26 * R(), R()], C: [-f.side * (0.6 + 6 * R()), 0, 3 + R() * 14, R()] });
   }
   const shard = new THREE.BufferGeometry();
   shard.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.6, -0.2, 0, -0.1, 0.6, 0], 3));
