@@ -371,6 +371,17 @@
       "env": {
         "PORT": "5421"
       }
+    },
+    {
+      "name": "spin-stops-5s",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week 10/spin-stops-5s/server.mjs"
+      ],
+      "port": 5431,
+      "env": {
+        "PORT": "5431"
+      }
     }
   ]
 }

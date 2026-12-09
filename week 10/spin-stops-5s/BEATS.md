@@ -1,0 +1,76 @@
+# What if Earth stopped spinning for 5 seconds? Beat list (written before building, Dec 8)
+
+ONE unbroken shot, 9x slow motion (5.00 story seconds = 45 video seconds), SLOW MOTION tag. The camera travels with you, low
+behind your left shoulder, looking east down a palm avenue in a made-up equator city (mid-rise blocks of 5-14 floors), the Sun
+low behind the camera (west, 4 pm). Down the middle: a promenade with palms and lamp posts on its centre line; you and the crowd
+slide in two streams either side of that line. Right of it: three eastbound lanes under an elevated metro (train on it); left:
+three westbound lanes. At the end of the avenue, 1.40 miles away: one glass tower, 300 m tall, the ruler and the finish line.
+Counter: EARTH STOPPED FOR 0.00 s, running evenly to 5.00 s. Line under it (from 0:05): TOWER: 7,388 FT AWAY falling to 0.
+
+The numbers are `physics.mjs`'s. What changed from the brief and why is at the bottom.
+
+| time | on screen | new | the tower |
+|---|---|---|---|
+| 0:00 | Frame 0: the packed promenade at the instant the ground stops. People mid-step round you, cars and the red bus ahead-right, the metro train overhead-right, shiny glass and stone blocks, the tower small at the end. The road is already a blur under everyone. Title + counter 0.00. A scream. | everything at once | 7,388 ft |
+| 0:00.1-0:01 | Every window on both sides bursts at the same instant (glass glitter blows off every face); every lamp post folds flat away from you; the palms are stripped (fronds fly); awnings, signs, umbrellas tear off. | the wind hits | |
+| 0:01-0:03 | Everyone pitches: the road yanks their feet back. You fall forward onto your front (camera drops with you). Tyres burst: sparks pour from every car, the bus, the train's wheels. The crowd hits the road and slides. | people go down | |
+| 0:03-0:05 | Low and fast: folded posts and stripped palms stream through the gap between the two streams of sliding people. Cladding panels peel off the near blocks and tumble at you. The fronds and paper hang in the air around you. A car in the left lanes hits a traffic island and flips over in slow motion. | the slide | 6,700 ft |
+| 0:05 | Popup THE GROUND STOPPED. 0:06.4 caption "You didn't. You are still doing 1,040 mph." | | |
+| 0:07 | The metro station's stair tower clips the bus beside you: its front corner caves in, every window bursts, sparks; it starts to spin. | the bus spins | 6,200 ft |
+| 0:09.6 | Popup THE AIR KEEPS GOING. 0:10.9 caption "You feel no wind. The buildings feel 1,040 mph." Paper and furniture pour out of every floor; the first block ahead starts to lean away. | interiors, a block leans | 5,700 ft |
+| 0:12 | The market stalls sliding on your left hit a row of planters: fruit, crates and striped canopies burst over the crowd. | the market | |
+| 0:14 | The metro track curves away; the train can't: popup THE TRAIN FLIES OFF, its cars leave the curve one by one and fly on above the right lanes, sparks trailing. 0:15.6 caption "Its track turned. At 1,030 mph, the train couldn't." | the train flies | 5,000 ft |
+| 0:17.5 | The rental scooters and bikes sliding on the right hit a bike rack and cartwheel over the lanes. | scooters | |
+| 0:19 | 0:19.2 caption "Sliding slows you by only 13 mph a second." A block on the left gives way as you pass: its upper floors lean out and away. | a block falls | 4,300 ft |
+| 0:22 | An airliner crosses ahead, low, gear down, flying calmly while the city streams under it. 0:23.4 caption "Planes in the air feel nothing. Their air never stopped." | the plane | 3,800 ft |
+| 0:26 | The train comes down on the right lanes ahead and skids on, a fountain of sparks; its last car flips. | train lands | 3,300 ft |
+| 0:28 | The tower: stripped to its floors, it starts to lean away; its crown crumbles. Five people slide near you, each in a different pose that changes every ~3 s. 0:29 caption "That tower is hit by 27 psi. So will you be, at 980 mph." (wording tuned in timeline.js) | the tower bends | 2,900 ft |
+| 0:31-0:35 | Blocks ahead give way one after another; the hanging glass and fronds drift ahead of you (you slow, the air doesn't). | | 2,300 ft |
+| 0:36 | The avenue ends at a line of steel bollards: every car hits them at once and cartwheels onto the plaza. The spinning bus slams into the granite statue's plinth and flips over it. Popup THE STREET ENDS. | everything stops but you | 1,400 ft |
+| 0:39 | The plaza: the crowd slides on toward the tower's base, which now fills half the frame; its floors and columns are bare. Caption "You hit it at 980 mph. Nobody could live through this." | | 700 ft |
+| 0:42-0:45 | The tower's open, glassless lobby fills the frame: columns, dark floors, the wreckage piled against it. Counter reaches 5.00 at 0:45.0. White. | the hit | 0 ft |
+| 0:45.0-0:45.45 | Full white (loop point inside it), then frame 0. | loop | |
+
+Checks against CLAUDE.md: frame 0 = you in a packed crowd with the danger (the tower) on the axis and the road already a blur;
+by 0:07 a different picture (everyone down, glass gone, posts folded, the camera low, the bus hit); one spot (with you) and one
+danger getting closer, its distance in the line under the counter; something breaks near the camera every ~2-3 s; the tower is
+in frame from frame 0 with the floors of the side blocks, the bus and the train as rulers; the last picture is the tower filling
+the frame, then white; one popup or caption at a time, captions within 1 s of each popup; nobody is shown hurt.
+
+## What changed from the brief (the physics, `node physics.mjs`)
+
+- **1,040 mph, not 1,037.** Earth turns once every 23 h 56 min (against the stars); 1,037 is the 24 h figure.
+- **The tower is 1.40 miles away (7,388 ft), not 1.44.** You lose ~13 mph a second sliding, so you cover less than 1,040 mph x 5 s.
+  You are still doing 975 mph when you reach it.
+- **The wind hits everything at the same instant, not as you come to it.** The whole atmosphere keeps moving, so every window
+  bursts in the first hundredth of a second (at 0:00, not in a wave at 0:10), and every lamp post folds flat at once (the wind on
+  it is ~23x what it can take). So the posts and trees can't whip through the crowd standing: they stream past folded and
+  stripped. The traffic-light gantry folds too: the bus is clipped by the metro station's concrete stair tower instead.
+- **A wall feels ~27 psi, not 19** (19 psi is 1/2 rho v^2; at Mach 1.33 the air piles up behind a shock in front of every wall).
+- **The buildings don't stay standing:** stripped of glass, they still take a sideways push of ~0.6 g, 3-6x what their frames can
+  take, so blocks start to lean away (downwind) within seconds, and the tower too (it's the strongest: it only starts to lean).
+- **The glass lobby wall can't be glass at 0:44:** it burst at 0:00 with everything else. The end is the open lobby.
+- **The train doesn't drop behind you:** its wheels skid on steel (it loses only ~3 mph a second, less than you) and in the air it
+  loses nothing, so it stays ahead. The train beat became: it slides along its elevated track beside you, and where the track
+  curves away it flies on straight and comes down ahead.
+- **The canal is dropped:** its water leaves the canal the instant the ground stops, so it always stays as far ahead of you as the
+  canal was; it can't hang beside you when you reach the canal at 0:19.
+- **You feel no wind at first, but by 5 s the air is 66 mph faster than you** (you slow down, it doesn't): the hanging glass, fronds
+  and paper drift slowly ahead of you through the video.
+- **Torn-off light things (glass, paper, fronds) hang around you; heavy things (panels) keep coming at you, slowing.**
+- Nobody would live through this (the sliding alone turns 2.7 kW per kg of you into heat).
+
+## As built (Dec 8)
+
+- The camera looks right twice, briefly: at the bus as the station's stair tower clips it (0:06.6-0:08.6), and at the train as it
+  bursts through the curve's parapet (0:14-0:17, chunks of concrete fly on with the cars).
+- The oncoming (left) lanes each have a concrete traffic island: every car in the lane meets it in turn, the farthest first, and
+  flips over it, so there is a cascade of flips in the left lanes at 0:00-0:05, 0:15-0:21 and 0:22-0:29 (the cars in view flip
+  ~50, 75 and 85 m ahead at 0:04, 0:20.5 and 0:27.5). That fills the middle, where the first cut had nothing breaking near you.
+- The train comes down at 0:26-0:27 mostly behind the bus (both are in the right-hand roadway, in line from the camera): what
+  shows is the flight (0:14-0:25) and the chunks raining down with it.
+- The airliner crosses 300 m ahead and 50 m up, just over the roofs: the front-row blocks are capped at 11 floors (42 m) so it
+  reads against the sky below the captions. It is on screen ~0:18-0:41.
+- The tower: a set-back crown, no spire; stripped to dark floors and slab edges with a few blue panels still hanging; it leans
+  ~6 degrees away and a little left from 0:26. Its lobby columns stand either side of your line, so the last frames are its dark,
+  open lobby.

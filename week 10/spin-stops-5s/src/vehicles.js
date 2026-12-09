@@ -1,0 +1,320 @@
+// Everything on wheels, and the market: all of it keeps going with you when the ground stops (physics.mjs).
+//  - cars: the road grabs the tyres (the east end dips), the tread is ground off and the tyres burst within a few
+//    hundredths of a second; they slide on their rims and bellies (sparks from every wheel), slowly turning. One in the
+//    left lanes hits a traffic island at B.flip and flips end over end. At the end of the avenue every car hits the bollard
+//    line: it shears the bollards, loses a third of its speed and cartwheels back past you.
+//  - the bus: edging right as it pulled away, its front corner is clipped by the station's stair tower at B.bus: windows
+//    burst, it spins, tips, slides on in a shower of sparks, and at B.end slams into the statue's plinth and flips over it.
+//  - the train: skids along the viaduct beside you (sparks under every wheel); where the track curves away its cars fly
+//    off straight one by one, glide down over the right lanes and land ahead, skidding on.
+//  - the market stalls and the rental scooters slide with you until the planters and the bike rack stop them.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { makeFleet } from './cars.js';
+import { makeBus } from './bus.js';
+import { CARS, FLIP, BUS, BUS_HIT, busPath, TRAIN, trainFront, D_CURVE, STALLS, D_PLANT, SCOOT, D_RACK, STATUE, D_BOLLARDS, ISLAND, TRAIN_LEAVE, STALL_HIT, SCOOT_HIT } from './layout.js';
+import { S, drift, DEC, SLOW, V0 } from './timeline.js';
+import { rng, clamp, smooth, lerp } from './util.js';
+
+const G = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
+const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), e = new THREE.Euler(0, 0, 0, 'YXZ');
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+
+// ---------------- sparks: short glowing streaks, additive, billboarded along their direction ----------------
+export function makeSparks(scene, n) {
+  const geo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);
+  const off = new Float32Array(n * 4), dir = new Float32Array(n * 4);
+  geo.setAttribute('aP', new THREE.InstancedBufferAttribute(off, 4));     // xyz, width
+  geo.setAttribute('aD', new THREE.InstancedBufferAttribute(dir, 4));     // xyz (length included), brightness
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: /* glsl */ `
+      attribute vec4 aP; attribute vec4 aD; varying float vB; varying vec2 vU;
+      void main() {
+        vec3 a = aP.xyz, d = aD.xyz;
+        vec3 mid = a + d * position.y;
+        vec3 toCam = normalize(cameraPosition - mid);
+        vec3 side = normalize(cross(d + vec3(1e-5), toCam));
+        vec3 wp = mid + side * position.x * aP.w;
+        vB = aD.w; vU = vec2(position.x * 2.0, position.y);
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying float vB; varying vec2 vU;
+      void main() {
+        float a = (1.0 - vU.x * vU.x) * (1.0 - vU.y * 0.85);
+        gl_FragColor = vec4(vec3(1.0, 0.62, 0.22) * vB * a + vec3(1.0, 0.9, 0.7) * vB * a * a * 0.8, 1.0);
+      }`,
+  });
+  const mesh = new THREE.InstancedMesh(geo, mat, n);
+  mesh.frustumCulled = false; mesh.castShadow = false;
+  scene.add(mesh);
+  let k = 0;
+  return {
+    mesh,
+    begin() { k = 0; },
+    // one streak from (x, y, z) along (dx, dy, dz), width w, brightness b
+    add(x, y, z, dx, dy, dz, w, b) { if (k >= n) return; off.set([x, y, z, w], k * 4); dir.set([dx, dy, dz, b], k * 4); k++; },
+    // a spray of sparks thrown back from a grinding contact (seeded flicker)
+    spray(id, v, x, y, z, I = 1, count = 4, back = 1) {
+      for (let j = 0; j < count; j++) {
+        const ph = (v * (5.3 + (j % 3)) + id * 0.618 + j * 0.37) % 1;
+        const h = Math.sin(id * 12.9898 + j * 78.233 + Math.floor(v * 5.3 + id * 0.618 + j * 0.37) * 3.1) * 43758.5453 % 1;
+        const r = (h + 1) % 1;
+        const L = (0.4 + 1.6 * r) * back * (1 - ph * 0.6);
+        this.add(x + (r - 0.5) * 0.3, y + 0.1 + ph * 0.45, z + ph * 1.6 * back, (r - 0.5) * 0.7, 0.15 + 0.8 * r * (1 - ph), L * 2.2, 0.08 + 0.09 * r, I * (1 - ph) * (5 + 6 * r));
+      }
+    },
+    commit() { for (let i = k; i < n; i++) { off.set([0, -100, 0, 0], i * 4); dir.set([0, 0, 0, 0], i * 4); } geo.attributes.aP.needsUpdate = true; geo.attributes.aD.needsUpdate = true; mesh.count = n; },
+  };
+}
+
+// ---------------- the train cars ----------------
+function makeTrainMesh(scene, ctx) {
+  const L = TRAIN.carL - 0.6, H = 3.6, W = 2.9;
+  const body = G([new THREE.BoxGeometry(W, H - 0.5, L).translate(0, 0.55 + (H - 0.5) / 2, 0), new THREE.BoxGeometry(W - 0.3, 0.3, L - 0.4).translate(0, H + 0.2, 0)]);
+  const stripe = G([...[-1, 1].map((s) => new THREE.BoxGeometry(0.04, 0.22, L).translate(s * (W / 2 + 0.01), 1.15, 0))]);
+  const wins = G([...[-1, 1].map((s) => new THREE.BoxGeometry(0.04, 1.05, L - 2.2).translate(s * (W / 2 + 0.015), 2.45, 0)), new THREE.BoxGeometry(W - 0.6, 1.2, 0.04).translate(0, 2.5, -L / 2 - 0.02)]);
+  const under = G([new THREE.BoxGeometry(W - 0.5, 0.6, L - 1).translate(0, 0.45, 0), ...[-1, 1].flatMap((s) => [-1, 1].map((sd) => new THREE.CylinderGeometry(0.42, 0.42, W - 0.4, 12).rotateZ(Math.PI / 2).translate(0, 0.42, s * (L / 2 - 2.6) + sd * 1.1)))]);
+  const n = TRAIN.cars;
+  const mk = (g, mat) => { const m = new THREE.InstancedMesh(g, mat, n); ctx.shadowy(m); scene.add(m); return m; };
+  const winMat = new THREE.MeshStandardMaterial({ color: 0x223040, roughness: 0.1, metalness: 0.3 });
+  return { L, H, W, parts: [mk(body, ctx.plainMat(0xd8dade, 0.35, { metalness: 0.35 })), mk(stripe, ctx.plainMat(0x1f6fd0, 0.5)), mk(wins, winMat), mk(under, ctx.plainMat(0x1c1d20, 0.8))], winMat };
+}
+
+// ---------------- a market stall: a wooden table with crates of fruit and a striped canopy ----------------
+function makeStallMesh(ctx, canopy) {
+  const g = new THREE.Group();
+  const wood = ctx.plainMat(0x7a5634, 0.85), fruitC = [0xe8a020, 0xd23a20, 0x5aa02a, 0xf0d040][canopy % 4];
+  g.add(new THREE.Mesh(G([new THREE.BoxGeometry(2.0, 0.08, 1.2).translate(0, 0.85, 0), ...[-0.9, 0.9].flatMap((x) => [-0.5, 0.5].map((z) => new THREE.BoxGeometry(0.07, 0.85, 0.07).translate(x, 0.42, z))),
+    ...[-0.9, 0.9].map((x) => new THREE.BoxGeometry(0.06, 1.5, 0.06).translate(x, 1.6, -0.5))]), wood));
+  g.add(new THREE.Mesh(G([0, 1, 2].map((i) => new THREE.BoxGeometry(0.55, 0.22, 0.45).translate(-0.62 + i * 0.62, 1.0, 0.05))), ctx.plainMat(0x9a7a4a, 0.8)));
+  g.add(new THREE.Mesh(G([0, 1, 2].flatMap((i) => [0, 1, 2, 3].map((j) => new THREE.SphereGeometry(0.075, 6, 5).translate(-0.8 + i * 0.62 + (j % 2) * 0.2, 1.14, -0.08 + Math.floor(j / 2) * 0.18)))), ctx.plainMat(fruitC, 0.6)));
+  const can = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.6, 6, 1).rotateX(-Math.PI / 2 + 0.25).translate(0, 2.25, 0), new THREE.MeshStandardMaterial({ color: [0xd82a2a, 0x2a6ad8, 0x2aa04a][canopy % 3], roughness: 0.8, side: THREE.DoubleSide }));
+  g.add(can);
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  return { g, can };
+}
+function makeScootMesh(ctx, bike) {
+  const g = new THREE.Group();
+  const frame = ctx.plainMat(bike ? 0x2a8a4a : 0x1a1a1c, 0.5, { metalness: 0.4 });
+  const parts = bike ? [
+    new THREE.TorusGeometry(0.34, 0.035, 6, 16).rotateY(Math.PI / 2).translate(0, 0.36, -0.52), new THREE.TorusGeometry(0.34, 0.035, 6, 16).rotateY(Math.PI / 2).translate(0, 0.36, 0.52),
+    new THREE.BoxGeometry(0.05, 0.05, 1.0).rotateX(0.4).translate(0, 0.7, 0), new THREE.BoxGeometry(0.05, 0.6, 0.05).translate(0, 0.7, -0.45), new THREE.BoxGeometry(0.5, 0.04, 0.04).translate(0, 1.0, -0.45),
+    new THREE.BoxGeometry(0.16, 0.06, 0.25).translate(0, 0.95, 0.25),
+  ] : [
+    new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateZ(Math.PI / 2).translate(0, 0.1, -0.45), new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10).rotateZ(Math.PI / 2).translate(0, 0.1, 0.4),
+    new THREE.BoxGeometry(0.16, 0.06, 0.9).translate(0, 0.14, 0), new THREE.BoxGeometry(0.04, 1.0, 0.04).rotateX(-0.15).translate(0, 0.62, -0.48), new THREE.BoxGeometry(0.46, 0.04, 0.04).translate(0, 1.1, -0.55),
+  ];
+  g.add(new THREE.Mesh(G(parts), frame));
+  g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  return g;
+}
+
+export function makeVehicles(scene, ctx) {
+  const group = new THREE.Group();
+  scene.add(group);
+  const sparks = makeSparks(group, 2600);
+  // ---- cars ----
+  const fleet = makeFleet(group, CARS.length, ctx);
+  CARS.forEach((c, i) => fleet.color(i, c.col, c.kind));
+  // a car's state in your frame at story time s
+  const carAt = (c, s) => {
+    let z = c.z + drift(s, c.a, c.u0);
+    let x = c.x, y = 0, yaw = (c.dir === -1 ? 0 : Math.PI) + c.yawRate * s, pitch = 0, roll = 0;
+    // the east end dips as the road grabs the tyres; they burst; it settles on its rims
+    const burst = 0.02 + 0.05 * c.seed;
+    const dive = 0.08 * smooth(0, 0.03, s) * (1 - 0.6 * smooth(burst, burst + 0.08, s));
+    y -= 0.17 * smooth(burst, burst + 0.04, s);
+    pitch = c.dir === -1 ? dive : -dive;    // (rotation about x: east end down)
+    let hit = -1;
+    if (s > c.hitS) {
+      const t = s - c.hitS;
+      hit = t;
+      const dv = c.island ? 26 + 4 * c.seed : 40 + 40 * c.seed;   // speed lost in the hit (m/s): it shears what it hits and flies on
+      z += dv * t;
+      const up = c.island ? 7 + 2 * c.seed : 6 + 5 * c.seed;
+      const T = 2 * up / 9.81;                                     // time in the air
+      const rate = c.island ? 3.8 + c.seed : 3 + 3 * c.seed;
+      const sgn = c.dir === -1 ? -1 : 1;
+      if (t < T) {
+        y += up * t - 4.9 * t * t;
+        pitch += sgn * rate * t;                                   // end over end (its east end comes up first)
+        roll += (c.seed - 0.5) * 2.5 * t;
+      } else {
+        // down again on its roof (or back on its wheels), sliding back at the same speed, sparks from it
+        const flips = Math.round(rate * T / Math.PI);
+        pitch += sgn * flips * Math.PI;
+        roll += Math.round((c.seed - 0.5) * 2.5 * T / Math.PI) * Math.PI;
+        y += (flips % 2 ? 1.45 : 0.17) + 0.25 * Math.max(0, Math.sin(Math.min(Math.PI, (t - T) * 9))) * Math.exp(-(t - T) * 4);
+      }
+    }
+    return { x, y, z, yaw, pitch, roll, hit };
+  };
+  // ---- the bus ----
+  const bus = makeBus(group);
+  // ---- the train ----
+  const train = makeTrainMesh(group, ctx);
+  const carLeave = TRAIN_LEAVE;
+  const trainCar = (k, s) => {
+    const sl = carLeave[k];
+    const zOn = (ss) => trainFront(ss) + k * TRAIN.carL;
+    const L = train.L;
+    if (s <= sl) return { x: TRAIN.x, y: TRAIN.y, z: zOn(s) + L / 2, pitch: 0, roll: 0, yaw: 0, air: 0, land: -1 };
+    const t = s - sl;
+    // airborne: no friction (the air moves with it), falls; relative to you it pulls ahead (you are still sliding)
+    const uRel = TRAIN.u0 + (DEC - TRAIN.a) * sl;      // its lead on you at the moment it leaves (m/s)
+    let z = zOn(sl) - uRel * t - 0.5 * DEC * t * t;
+    let y = TRAIN.y - 4.9 * t * t;
+    const tLand = Math.sqrt(TRAIN.y / 4.9);
+    // it bursts through the curve's parapet: a jolt (it banks and dips its nose), then glides
+    let pitch = -0.06 * smooth(0, 0.1, t) - 0.02 * t, roll = (k % 2 ? 1 : -1) * (0.14 * smooth(0, 0.07, t) + 0.04 * t), land = -1;
+    if (t > tLand) {
+      const tl = t - tLand;
+      land = tl;
+      // skids on its belly (steel on asphalt, mu 0.4): slows less than you at first, a bounce, a slow turn
+      const zL = zOn(sl) - uRel * tLand - 0.5 * DEC * tLand * tLand;
+      const uL = uRel + DEC * tLand;
+      z = zL - uL * tl - 0.5 * (DEC - 0.4 * 9.81) * tl * tl;
+      y = Math.max(0, 1.2 * Math.sin(Math.min(Math.PI, tl * 7)) * Math.exp(-tl * 2)) ;
+      pitch = -0.03 * tLand * Math.exp(-tl * 4) + 0.05 * Math.sin(tl * 9) * Math.exp(-tl * 3);
+      roll = (k % 2 ? 1 : -1) * (0.05 * tLand + (k === TRAIN.cars - 1 ? Math.min(Math.PI * 0.55, 3.0 * tl * tl) : 0.25 * smooth(0, 0.6, tl)));
+    }
+    return { x: TRAIN.x + (k % 2 ? 0.3 : -0.3) * (s > sl ? smooth(0, 1, s - sl) : 0), y, z: z + L / 2, pitch, roll, yaw: (k % 2 ? 1 : -1) * 0.04 * Math.max(0, s - sl), air: 1, land };
+  };
+  // chunks of the curve's parapet, thrown on with the cars (they keep most of the train's speed)
+  const CR = rng(313);
+  const CHUNKS = Array.from({ length: 48 }, (_, i) => ({ k: i % TRAIN.cars, vx: -2 - CR() * 6, vy: 1 + CR() * 6, uz: 10 + CR() * 25, sz: 0.3 + CR() * 0.7, rx: CR() - 0.5, ry: CR() - 0.5, rz: CR() - 0.5 }));
+  const chunkM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xa9a69e, 0.9), CHUNKS.length);
+  ctx.shadowy(chunkM); group.add(chunkM);
+  // ---- stalls and scooters ----
+  const stalls = STALLS.map((st) => ({ ...st, ...makeStallMesh(ctx, st.canopy) }));
+  for (const st of stalls) group.add(st.g);
+  const stallHitS = STALL_HIT;
+  const scoots = SCOOT.map((sc) => ({ ...sc, g: makeScootMesh(ctx, sc.bike) }));
+  for (const sc of scoots) group.add(sc.g);
+  const scootHitS = SCOOT_HIT;
+
+  const busEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const state = { busHit: false };
+  return {
+    objects: [group],
+    sparks, carAt, trainCar, carLeave, stallHitS, scootHitS,
+    frame(v, s) {
+      sparks.begin();
+      // ---- cars ----
+      CARS.forEach((c, i) => {
+        const r = carAt(c, s);
+        e.set(r.pitch, r.yaw, r.roll, 'YXZ');
+        q.setFromEuler(e);
+        m4.compose(p.set(r.x, r.y, r.z), q, one);
+        fleet.set(i, m4, s < 0.05);
+        // sparks from the rims while it slides on the road (none while it flies)
+        if (s > 0.03 && r.y < 0.05 && r.z > -160) {
+          const half = c.len / 2 - 0.8, I = smooth(0.02, 0.08, s);
+          for (const [sx, sz] of [[-0.8, -half], [0.8, -half], [-0.8, half], [0.8, half]]) {
+            const cy = Math.cos(r.yaw), sy = Math.sin(r.yaw);
+            sparks.spray(i * 4 + (sx > 0 ? 1 : 0) + (sz > 0 ? 2 : 0), v, r.x + sx * cy + sz * sy, 0.05, r.z - sx * sy + sz * cy, I * 0.8, 2, 1);
+          }
+        }
+        if (r.hit >= 0 && r.hit < 0.06) for (let j = 0; j < 3; j++) sparks.spray(900 + i * 7 + j, v, r.x, 0.5 + j * 0.2, r.z - c.len / 2, 1.1 * (1 - r.hit / 0.06), 3, 1.8);
+      });
+      fleet.commit();
+      // ---- the bus ----
+      {
+        const b = busPath(s);
+        const t = b.hit > 0 ? b.hit : 0;
+        // it tips toward the way it slides as it turns side-on, leaning ~25 degrees
+        const tipR = 0.42 * smooth(0.2, 1.6, t);
+        let y = 3.15 - 0.2 * smooth(0.03, 0.08, s), roll = -tipR, pitch = 0.035 * smooth(0, 0.03, s) * (1 - smooth(0.05, 0.12, s));
+        let yaw = b.yaw, z = b.z, x = b.x;
+        // the statue: at B.end its front hits the plinth; the bus pitches up and over it, losing speed
+        const sEnd = 36 / SLOW;
+        if (s > sEnd) {
+          const tt = s - sEnd;
+          z += 70 * tt;
+          y += Math.max(0, 16 * tt - 4.9 * tt * tt) + 2.5 * smooth(0, 0.06, tt);
+          pitch += 3.2 * tt;
+          roll -= 1.5 * tt;
+        }
+        bus.group.position.set(x, y, z);
+        busEuler.set(pitch, yaw, roll, 'YXZ');
+        bus.group.quaternion.setFromEuler(busEuler);
+        if (s > BUS_HIT && !state.busHit) { state.busHit = true; bus.glassM.color.setHex(0x050607); bus.glassM.emissiveIntensity = 0; bus.glassM.roughness = 0.9; }
+        if (s <= BUS_HIT && state.busHit) { state.busHit = false; bus.glassM.color.setHex(0x141b22); bus.glassM.emissiveIntensity = 0.02; bus.glassM.roughness = 0.08; }
+        // sparks from its rims and (after the clip) its scraping side; a burst at the clip
+        if (s > 0.04) {
+          const cy = Math.cos(yaw), sy = Math.sin(yaw);
+          for (const [sx, sz] of [[-1.15, -3.7], [1.15, -3.7], [-1.15, 3.5], [1.15, 3.5]]) sparks.spray(500 + sx * 3 + sz, v, x + sx * cy + sz * sy, 0.05, z - sx * sy + sz * cy, 1.0, 3, 1.2);
+          if (t > 0) for (let j = -2; j <= 2; j++) sparks.spray(520 + j, v, x + (-1.3) * cy + j * 2.4 * sy, 0.1, z + 1.3 * sy + j * 2.4 * cy, 1.4 * smooth(0.2, 0.8, t), 3, 1.6);
+        }
+        if (t > 0 && t < 0.12) for (let j = 0; j < 14; j++) sparks.spray(540 + j, v, x + 1.3, 0.5 + j * 0.18, z - 6.1, 4 * (1 - t / 0.12), 3, 3);
+        if (s > sEnd && s < sEnd + 0.1) for (let j = 0; j < 16; j++) sparks.spray(600 + j, v, STATUE.x, 0.3 + j * 0.25, (S(s) - STATUE.D), 4, 3, 3);
+      }
+      // ---- the train ----
+      for (let k = 0; k < TRAIN.cars; k++) {
+        const r = trainCar(k, s);
+        e.set(r.pitch, r.yaw, r.roll, 'YXZ');
+        q.setFromEuler(e);
+        m4.compose(p.set(r.x, r.y, r.z), q, one);
+        for (const part of train.parts) part.setMatrixAt(k, m4);
+        // wheels skidding on the rails, then the belly on the road
+        if (r.air === 0 || r.land >= 0) {
+          for (const dz of [-train.L / 2 + 2.6, train.L / 2 - 2.6]) for (const sx of [-1.2, 1.2]) sparks.spray(700 + k * 8 + (dz > 0 ? 4 : 0) + (sx > 0 ? 1 : 0), v, r.x + sx, r.y + 0.1, r.z + dz, r.land >= 0 ? 2.2 : 1.0, r.land >= 0 ? 5 : 2, r.land >= 0 ? 2 : 1);
+        }
+      }
+      for (const part of train.parts) part.instanceMatrix.needsUpdate = true;
+      // the burst at each car leaving the track: sparks and chunks of the parapet thrown on with it
+      for (let k = 0; k < TRAIN.cars; k++) {
+        const t = s - carLeave[k];
+        if (t > -0.005 && t < 0.09) { const r = trainCar(k, s); for (let j = 0; j < 10; j++) sparks.spray(760 + k * 12 + j, v, r.x - 1.5 + (j % 3) * 1.5, r.y + 0.2, r.z - train.L / 2 + j * 1.7, 4 * (1 - t / 0.09), 3, 2.5); }
+      }
+      CHUNKS.forEach((c, i) => {
+        const t = s - carLeave[c.k];
+        if (t < 0) { chunkM.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+        const z0 = trainFront(carLeave[c.k]) + c.k * TRAIN.carL + 2;
+        const y = TRAIN.y - 0.3 + c.vy * t - 4.9 * t * t;
+        if (y < 0.1) { chunkM.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+        q.setFromEuler(e.set(c.rx * t * 10, c.ry * t * 10, c.rz * t * 10));
+        m4.compose(p.set(TRAIN.x - 2.2 + c.vx * t, y, z0 - c.uz * t - 0.5 * DEC * t * t), q, one.set(c.sz, c.sz * 0.6, c.sz * 1.4));
+        chunkM.setMatrixAt(i, m4);
+      });
+      chunkM.instanceMatrix.needsUpdate = true;
+      train.winMat.color.setHex(s > 0.02 ? 0x0a0c0e : 0x223040);
+      // ---- stalls ----
+      stalls.forEach((st, i) => {
+        const hs = stallHitS[i];
+        let z = st.z + drift(s, 0.55 * 9.81), y = 0, rx = 0, rz = 0, yaw = st.yaw;
+        const tip = smooth(0, 0.25, s) * 0.12;           // the table's legs catch: it leans east a little
+        rx = -tip;
+        if (s > hs) {
+          const t = s - hs;
+          z += 140 * t;
+          y = Math.max(0, 8 * t - 4.9 * t * t);
+          rx -= 6 * t; rz = (st.seed - 0.5) * 6 * t;
+          yaw += (st.seed - 0.5) * 3 * t;
+        }
+        st.g.position.set(st.x, y, z);
+        st.g.rotation.set(rx, yaw, rz, 'YXZ');
+        // the canopy: torn off at the hit, gone with the wind
+        st.can.visible = s < hs + 0.01;
+        if (s > hs && s < hs + 0.06) for (let j = 0; j < 4; j++) sparks.spray(800 + i * 5 + j, v, st.x, 0.9, z - 1, 0.6, 2, 0.5);
+      });
+      // ---- scooters ----
+      scoots.forEach((sc, i) => {
+        const hs = scootHitS[i];
+        let z = sc.z + drift(s, 0.5 * 9.81), y = 0, rx = 0.0, rz = 0.25 * smooth(0.02, 0.2, s) * (sc.seed > 0.5 ? 1 : -1), yaw = sc.yaw;
+        if (s > hs) {
+          const t = s - hs;
+          z += 120 * t;
+          y = Math.max(0, 9 * t - 4.9 * t * t);
+          rx -= 9 * t; rz += (sc.seed - 0.5) * 8 * t;
+        }
+        sc.g.position.set(sc.x, y, z);
+        sc.g.rotation.set(rx, yaw, rz, 'YXZ');
+        if (s > 0.03 && s < hs) sparks.spray(850 + i, v, sc.x, 0.03, z + 0.4, 0.5, 1, 0.8);
+      });
+      sparks.commit();
+    },
+  };
+}
