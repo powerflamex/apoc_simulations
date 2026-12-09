@@ -4226,6 +4226,89 @@ Where would you want to be when it stops? 👇
 #whatif #earth #physics #science #simulation
 ```
 
+## Next Short. What if Jupiter crashed into Earth? — `week 10/jupiter-hits/out/jupiter-hits_v4_1080x1920_60fps_tiktok.mp4`
+
+47.3 s, loops (built Dec 8 from the owner's brief, the Mars sequel; fix pass Dec 9 on his three notes; beat list, physics table,
+every change to the brief and every popup/caption against its event in `week 10/jupiter-hits/BEATS.md`). One spot the whole video:
+the top of the wide stone steps at the head of a harbour at dusk, packed, five people right by you; the lower quay below (a glass
+cafe, a fountain, cafe tables, lamps along the railing, a police car), the inner harbour between lit waterfront buildings, and 2 miles
+across the bay a skyline with one supertall tower. The Sun has just set behind you; Jupiter, ahead and high, is the light.
+Counter: JUPITER HITS YOU IN 30:00 racing (a time-lapse), the last real second in slow motion (tenths, then thousandths ticking
+evenly to 00:00.000 on the white). Under it: JUPITER: n MILES AWAY (feet in the last second).
+In order:
+0:00 Jupiter's lower half over the skyline, 53 degrees wide, its bands and the Great Red Spot; the lit harbour; the crowd films and
+points; a scream; title. 0:01.2 the water slides off the quay steps, then its edge runs out across the harbour (boats settle and tip
+on the mud) to the harbour mouth by 0:09.6. 0:04.3 the first quake: the cafe's glass front bursts. Popup THE SEA RUNS TO JUPITER
+(0:05.2), caption (0:06.8). 0:06.6 the tower crane goes over across the harbour. 0:08-0:14 meteors from its ring, and house-size
+boulders streaking in on fire: 0:08.7 one explodes over the skyline, then they hit the harbour floor (0:10.3, 0:12.5), a waterfront
+front (0:10.75), the harbour 96 m from you (0:11.25: a fireball and a mushroom of smoke, the ground jolts) and the hotel tower
+(0:11.9), leaving fires burning. Popup ITS RINGS HIT US, caption. 0:12 the aurora. 0:13.5 the lights go out toward you;
+phone torches. Popup THE LIGHTS GO OUT, caption. 0:15 its lower edge sinks behind the skyline with the Red Spot on it.
+0:16.2 the phone goes up over the heads; a lane is open down the steps. From here Jupiter's face is a churning ceiling of bright
+zones and dark brown cloud lanes and cloud towers, streaming outward and growing as it closes. 0:17 the second quake: the steps
+crack down the middle and their left side drops, the cafe folds, a lamp post falls. 0:19.4 EVERYTHING SLIDES (popup): every
+table and chair slides to the railing in one mass, the fountain pours across the quay, the police car rolls through the railing
+and drops onto the mud, the people by you are dragged down a step and grab the handrail; caption (a fifth of your weight).
+0:23 THE BAY SLIDES AWAY (popup): the grounded boats, the tour boat (rolling over), the car and the crane slide away over the mud
+toward Jupiter, ploughing furrows; caption (nearly a quarter of your weight). 0:26.5 the near block on the left sheds its 104 m
+front into the harbour, its dust streaming toward Jupiter; 0:27.4 the supertall breaks. 0:28 the quay's front edge tears off with
+the railing and the furniture and slides out over the mud; caption (its tide 3 million times the Moon's). 0:30.1 it hits the
+Earth 3,100 miles away: a flash on the horizon, the shadows swing toward you, a glow stays and widens; caption. 0:31 a ragged
+front of turbulent fire climbs off the horizon, its clouds lit from below, lightning; popup THE SKY CATCHES FIRE (0:33.8), caption.
+0:38 everyone runs up the steps at you. 0:39.5 SLOW MOTION (caption to 0:44.3, then picture only): the wall of fire with a dark
+cloud mass over it comes in over the sea, swallows the skyline (0:43-0:43.5), crosses the bay, the harbour, the crane and the
+boats, the quay; 0:46.85 white; the loop cuts inside it to frame 0.
+
+The numbers (`week 10/jupiter-hits/physics.mjs`, top of `src/timeline.js`): Jupiter falls straight in toward the Earth's centre, the
+point under it 45 degrees round the Earth from you (straight ahead, over the sea), 15 km/s far out and 59.6 km/s (36.7 mi/s, 133,000
+mph) at the end. 30 min out its cloud tops are 54,500 mi away and it is 53 degrees wide. Its tide: 335,000x the Moon's at 30 min,
+3.4 million x at the end. It pulls you sideways (toward it) with 2.9% of your weight at 30 min, 20% at ~3 min, 31% at the end (it
+feels like the ground tipping 19 degrees toward the bay); you weigh 0.9% less at 30 min, 8% less at the end. Earth's centre crosses
+its main ring 17 to 14.7 min out (the ring then the halo's dust to 4.7 min); inside its Roche limit (67,400 mi from its centre) from
+9.9 min. Its magnetic field at Earth: 0.35 gauss at 30 min (as strong as Earth's own), 1.5 at ~8 min (3x), 3.5 at the end. It touches
+the Earth 3,109 mi ahead of you 33.8 s before its clouds reach you.
+Corrections to the brief: 54,000 mi and 53 degrees at 30 min (not 62,000 and 50: it speeds up on the way in); you weigh 8% less, not a
+third (a third needs it straight overhead; over the bay most of its pull is sideways, so the beat is everything sliding toward it, not
+floating); the counter says JUPITER HITS YOU IN (it touches the Earth 34 s earlier, 3,100 mi away; a caption says so); rings only, not
+its small moons (Earth would almost surely miss them); the ring of fire starts at the horizon ahead and climbs (not all round); the
+Red Spot reaches the skyline at ~0:15 (it is on Jupiter's lower half, so it sinks as Jupiter nears), not 0:27.
+Honest notes: the Earth's own turn (7.5 degrees in the half hour) is ignored, so Jupiter stays put in the sky; the bay's water is drawn
+running out at the slope its pull asks for (real water may lag) and the far sea's rise toward it is capped; on wet mud a pull of a
+fifth to a quarter of your weight does slide boats, but real mud may grip harder (drawn sliding freely); its face is
+drawn, not a photo (its bands, ovals and Red Spot are where they really are); lightning on its day side is my guess at how it would
+look; the meteors of a 2-minute ring crossing are squeezed into ~4 s, and the people and short events (the furniture, the car, the boats
+sliding over the mud) run at watching speed while the counter races; the burning front is held 22-26 degrees up in the last 10 s so it
+reads as a wall (by the numbers alone it would cover the whole sky from ~0:41); the burning sky's heat would kill you a second or two before its clouds arrive; the picture keeps you to the end, and
+no one is shown hurt; Jupiter's main ring is mostly dust and pebbles, and house-size boulders among its parent bodies are
+plausible but unproven.
+Upload questionnaire: "None of the above" (nobody is shown hurt).
+Cover: `week 10/jupiter-hits/out/jupiter-hits_v4_cover.png` (`node render.mjs --cover 8.55`: just before the first boulder hits, Jupiter's lower half filling the top
+of the frame with the Great Red Spot, meteors from its ring streaking across it, the dusk skyline, the bare harbour and the
+crowd on the steps; "WHAT IF / Jupiter / crashed into Earth?").
+
+**YouTube title** (53 characters, the emoji counted as 2):
+
+```
+What if Jupiter crashed into Earth? 🪐 #whatif #space
+```
+
+**YouTube description:**
+
+```
+Jupiter is 30 minutes away: 54,000 miles off and already 100 Moons wide.
+Its pull on the sea is 330,000x the Moon's: the harbour empties.
+Earth tears through its rings: thousands of meteors.
+Its magnetic field is 3x Earth's: every light goes out.
+Its pull drags you toward it with a quarter of your weight: the whole bay slides away.
+It hits the Earth 3,100 miles away. The sky catches fire.
+Its burning clouds reach you at 133,000 mph.
+The last second, in slow motion.
+
+Where would you watch it from? 👇
+
+#whatif #space #jupiter #science #simulation
+```
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
