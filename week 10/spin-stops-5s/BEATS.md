@@ -1,3 +1,14 @@
+# Fix pass 3, Dec 9 night (owner: poles in the middle of the frame, not the sides; not enough visible destruction in the middle, just stick people; the glass and leaves look bad)
+
+- **Five vans in the middle of the frame:** delivery vans and a food truck parked (or creeping toward you) in a clear lane on the
+  promenade right of you (x 4.3). Each one meets a tall yellow steel post 18-37 m ahead, in the middle of the frame:
+  0:09.0, 0:15.6, 0:22.0, 0:28.0, 0:33.6. At 1,000 mph the van snaps the post (its top cartwheels away), its front folds, it
+  goes up end over end, thrown back toward you and out to the right, with parcels, panels and parts flying, sparks and a crash.
+- **The people's pole** (0:04.3-0:05.3): a chest-high steel bollard on the left of the walkway (x -1.9). 13 people in the
+  left stream slam into it one after another (10-30 m ahead) and go up and over it. The later side poles are gone.
+- **No more glass pieces, leaf scraps or paper:** the windows bursting shows on the buildings themselves (each one goes to a dark
+  hole); the palms keep their crowns, blown flat downwind and thrashing; no white specks hanging in the sky.
+
 # Fix pass 2, Dec 9 night (owner: the leaves look like an overlay, people are static, the fall looks weird and slow, add an earlier pole people visibly bump into)
 
 - **The fall is quick:** the feet are yanked back in 0.03-0.05 s of story time, so everyone is down ~0.4-0.8 s after the stop

@@ -97,6 +97,13 @@ export const HEROES = [
   { x: 3.1, z: -12.5, yaw: 0.4, cloth: [0xeeeeea, 0x1c2a44, 0x6e4528, 0x1d1612] },     // white, further ahead
 ];
 export const STREAMS = [[1.25, 5.5], [-2.45, -1.25], [-6.5, -5.0]];
+// (rework 4, owner: not enough destruction in the middle of the frame) delivery vans and a food truck parked along the
+// promenade ahead of you (x ~3.6: centre-right of the frame 15-40 m ahead). Each one slides with you (rims and belly, mu 0.5)
+// until a steel pole in its line (POLES) stops its front dead: it folds round it and goes up and over, end over end, thrown back
+// toward you and out to the right (clear of you), and comes down in the bike lane. [x, z, video s of the hit]
+export const VANS = [[-16, 0, 9.0], [-23, -2, 15.6], [-30, -3, 22.0], [-37, -4, 28.0], [-44, -4.6, 33.6]].map(([z, u0, v], i) => ({
+  x: 4.3, z, u0, v, kind: i === 2 ? 2 : 3, len: i === 2 ? 4.6 : 4.9, col: [0xf2f2ee, 0xd8d8d4, 0xc9a24a, 0x1f3f78, 0xb3201c][i], seed: [0.31, 0.77, 0.52, 0.12, 0.9][i] }));
+// (u0: the later ones were creeping west toward you, so each is 18-37 m ahead when it hits: in the middle of the frame)
 export const PEOPLE = [];
 {
   const SHIRT = [0xe8e4dc, 0x2a4a8a, 0xb02a2a, 0x2e7a4a, 0xf0c030, 0x6a3a8a, 0x1c1c1c, 0xd87a2a, 0x4a9ac8, 0xc84a7a, 0x8a8a8a, 0xf6f6f0, 0x3a5a3a, 0xa0522d];
@@ -104,6 +111,8 @@ export const PEOPLE = [];
   const SKIN = [0xf1c8a6, 0xe0ac86, 0xc68a62, 0x9a6440, 0x6e4528, 0xd59b72];
   const HAIR = [0x1d1612, 0x2e2018, 0x4a3020, 0x151515, 0x6b4a2a, 0xa07a48];
   const taken = [YOU, ...HEROES].map((h) => ({ x: h.x, z: h.z }));
+  // (the vans' lane is kept clear of people from 10 to 52 m ahead: they would slide through each other)
+  for (let z = -10; z > -52; z -= 0.8) for (const x of [3.3, 4.3, 5.3]) taken.push({ x, z });
   const free = (x, z, r) => taken.every((p) => Math.hypot(p.x - x, p.z - z) > r);
   const add = (x, z, xr, far = false) => {
     taken.push({ x, z });
@@ -164,7 +173,14 @@ export const STATION = { D0: D_STAIR - 50, D1: D_STAIR + 70, stair: { D: D_STAIR
 // ---------------- poles: crash-rated steel posts (they stand in the wind: physics.mjs) in the crowd's streams ----------------
 // placed so the person nearest in line (the near ones are the five round you) slams into one at each of these moments; everyone
 // further along the same line meets it earlier. [x, video s, how far ahead it is met then (m)]. Never in your line or the camera's.
-export const POLES = [[-1.7, 6.1, 10], [4.3, 13.5, 3.6], [-1.85, 20.0, 4.8], [5.05, 27.0, 8.8], [3.95, 33.0, 12], [-2.0, 38.5, 10]].map(([x, v, ahead]) => ({ x, D: S(sOf(v)) + ahead }));
+const VAN_A = 0.5 * 9.81;
+const vanEast = (vn, s) => vn.z + drift(s, VAN_A, vn.u0) - vn.len / 2;
+// (the people's poles: placed so a row of people 10-30 m ahead, near the middle of the frame, slam into each in turn)
+export const PPOLES = [[-1.9, 5.4, 8]];
+export const POLES = [
+  ...VANS.map((vn) => ({ x: vn.x, D: S(sOf(vn.v)) - vanEast(vn, sOf(vn.v)), van: true })),
+  ...PPOLES.map(([x, v, ahead]) => ({ x, D: S(sOf(v)) + ahead })),
+];
 
 // ---------------- the train after it leaves the line: flying on, falling; the road bridge is in its way ----------------
 export const trainCarFree = (k, s) => {
@@ -237,6 +253,8 @@ export const carHitS = (c) => {
   return best;
 };
 for (const c of CARS) { c.hitS = carHitS(c); c.tower = c.dir === -1; c.island = !c.tower && c.hitS < solve((s) => S(s) - carEast(c, s) - D_BOLLARDS) - 1e-4; }
+for (const vn of VANS) CARS.push({ x: vn.x, z: vn.z, dir: 1, u0: vn.u0, kind: vn.kind, col: vn.col, len: vn.len, a: VAN_A, yawRate: (vn.seed - 0.5) * 0.06, seed: vn.seed,
+  prom: true, tower: false, island: false, hitS: sOf(vn.v), poleD: S(sOf(vn.v)) - vanEast(vn, sOf(vn.v)) });
 // the train's cars: when each one's front reaches the terminus wall
 export const TRAIN_LEAVE = Array.from({ length: TRAIN.cars }, (_, k) => solve((s) => S(s) - (trainFront(s) + k * TRAIN.carL) - D_END));
 export const TRAIN_FALL = Math.sqrt(TRAIN.y / 4.905);

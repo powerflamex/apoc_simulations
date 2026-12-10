@@ -30,7 +30,17 @@ const FOLD = /* glsl */ `
       }
       if (aPart > 0.5 && t > 0.004) transformed *= 0.0;
     } else {
-      // a palm: the trunk bends in an arc (curvature grows with k), the crown is gone at once
+      // a palm: the trunk bends in an arc (curvature grows with k). (rework 4, owner: the flying leaves looked fake) the crown
+      // stays on: every frond is blown flat downwind (east, away from you) at once, a narrow streaming fan that thrashes
+      if (aPart > 0.5) {
+        float w = clamp(t / 0.006, 0.0, 1.0);
+        vec3 c0 = vec3(0.0, 9.0, 0.0);
+        vec3 d = transformed - c0;
+        float r = length(d);
+        float fl = sin(uS * 70.0 + r * 2.5 + d.x * 5.0 + aF.x * 900.0) * 0.16 * r;
+        vec3 dn = vec3(d.x * 0.9 + fl * 0.4, d.y * 0.45 + fl * 0.6 - 0.05 * r, -r * 0.85);
+        transformed = c0 + mix(d, dn, w);
+      }
       float kap = aF.z * k / 9.0;
       if (kap > 1e-4) {
         float y = transformed.y;
@@ -39,7 +49,6 @@ const FOLD = /* glsl */ `
         transformed.y = sin(a) / kap + p.z * sin(a);
         transformed.z = p.z * cos(a) - (1.0 - cos(a)) / kap;
       }
-      if (aPart > 0.5 && t > 0.0) transformed *= 0.0;
     }
   }`;
 function bendMats(color, rough) {
@@ -237,10 +246,16 @@ export function makeProps(world, ctx) {
     // the crash-rated steel poles in the crowd's streams (yellow with black bands, a dark cap)
     const blackP = [];
     for (const pl of POLES) {
-      // (rework 3: tall and thick, so a hit reads from 20 m: a 3.4 m steel post, 0.5 m across)
-      yellowP.push(new THREE.CylinderGeometry(0.25, 0.27, 3.4, 16).translate(pl.x, 1.7, -pl.D));
-      for (const yb of [0.45, 1.25, 2.05, 2.85]) blackP.push(new THREE.CylinderGeometry(0.255, 0.265, 0.3, 16).translate(pl.x, yb, -pl.D));
-      blackP.push(new THREE.CylinderGeometry(0.2, 0.26, 0.14, 16).translate(pl.x, 3.47, -pl.D));
+      // (rework 4) the people's poles: chest-high steel bollards, 0.5 m across (people can go up and over them). The vans' poles
+      // are tall posts drawn in vehicles.js (the van snaps them): only their stump is here.
+      if (pl.van) {
+        yellowP.push(new THREE.CylinderGeometry(0.25, 0.27, 0.45, 16).translate(pl.x, 0.225, -pl.D));
+        blackP.push(new THREE.CylinderGeometry(0.2, 0.25, 0.08, 7).translate(pl.x, 0.49, -pl.D));
+      } else {
+        yellowP.push(new THREE.CylinderGeometry(0.25, 0.27, 1.6, 16).translate(pl.x, 0.8, -pl.D));
+        for (const yb of [0.4, 1.1]) blackP.push(new THREE.CylinderGeometry(0.255, 0.265, 0.22, 16).translate(pl.x, yb, -pl.D));
+        blackP.push(new THREE.CylinderGeometry(0.2, 0.26, 0.12, 16).translate(pl.x, 1.66, -pl.D));
+      }
       stoneP.push(new THREE.CylinderGeometry(0.55, 0.6, 0.1, 16).translate(pl.x, 0.05, -pl.D));
     }
     const mk = (arr, mat) => { if (!arr.length) return; const mm = new THREE.Mesh(G(arr), mat); shadowy(mm); world.add(mm); };

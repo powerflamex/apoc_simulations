@@ -49,6 +49,7 @@ const HITS = [];
 const hit = (t, size, pan, kind) => HITS.push({ t, size, pan, kind });
 for (const c of CARS) {
   if (c.hitS >= 5) continue;
+  if (c.prom) { hit(vOf(c.hitS), 1.15, 0.45, 'bus'); hit(vOf(c.hitS) + 0.02, 0.6, 0.45, 'pole'); continue; }   // a van snaps its post
   const ahead = Math.max(5, -(c.z + drift(c.hitS, c.a, c.u0)));
   hit(vOf(c.hitS), clamp((c.tower ? 40 : 24) / (ahead + 15), 0.12, c.tower ? 0.9 : 0.6), Math.sign(c.x) * 0.5, 'car');
 }

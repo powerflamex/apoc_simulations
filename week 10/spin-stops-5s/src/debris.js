@@ -148,7 +148,8 @@ export function makeDebris(scene) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     return g;
   })();
-  const mGlass = system(group, shard, 'glass', glass);
+  // (rework 4, owner: the glass pieces looked bad: gone. The windows bursting shows on the buildings themselves: city.js)
+  void shard; const mGlass = null; glass.length = 0;
   // ---- palm fronds and lamp heads (centre line and kerbs, the stretch you see them hang in) ----
   const fronds = [], gear = [];
   for (const p of [...CENTRE, ...KERB]) {
@@ -179,7 +180,8 @@ export function makeDebris(scene) {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     return g.translate(0, -1.0, 0);
   })();
-  const mFr = system(group, leaf, 'frond', fronds);
+  // (rework 4: no torn-off leaves either: the palms keep their crowns, blown flat: props.js)
+  void leaf; const mFr = null; fronds.length = 0;
   // ---- awnings and shop signs (street level, at once) ----
   const awn = [];
   for (let i = 0; i < 170; i++) {
@@ -199,7 +201,8 @@ export function makeDebris(scene) {
     const s0 = 0.05 + Math.pow(R(), 0.8) * 1.6;
     paper.push({ A: [f.D, f.x, f.y, s0], B: [0.1 + R() * 0.4, 0.5 + R() * 1.2, 0.2 + R() * 0.35, R()], C: [-f.side * (0.5 + 4 * R()), 0.3 + R() * 1.5, 2 + R() * 8, R()] });
   }
-  const mPa = system(group, new THREE.PlaneGeometry(1, 0.75, 1, 1), 'paper', paper);
+  // (rework 4: the paper hung in the air like snow: gone)
+  const mPa = null; paper.length = 0;
   // ---- cladding panels, roof gear: heavy, they keep coming at you and fall (only from above the third floor) ----
   const pan = [];
   for (let i = 0; i < 260; i++) {

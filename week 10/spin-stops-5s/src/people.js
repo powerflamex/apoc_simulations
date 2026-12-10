@@ -97,6 +97,7 @@ export function planPerson(p, seed, opts = {}) {
   // the first pole in its line, if any (story s it reaches it)
   let pole = null;
   for (const pl of opts.poles || []) {
+    if (pl.van) continue;
     const sh = solveS((s) => S(s) - (zAt(s) - 0.3) - pl.D);
     if (sh < 5 && Math.abs(p.x + vx * sh - pl.x) < 0.6 && (!pole || sh < pole.s)) pole = { s: sh, up: 7 + R() * 4, back: 30 + R() * 15, rate: (R() < 0.5 ? 1 : -1) * (9 + R() * 6), sideways: (R() - 0.5) * 3 };
   }

@@ -141,14 +141,18 @@ export function makeVehicles(scene, ctx) {
       roll += (c.seed - 0.5) * 0.8 * smooth(0, 0.04, t);
       return { x, y, z, yaw, pitch, roll, hit, crushed: 1 };
     }
+    let dent = 0;
     if (s > c.hitS) {
-      const t = s - c.hitS;
+      let t = s - c.hitS;
       hit = t;
-      const dv = c.island ? 26 + 4 * c.seed : 40 + 40 * c.seed;   // speed lost in the hit (m/s): it shears what it hits and flies on
+      const dv = c.prom ? 20 + 8 * c.seed : c.island ? 26 + 4 * c.seed : 40 + 40 * c.seed;   // speed lost in the hit (m/s): it shears what it hits and flies on
+      // (a van on the promenade: it snaps the steel post, its front folds, and it goes up, end over end, out to the right)
       z += dv * t;
-      const up = c.island ? 10 + 3 * c.seed : 8 + 5 * c.seed;      // (high enough to show over the crowd)
+      if (c.prom) x = Math.min(9.4, x + (5 + 3 * c.seed) * t);
+      const up = c.prom ? 8 + 3 * c.seed : c.island ? 10 + 3 * c.seed : 8 + 5 * c.seed;      // (high enough to show over the crowd)
       const T = 2 * up / 9.81;                                     // time in the air
-      const rate = c.island ? 3.8 + c.seed : 3 + 3 * c.seed;
+      const rate = c.prom ? 3.4 + c.seed : c.island ? 3.8 + c.seed : 3 + 3 * c.seed;
+      if (c.prom) dent = 1;
       const sgn = c.dir === -1 ? -1 : 1;
       if (t < T) {
         y += up * t - 4.9 * t * t;
@@ -162,7 +166,7 @@ export function makeVehicles(scene, ctx) {
         y += (flips % 2 ? 1.45 : 0.17) + 0.25 * Math.max(0, Math.sin(Math.min(Math.PI, (t - T) * 9))) * Math.exp(-(t - T) * 4);
       }
     }
-    return { x, y, z, yaw, pitch, roll, hit };
+    return { x, y, z, yaw, pitch, roll, hit, dent };
   };
   // ---- the red bus, and the blue coach far ahead ----
   const bus = makeBus(group);
@@ -210,6 +214,14 @@ export function makeVehicles(scene, ctx) {
   const chunkM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xa9a69e, 0.9), CHUNKS.length);
   ctx.shadowy(chunkM); group.add(chunkM);
   // chunks of the bridge's deck and parapet knocked off by each car (they stay with the bridge: they come at you with it)
+  // pieces off each van at its pole: panels in its colour, dark parts (bumper, wheels, seats), its load (boxes)
+  const VR = rng(4242), VANC = CARS.filter((c) => c.prom);
+  const VCH = VANC.flatMap((c, vi) => Array.from({ length: 20 }, (_, k) => ({ c, col: k % 3, x: c.x + (VR() - 0.5) * 1.8, y: 0.4 + VR() * 1.6, vy: 1 + VR() * 4, vx: 1 + VR() * 6, back: 18 + VR() * 30, sz: 0.15 + Math.pow(VR(), 1.5) * 0.45, rx: VR() - 0.5, ry: VR() - 0.5 })));
+  const vchM = [0, 1, 2].map((k) => { const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat([0xe4e2dc, 0x1c1d20, 0xb08850][k], [0.5, 0.8, 0.9][k]), VCH.length); ctx.shadowy(m); group.add(m); return m; });
+  const postG = new THREE.CylinderGeometry(0.25, 0.25, 2.95, 16);
+  const postBG = G([0.35, 1.15, 1.95].map((y) => new THREE.CylinderGeometry(0.256, 0.256, 0.28, 16).translate(0, y - 1.475, 0)).concat([new THREE.CylinderGeometry(0.2, 0.256, 0.14, 16).translate(0, 1.54, 0)]));
+  const postM = [new THREE.InstancedMesh(postG, ctx.plainMat(0xf0c020, 0.45, { metalness: 0.3 }), VANC.length), new THREE.InstancedMesh(postBG, ctx.plainMat(0x141414, 0.6), VANC.length)];
+  for (const m of postM) { ctx.shadowy(m); group.add(m); }
   const BCH = Array.from({ length: 60 }, (_, i) => ({ k: i % TRAIN.cars, x: TRAIN.x - 2.5 + CR() * 5, y: 7 + CR() * 2.2, vy: -1 + CR() * 6, vx: (CR() - 0.5) * 8, back: 8 + CR() * 30, sz: 0.35 + CR() * 0.9, rx: CR() - 0.5, ry: CR() - 0.5 }));
   const bchM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xa8a296, 0.9), BCH.length);
   ctx.shadowy(bchM); group.add(bchM);
@@ -233,7 +245,7 @@ export function makeVehicles(scene, ctx) {
         const r = carAt(c, s);
         e.set(r.pitch, r.yaw, r.roll, 'YXZ');
         q.setFromEuler(e);
-        m4.compose(p.set(r.x, r.y, r.z), q, one.set(1, r.crushed ? 0.75 : 1, r.crushed ? 0.42 : 1));
+        m4.compose(p.set(r.x, r.y, r.z), q, one.set(1, r.crushed ? 0.75 : r.dent ? 0.9 : 1, r.crushed ? 0.42 : r.dent ? 0.72 : 1));
         one.set(1, 1, 1);
         fleet.set(i, m4, s < 0.05);
         if (r.crushed && r.hit < 0.05) for (let j = 0; j < 6; j++) sparks.spray(1200 + i * 7 + j, v, r.x + (j - 2.5) * 0.4, 0.4 + j * 0.25, r.z - 1.5, 3 * (1 - r.hit / 0.05), 4, 3);
@@ -342,6 +354,31 @@ export function makeVehicles(scene, ctx) {
         bchM.setMatrixAt(i, m4);
       });
       bchM.instanceMatrix.needsUpdate = true;
+      for (const m of vchM) m.count = VCH.length;
+      VCH.forEach((d, i) => {
+        const t = s - d.c.hitS;
+        const y = d.y + d.vy * t - 4.9 * t * t;
+        for (let k = 0; k < 3; k++) if (k !== d.col) vchM[k].setMatrixAt(i, m4.makeScale(0, 0, 0));
+        if (t <= 0 || y < 0.05) { vchM[d.col].setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+        q.setFromEuler(e.set(d.rx * 16 * t, d.ry * 16 * t, 0));
+        m4.compose(p.set(d.x + d.vx * t, y, S(d.c.hitS) - d.c.poleD + d.back * t), q, one.set(d.sz * 1.3, d.sz * 0.5, d.sz));
+        one.set(1, 1, 1);
+        vchM[d.col].setMatrixAt(i, m4);
+      });
+      for (const m of vchM) m.instanceMatrix.needsUpdate = true;
+      VANC.forEach((c, i) => {
+        // standing until the van reaches it; then the top (above its stump) is snapped off and thrown back with the van, tumbling
+        const t = s - c.hitS;
+        if (t <= 0) { q.identity(); m4.compose(p.set(c.x, 0.45 + 1.475, S(s) - c.poleD), q, one); }
+        else {
+          const T = 2 * 6 / 9.81, ty = Math.min(t, T);
+          const y = Math.max(0.3, 1.92 + 6 * ty - 4.9 * ty * ty);
+          q.setFromEuler(e.set(-Math.min(Math.PI / 2 + 0.6 * Math.min(1, t * 3), 7 * t), 0, (c.seed - 0.5) * 2 * Math.min(t, 0.4)));
+          m4.compose(p.set(c.x + 3 * Math.min(t, 1.2), y, S(c.hitS) - c.poleD + (16 + 6 * c.seed) * t), q, one);
+        }
+        for (const m of postM) m.setMatrixAt(i, m4);
+      });
+      for (const m of postM) m.instanceMatrix.needsUpdate = true;
       train.winMat.color.setHex(s > 0.004 ? 0x0a0c0e : 0x223040);
       // ---- stalls ----
       stalls.forEach((st, i) => {
