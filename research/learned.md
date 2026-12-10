@@ -1434,3 +1434,28 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   (nothing to see), and a giant one tears nothing (nothing lands near you).
 - Prompts given Dec 8: "What if Jupiter crashed into Earth?" (the Mars sequel, first of a "crashed into Earth" series) and
   "What if Earth stopped spinning for 5 seconds?" (you slide down an avenue at 1,037 mph, the tower at its end is the finish line).
+
+## Dec 9 read (9:45 PM): Jupiter at 12 h, ice melt's curve, the start scales with the channel's day
+
+- Jupiter crashed into Earth (Dec 9 10 AM, id WdU-YG0Kjn8, the Dec 9 01:19 render after two fix passes): 593 at 1 h, 2,547 at
+  3 h, 4,241 at 6 h, 6,161 at 9 h, 8,419 at 11.6 h (typical 13.5K-28.8K), 1,094 in the last hour, stayed 59.6%. Curve not out.
+  At the same age: Mars 28.7K, Earth split 32.0K, ice melt ~10K. So far it tracks ice melt, not Mars: the "crashed into Earth"
+  series bet does not show in the first 12 h.
+- Ice melt (Dec 8): 10,472 at 12 h, 18,882 at 18 h, 27,879 at 24 h, 31,691 at 35.6 h (typical 35.0K-66.1K). Stayed 61.8%.
+  Curve: 123 / 108 / 94 / 81 at 0:10 / 70 / 65 at 0:20 / 61 / 59.4% at 0:30 / 58 / 57.5 / 56.7 at 0:45 / 54.3 at the end. The
+  second-best hold of December (Mars 63.5%, 60.7 at the end) with under half of Mars's views, and fewer than Earth split
+  (46.8% at 0:30, 59.3K at 24 h). In December the hold at 0:30 does not sort the views (4 Shorts).
+- Earth split: 68,516 at 59.6 h, 0:30 now 46.8%. Mars: 84,001 at 81.7 h, 0:30 63.5%.
+- Channel, Shorts per day: Dec 8 100,212 views / 43,527 engaged / CA$11.14, the lowest day since ads began (Dec 7 157,330).
+  Channel-wide stayed-to-watch by day: 59-63% on Nov 11-22, 55-59% on Nov 23-30, 52-56% on Dec 1-8 (51.5% on Dec 8); the new
+  Shorts themselves are at 59-62%, so the fall is in what the older ones get shown to. "Shown in feed" is blank in the table.
+- Hour one scales with the channel's day. Hour-one views / that period's channel views per day: Nov 17-25 3,047-7,328 on
+  420-815K a day; Nov 28-29 2,644-2,901 on 310-345K; Dec 6-9 1,804 / 844 / 965 / 593 on 100-157K. Roughly 0.5-1.5% of a day's
+  views all along. So the small December starts look like the channel being smaller right now (the November hits' tails have
+  faded 800K -> 100K a day), not a new penalty. A link, not a proven cause.
+- spin-stops-5s (Dec 9 21:14 render, after the rework and a fix pass from the owner's notes) checked in frames: 1.2 s of normal
+  street with EARTH STOPS IN racing, the stop, slow motion easing from ~20x to ~5x (counter 0.49 s at 0:10, 1.27 at 0:20, 2.40
+  at 0:30, 4.05 at 0:40), four different-looking stretches, a red lattice tower readable all the way, people thrown off the
+  train, the train into the bridge, cars piled at the tower, a dust cloud that swallows the crowd, white. Captions are the plain
+  ones. Left over: people still stroll for ~1.5 s after the stop (0:01.3-0:03), and 0:27-0:40 has fewer big hits near the
+  camera. Advice given: post it Dec 10.
