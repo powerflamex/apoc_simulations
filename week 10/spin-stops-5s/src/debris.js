@@ -155,9 +155,11 @@ export function makeDebris(scene) {
     // (fronds from the palms right round the camera would hang over the lens and the counter: only those from 30 m on)
     if (p.D > 420 || (p.kind === 'palm' && p.D < 30)) continue;
     const x = p.x ?? 0;
-    if (p.kind === 'palm') for (let k = 0; k < 11; k++) {
-      const a = k / 11 * 6.28;
-      fronds.push({ A: [p.D + Math.cos(a) * 1.5, x + Math.sin(a) * 1.5, 8.6 + R() * 0.8, 0.002 + 0.006 * p.seed + R() * 0.004], B: [0.4 + R() * 1.2, 1.2 + R() * 1.6, 1.0, R()], C: [(R() - 0.5) * 1.5, 1 + R() * 2, 0.6 + R() * 2.5, R()] });
+    // (rework 3: owner: the whole hanging fronds looked like an overlay. The wind shreds them: small scraps, spinning fast,
+    // falling, thrown out from the crown)
+    if (p.kind === 'palm') for (let k = 0; k < 26; k++) {
+      const a = R() * 6.28;
+      fronds.push({ A: [p.D + Math.cos(a) * 1.8 * R(), x + Math.sin(a) * 1.8 * R(), 8.4 + R() * 1.2, 0.002 + 0.006 * p.seed + R() * 0.006], B: [0.3 + R() * 0.8, 3 + R() * 4, 0.16 + 0.2 * R(), R()], C: [Math.sin(a) * (1 + 3 * R()), 1 + R() * 3, 20 + R() * 35, R()] });
     } else for (const sx of [-1.25, 1.25]) gear.push({ A: [p.D, x + sx, 9.1, 0.005 + 0.008 * p.seed], B: [25 + R() * 20, -1, 0.75, R()], C: [sx * 0.3, 2, 4 + R() * 6, 0.4] });
   }
   const leaf = (() => {

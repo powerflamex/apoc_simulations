@@ -113,7 +113,8 @@ export const PEOPLE = [];
     PEOPLE.push({
       x, z, yaw, far, xr, walk: R() * 6.28, kid: R() < 0.08,
       shirt: pick(SHIRT), pants: pick(PANTS), skin: pick(SKIN), hair: pick(HAIR),
-      mu: 0.55 + R() * 0.1, bounce: R(), seed: R(),
+      // (rework 3: friction spread 0.42-0.78 so the crowd shifts round you: some slide ahead, some fall back past you)
+      mu: 0.42 + R() * 0.36, bounce: R(), seed: R(),
     });
   };
   for (const xr of STREAMS) {
@@ -132,6 +133,8 @@ export const PEOPLE = [];
     const x = side * (21.5 + R() * 1.8);
     if (free(x, z, 1.2)) add(x, z, [Math.min(side * 20.8, side * 23.6), Math.max(side * 20.8, side * 23.6)], true);
   }
+  // nobody in your own line may slide through you or the camera: ahead of you they slide on (mu <= yours), behind they fall back
+  for (const p of PEOPLE) if (Math.abs(p.x - YOU.x) < 1.4) p.mu = p.z < 0 ? Math.min(p.mu, 0.58) : Math.max(p.mu, 0.62);
 }
 
 // ---------------- fixed things (D = metres down the avenue) ----------------
@@ -161,7 +164,7 @@ export const STATION = { D0: D_STAIR - 50, D1: D_STAIR + 70, stair: { D: D_STAIR
 // ---------------- poles: crash-rated steel posts (they stand in the wind: physics.mjs) in the crowd's streams ----------------
 // placed so the person nearest in line (the near ones are the five round you) slams into one at each of these moments; everyone
 // further along the same line meets it earlier. [x, video s, how far ahead it is met then (m)]. Never in your line or the camera's.
-export const POLES = [[4.3, 13.5, 3.6], [-1.85, 20.0, 4.8], [5.05, 27.0, 8.8], [3.95, 33.0, 12], [-2.0, 38.5, 10]].map(([x, v, ahead]) => ({ x, D: S(sOf(v)) + ahead }));
+export const POLES = [[-1.7, 6.1, 10], [4.3, 13.5, 3.6], [-1.85, 20.0, 4.8], [5.05, 27.0, 8.8], [3.95, 33.0, 12], [-2.0, 38.5, 10]].map(([x, v, ahead]) => ({ x, D: S(sOf(v)) + ahead }));
 
 // ---------------- the train after it leaves the line: flying on, falling; the road bridge is in its way ----------------
 export const trainCarFree = (k, s) => {

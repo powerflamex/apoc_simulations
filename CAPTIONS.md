@@ -4158,7 +4158,8 @@ Which floor do you live on? 👇
 faster, the ground must look like it moves, fixed things must hit what slides, four different stretches, no limbs in the road,
 a real train beat, plain words, a real hit at the tower); fix pass the same evening (everyone falls at once, real tumbling
 instead of looping poses, street poles people slam into, the train smashes into the road bridge instead of passing through it,
-faster, see-through glass in clusters, much louder wind). Beat list, the clock and the physics changes: `week 10/spin-stops-5s/BEATS.md`;
+faster, see-through glass in clusters, much louder wind); fix pass 2 (a quick fall, livelier tumbling, shredded leaves
+instead of hanging fronds, a pole at 0:05.6 people slam into, taller poles). Beat list, the clock and the physics changes: `week 10/spin-stops-5s/BEATS.md`;
 numbers: `week 10/spin-stops-5s/physics.mjs`.
 One shot riding with you (red hoodie), low behind your shoulder, east down an avenue in a made-up equator city toward a red
 steel-lattice tower 1.40 miles away. The clock: 1.2 s at normal speed, then the stop, then slow motion that eases off all the
@@ -4169,15 +4170,16 @@ In order:
 right, the red tower at the end. Title (~5 s).
 0:01.2 THE STOP: one hard frame (a bang, a flash, the camera jolts), the road becomes a streak under everyone, the scream; every
 window bursts at once (each pane a cluster of glass pieces), the lamp posts fold flat, the palms are stripped.
-0:01.3-0:04 everyone's feet are yanked back and they slam onto the road (faces, backs, sides); you go down with the camera;
+0:01.3-0:02 everyone's feet are yanked back and they slam onto the road (faces, backs, sides); you go down with the camera;
 then everyone tumbles and rolls, limbs dragged and flung; sparks from every wheel; smoke streams off everyone
 sliding. 0:04.5 far left, the oncoming cars flip over a kerb island one after another.
-0:05 popup THE GROUND STOPPED; 0:06.5 caption "You didn't. You are still going 1,040 mph."
+0:05 popup THE GROUND STOPPED; 0:05.6-0:06.3 on the left a tall yellow steel pole comes through the crowd and six people
+slam into it one after another and flip over it; 0:06.5 caption "You didn't. You are still going 1,040 mph."
 0:07 the scooters on the right hit a bike rack and cartwheel. 0:09.5 the market stalls on your left smash into a row of concrete
 planters (fruit and crates fly); popup EVERY WINDOW BURSTS over the glass still hanging in the air.
 0:11 caption "The air keeps going too. It hits every building at 1,040 mph." Into the metro station's stretch (grey offices).
 0:12.5 the camera looks right: the station's concrete stair tower takes the front off the red bus; it falls back past you.
-0:13.5 someone sliding ahead-right slams into a yellow street pole and is flipped up and over it (more poles: 0:20, 0:27, 0:33, 0:38.5,
+0:13.5 someone sliding ahead-right slams into a yellow street pole and is flipped up and over it (more poles: 0:05.6, 0:20, 0:27, 0:33, 0:38.5,
 with people flipping over each in waves). 0:14.3 caption "Anything bolted to the ground is now coming at you at 1,000 mph."
 0:18.5 the camera looks right and up: the line ends at a terminus wall and the yellow train bursts through it; its cars fly on
 over the right lanes ahead, chunks of concrete with them. 0:21 caption "The road only slows you by 13 mph every second."
@@ -4203,8 +4205,8 @@ you, and the bus that reaches the tower with the cars is a second one (a blue co
 the air piled against it, so from you it comes at you with the tower. Cut: the tower's lean and its caption, the plane and its
 caption, the statue, the bollards in the right lanes (those cars must reach the tower).
 Honest notes: nobody would live through this (sliding alone turns 2.7 kW per kg of you into heat); no one is shown hurt (people
-vanish into the dust at the tower). The falls are drawn quicker than the physics gives (0.15 s of story time instead of 0.31 s, so nobody seems to glide);
-the bounces, rolls and pole flips are drawn.
+vanish into the dust at the tower). The falls are drawn quicker than the physics gives (0.03-0.05 s of story time instead of 0.31 s, so nobody seems to glide);
+the bounces, rolls and pole flips are drawn. The palm leaves are shown shredded into scraps.
 Near the ground and round every building the air would be churned by shock waves; it is shown calm round you. Palms are shown
 bending; a stiff trunk would snap. The speeds the cars, buses and stalls keep after each hit, and how far the dust is thrown back,
 are drawn. The city is made up.

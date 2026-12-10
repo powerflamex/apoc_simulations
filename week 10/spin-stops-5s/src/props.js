@@ -237,10 +237,11 @@ export function makeProps(world, ctx) {
     // the crash-rated steel poles in the crowd's streams (yellow with black bands, a dark cap)
     const blackP = [];
     for (const pl of POLES) {
-      yellowP.push(new THREE.CylinderGeometry(0.2, 0.22, 1.3, 14).translate(pl.x, 0.65, -pl.D));
-      for (const yb of [0.35, 0.8]) blackP.push(new THREE.CylinderGeometry(0.205, 0.205, 0.16, 14).translate(pl.x, yb, -pl.D));
-      blackP.push(new THREE.CylinderGeometry(0.16, 0.21, 0.12, 14).translate(pl.x, 1.36, -pl.D));
-      stoneP.push(new THREE.CylinderGeometry(0.42, 0.45, 0.08, 16).translate(pl.x, 0.04, -pl.D));
+      // (rework 3: tall and thick, so a hit reads from 20 m: a 3.4 m steel post, 0.5 m across)
+      yellowP.push(new THREE.CylinderGeometry(0.25, 0.27, 3.4, 16).translate(pl.x, 1.7, -pl.D));
+      for (const yb of [0.45, 1.25, 2.05, 2.85]) blackP.push(new THREE.CylinderGeometry(0.255, 0.265, 0.3, 16).translate(pl.x, yb, -pl.D));
+      blackP.push(new THREE.CylinderGeometry(0.2, 0.26, 0.14, 16).translate(pl.x, 3.47, -pl.D));
+      stoneP.push(new THREE.CylinderGeometry(0.55, 0.6, 0.1, 16).translate(pl.x, 0.05, -pl.D));
     }
     const mk = (arr, mat) => { if (!arr.length) return; const mm = new THREE.Mesh(G(arr), mat); shadowy(mm); world.add(mm); };
     mk(blackP, plainMat(0x141414, 0.6));

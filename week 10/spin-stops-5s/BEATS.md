@@ -1,3 +1,16 @@
+# Fix pass 2, Dec 9 night (owner: the leaves look like an overlay, people are static, the fall looks weird and slow, add an earlier pole people visibly bump into)
+
+- **The fall is quick:** the feet are yanked back in 0.03-0.05 s of story time, so everyone is down ~0.4-0.8 s after the stop
+  (was ~2.5 s of video crouching down). It is now quicker than the physics' 0.31 s (drawn; noted in CAPTIONS).
+- **People aren't static:** rolls 10-32 rad/s (story), bounces every ~0.4-1 s of video, some throwing them 1-2 m up, bigger
+  spins and flips. The crowd's friction is spread (0.42-0.78), so people slide past each other: some pull ahead, some fall
+  back past you (nobody in your own line, so nobody goes through you or the camera; pole-thrown people pass you on the side).
+- **Leaves:** the whole palm fronds that hung still in the air are gone; the crowns shred into small leaf scraps that spin
+  fast and fall.
+- **A new pole at 0:05.6-0:06.2:** on the left of the walkway (x -1.7), six people in a row (9-21 m ahead) slam into it and
+  flip over it, one after another, plus one of the near five at 0:06.3. All the poles are now tall steel posts (3.4 m,
+  0.5 m across, yellow with black bands) so a hit reads from 20 m.
+
 # Fix pass, Dec 9 evening (owner's notes on the rework render)
 
 Notes: not enough wind sound; it doesn't feel fast; people float/glide at the start (you would fall at once); not enough

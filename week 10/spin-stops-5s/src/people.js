@@ -61,7 +61,7 @@ function gait(ph, out) {
 // over east, flat in ~0.15 s. Then nobody holds a pose: the body rolls and bounces non-stop (roll speed and direction change
 // at each bounce), and the arms and legs are dragged back along the road behind it (toward you), flung out when it is in the
 // air. A pole in someone's line (POLES) stops them dead for an instant: they flip up and over it, losing their lead.
-const T_FALL = 0.15;
+const T_FALL = 0.035;             // (rework 3: owner: they must fall quick; ~0.4-0.8 s of video)
 const dW = new THREE.Vector3(), qi = new THREE.Quaternion();
 // shoulder / hip angles (the crowd figure's convention: [forward swing, out]) that point a limb along d (body frame)
 function limbTo(d, side) {
@@ -73,17 +73,20 @@ const nz = (t, k) => Math.sin(t * 1.7 + k * 3.1) * 0.55 + Math.sin(t * 3.9 + k *
 export function planPerson(p, seed, opts = {}) {
   const R = rng(Math.floor(seed * 1e9) + 7);
   const face = p.faceYaw;                   // world yaw the figure faces (0 = +z = west, toward the camera)
-  const tFall = T_FALL * (0.85 + 0.35 * R());
+  const tFall = T_FALL * (0.8 + 0.5 * R());
   const vFall = vOf(tFall);
   // bounces after the fall, laid out in video time; each sets a new roll speed (rad per story s) and a bit of spin
   const hops = [];
   const bounciness = opts.calm ? 0.3 : 0.55 + 0.6 * p.bounce;
-  let v = vFall + 0.1 + R() * 0.5;
+  // (rework 3: owner: people look static. At 1,000 mph on asphalt nobody lies still: fast rolls (10-32 rad/s story), frequent
+  // bounces, some big ones that throw them a metre or two up, spins and flips)
+  let v = vFall + 0.05 + R() * 0.3;
+  const rk = opts.rollK ?? 1;
   while (v < 46) {
-    const dv = 0.5 + R() * 0.7, h = bounciness * (0.1 + R() * R() * 1.1);
+    const dv = 0.35 + R() * 0.6, h = bounciness * (0.15 + R() * R() * 1.6);
     const s0 = sOf(v), s1 = sOf(v + dv);
-    hops.push({ s: s0, dur: Math.max(0.01, s1 - s0), h, w: (R() < 0.5 ? -1 : 1) * (3 + R() * 9) * (opts.rollK ?? 1), spin: (R() - 0.5) * 2.0 * (opts.rollK ?? 1), flip: (R() - 0.5) * 2.5 * (opts.rollK ?? 1) });
-    v += dv + 0.3 + R() * 0.9;
+    hops.push({ s: s0, dur: Math.max(0.01, s1 - s0), h, w: (R() < 0.5 ? -1 : 1) * (10 + R() * 22) * rk, spin: (R() - 0.5) * 5.0 * rk, flip: (R() - 0.5) * 6.0 * rk });
+    v += dv + 0.05 + R() * 0.45;
   }
   const xr = opts.xr || [p.x - 1, p.x + 1];
   const walkX = Math.sin(face) * p.walkV, walkZ = Math.cos(face) * p.walkV;
@@ -95,7 +98,7 @@ export function planPerson(p, seed, opts = {}) {
   let pole = null;
   for (const pl of opts.poles || []) {
     const sh = solveS((s) => S(s) - (zAt(s) - 0.3) - pl.D);
-    if (sh < 5 && Math.abs(p.x + vx * sh - pl.x) < 0.5 && (!pole || sh < pole.s)) pole = { s: sh, up: 6 + R() * 3, back: 30 + R() * 15, rate: (R() < 0.5 ? 1 : -1) * (9 + R() * 6), sideways: (R() - 0.5) * 3 };
+    if (sh < 5 && Math.abs(p.x + vx * sh - pl.x) < 0.6 && (!pole || sh < pole.s)) pole = { s: sh, up: 7 + R() * 4, back: 30 + R() * 15, rate: (R() < 0.5 ? 1 : -1) * (9 + R() * 6), sideways: (R() - 0.5) * 3 };
   }
   const seedT = R() * 100, armSpread = 0.5 + 0.5 * R();
   const pose = { shL: [0, 0], shR: [0, 0], elL: 0, elR: 0, hipL: [0, 0], hipR: [0, 0], knL: 0, knR: 0, hunch: 0, head: 0 }, pw = {};
@@ -136,6 +139,8 @@ export function planPerson(p, seed, opts = {}) {
       y += Math.max(0, pole.up * t - 4.9 * t * t);
       flip += pole.rate * Math.min(t, 2 * pole.up / 9.81);
       air = Math.max(air, smooth(0, 0.05, t) * (1 - smooth(1.6 * pole.up / 9.81, 2.2 * pole.up / 9.81, t)));
+      // (thrown back toward you, they must pass you and the camera on the side, not through the lens)
+      if (!opts.pinZ) { const k2 = smooth(-14, -5, z), cx = 2.0; if (k2 > 0 && Math.abs(x - cx) < 2.3) x = lerp(x, cx + Math.sign(x - cx || 1) * 2.3, k2); }
     }
     // q = Ry(spin) * Rz(roll) * Rx(-tip - flip) * Ry(face)
     qA.setFromAxisAngle(Y, face);
