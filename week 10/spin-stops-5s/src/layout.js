@@ -158,6 +158,22 @@ export const PIERS = [];
 for (let D = -300; D < D_END; D += 30) if (Math.abs(D - D_STAIR - 3) > 8) PIERS.push({ D, x: VIA.x });
 export const STATION = { D0: D_STAIR - 50, D1: D_STAIR + 70, stair: { D: D_STAIR, x0: 17.4, x1: 20.6, l: 7 } };
 
+// ---------------- poles: crash-rated steel posts (they stand in the wind: physics.mjs) in the crowd's streams ----------------
+// placed so the person nearest in line (the near ones are the five round you) slams into one at each of these moments; everyone
+// further along the same line meets it earlier. [x, video s, how far ahead it is met then (m)]. Never in your line or the camera's.
+export const POLES = [[4.3, 13.5, 3.6], [-1.85, 20.0, 4.8], [5.05, 27.0, 8.8], [3.95, 33.0, 12], [-2.0, 38.5, 10]].map(([x, v, ahead]) => ({ x, D: S(sOf(v)) + ahead }));
+
+// ---------------- the train after it leaves the line: flying on, falling; the road bridge is in its way ----------------
+export const trainCarFree = (k, s) => {
+  const sl = TRAIN_LEAVE_[k];
+  const zOn = (ss) => trainFront(ss) + k * TRAIN.carL;
+  if (s <= sl) return { z: zOn(s) + (TRAIN.carL - 0.6) / 2, y: TRAIN.y, t: 0 };
+  const t = s - sl, uRel = TRAIN.u0 + (DEC - TRAIN.a) * sl;
+  return { z: zOn(sl) - uRel * t - 0.5 * DEC * t * t + (TRAIN.carL - 0.6) / 2, y: Math.max(0, TRAIN.y - 4.905 * t * t), t };
+};
+// (computed here before the hit list below needs it)
+const TRAIN_LEAVE_ = Array.from({ length: TRAIN.cars }, (_, k) => solve((s) => S(s) - (trainFront(s) + k * TRAIN.carL) - D_END));
+
 // ---------------- buildings: each stretch its own look ----------------
 // kinds: 0 glass office, 1 concrete office (window grid), 2 old stucco (punched windows, tropical colours), 3 hotel / flats
 export const BUILDINGS = [];
@@ -221,8 +237,14 @@ for (const c of CARS) { c.hitS = carHitS(c); c.tower = c.dir === -1; c.island = 
 // the train's cars: when each one's front reaches the terminus wall
 export const TRAIN_LEAVE = Array.from({ length: TRAIN.cars }, (_, k) => solve((s) => S(s) - (trainFront(s) + k * TRAIN.carL) - D_END));
 export const TRAIN_FALL = Math.sqrt(TRAIN.y / 4.905);
+// each flying car meets the road bridge's west face (the cars behind meet the wreck of the one before, crushed to 55%)
+export const TRAIN_BRIDGE = [];
+for (let k = 0; k < TRAIN.cars; k++) {
+  const face = BRIDGE.D - k * TRAIN.carL * 0.55;
+  TRAIN_BRIDGE.push(solve((s) => S(s) - (trainCarFree(k, s).z - (TRAIN.carL - 0.6) / 2) - face));
+}
 export const STALL_HIT = STALLS.map((st) => solve((s) => S(s) - (st.z + drift(s, 0.55 * 9.81) - 0.6) - D_PLANT));
 export const SCOOT_HIT = SCOOT.map((sc) => solve((s) => S(s) - (sc.z + drift(s, 0.5 * 9.81) - 0.5) - D_RACK));
 // people reach the tower (they go into the dust there)
 export const personHitS = (z, mu) => solve((s) => S(s) - (z + drift(s, mu * 9.81) - 0.5) - D_TOWER);
-export const DEBUG = { D_STAIR, D_END, D_PLANT, D_RACK, BRIDGE: BRIDGE.D, ISL: ISLANDS.map((i) => i.D.toFixed(0)), COACH_HIT, nPeople: PEOPLE.length, nCars: CARS.length, nB: BUILDINGS.length };
+export const DEBUG = { TB: TRAIN_BRIDGE, D_STAIR, D_END, D_PLANT, D_RACK, BRIDGE: BRIDGE.D, ISL: ISLANDS.map((i) => i.D.toFixed(0)), COACH_HIT, nPeople: PEOPLE.length, nCars: CARS.length, nB: BUILDINGS.length };

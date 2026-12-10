@@ -1,3 +1,26 @@
+# Fix pass, Dec 9 evening (owner's notes on the rework render)
+
+Notes: not enough wind sound; it doesn't feel fast; people float/glide at the start (you would fall at once); not enough
+destruction (put a pole in the street and people slam into it); the crowd does weird looping poses; at 0:26 the train clips
+through something; the glass looks bad. What changed:
+
+- **Everyone falls at once:** the road yanks every foot back in ~0.15 s of story time (0:01.2-0:04): legs swept back first,
+  arms thrown out, faces/backs/sides on the road by ~0:04. No gliding upright.
+- **No more looping poses:** each person rolls and tumbles for real (a spin that changes at every bounce), limbs dragged back
+  along the road and flung out when they leave it, with noise, never a repeating set of poses.
+- **Poles:** five yellow steel bollard poles stand in the street (0:13.5 right, 0:20 left, 0:27 right, 0:33 right, 0:38.5
+  left); whoever slides into one is stopped dead for an instant and flipped up and over it, thrown back toward you. Three of
+  the near five hit one (0:13.5, 0:20, 0:27); ~75 of the crowd do in waves. Each gets a metal clang.
+- **The train:** its cars fly off the end of the line at 0:18.5-0:19.5 and now really meet the road bridge (its deck is in
+  their path): at 0:24.7-0:25.0 they smash into it one after another, crumple, throw concrete, and drop. The camera looks
+  right for it (0:23.6-0:25.6). The old landing at 0:29.8 is gone (it went through the bridge).
+- **Faster:** the slow motion eases off sooner (23x at the stop, 13x at 0:10, 9x at 0:25, 5.4x at 0:40) and the motion blur
+  is longer (a 0.85-frame shutter, was 0.5).
+- **Glass:** each window breaks into a cluster of 6-26 see-through jagged pieces (some long slivers, some big plates) that
+  leave together, green at the broken edges, sky reflected in them, a sun glint only on the big ones. No more white specks.
+- **Wind:** the roar is twice as loud, buffets, and has a howl (whistles that bend with the gusts) that climbs with the speed:
+  ~9 dB more in the wind's range.
+
 # Rework, Dec 9: beat list (written before building)
 
 Owner's notes on the Dec 8 render: no normal street before the stop; one steady slow motion is repetitive; from 0:06 to 0:40
@@ -32,7 +55,7 @@ rows, the tower). The ground: grey paving with joints, yellow strips, manhole co
 | 0:18.5 | Camera looks right: the line ends at a terminus wall; the yellow train bursts through it and flies on over the right lanes AHEAD of you, cars tumbling, chunks of concrete with it. | wall vs train | 5,850 ft |
 | 0:21-0:24 | Caption "The road only slows you by 13 mph every second." The train glides down ahead; the glass towers start. | stretch C | |
 | 0:26.5 | A road bridge across the avenue: its middle pier splits the crowd into two streams inches from you; dark under the deck. | the pier (1 m) | 4,500 ft |
-| 0:29.8 | The train comes down on the right lanes ahead in plain view, skids, its last car rolls. | | |
+| 0:24.7 | (fix pass) The flying train cars smash into the road bridge one after another and drop (was: landing at 0:29.8). | bridge vs train | |
 | 0:32 | Left: the next oncoming lane's cars flip over their island. | | 3,350 ft |
 | 0:34 | Caption "You reach that tower in 2 seconds." (the counter reads 3.00 s) | | 2,900 ft |
 | 0:37-0:40 | The plaza: the oncoming cars still ahead hit the bollards at its edge and cartwheel; palm rows, fountain basin, flagpoles stream past. The red tower fills the top of the frame. | bollards take cars | 1,600 ft |

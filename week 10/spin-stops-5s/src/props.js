@@ -7,7 +7,7 @@
 //  - planters, benches, the bike rack, the traffic island, the bollard line at the end of the roadways, the granite statue
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CENTRE, KERB, PIERS, VIA, D_END, BRIDGE, STATION, PLANTERS, BENCHES, RACK, ISLANDS, D_BOLLARDS, CROSS, CROSS_W, PROM, ROAD, BIKE, D_PLAZA, TOWER } from './layout.js';
+import { POLES, CENTRE, KERB, PIERS, VIA, D_END, BRIDGE, STATION, PLANTERS, BENCHES, RACK, ISLANDS, D_BOLLARDS, CROSS, CROSS_W, PROM, ROAD, BIKE, D_PLAZA, TOWER } from './layout.js';
 import { CU } from './city.js';
 
 const G = (g) => mergeGeometries(g.map((x) => (x.index ? x.toNonIndexed() : x)));
@@ -234,7 +234,16 @@ export function makeProps(world, ctx) {
       // a painted band and lights along its face (it reads as a bridge from far off)
       yellowP.push(new THREE.BoxGeometry(49, 0.35, 0.05).translate(0, B0.y0 + 0.5, zc + B0.len / 2 + 0.03));
     }
+    // the crash-rated steel poles in the crowd's streams (yellow with black bands, a dark cap)
+    const blackP = [];
+    for (const pl of POLES) {
+      yellowP.push(new THREE.CylinderGeometry(0.2, 0.22, 1.3, 14).translate(pl.x, 0.65, -pl.D));
+      for (const yb of [0.35, 0.8]) blackP.push(new THREE.CylinderGeometry(0.205, 0.205, 0.16, 14).translate(pl.x, yb, -pl.D));
+      blackP.push(new THREE.CylinderGeometry(0.16, 0.21, 0.12, 14).translate(pl.x, 1.36, -pl.D));
+      stoneP.push(new THREE.CylinderGeometry(0.42, 0.45, 0.08, 16).translate(pl.x, 0.04, -pl.D));
+    }
     const mk = (arr, mat) => { if (!arr.length) return; const mm = new THREE.Mesh(G(arr), mat); shadowy(mm); world.add(mm); };
+    mk(blackP, plainMat(0x141414, 0.6));
     mk(stoneP, stone); mk(steelP, steel); mk(bushP, bush); mk(yellowP, yellow);
     void wood;
   }

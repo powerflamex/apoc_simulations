@@ -13,7 +13,8 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { VIDEO_DURATION, V_END, V_STOP, B, vOf, sOf, rateAt, speed, drift } from './src/timeline.js';
-import { CARS, TRAIN_LEAVE, TRAIN_FALL, STALL_HIT, SCOOT_HIT, BUS_HIT, COACH_HIT } from './src/layout.js';
+import { CARS, TRAIN_LEAVE, TRAIN_BRIDGE, STALL_HIT, SCOOT_HIT, BUS_HIT, COACH_HIT, PEOPLE, HEROES, POLES } from './src/layout.js';
+import { planPerson } from './src/people.js';
 import { rng, smooth, clamp } from './src/util.js';
 
 const SR = 48000;
@@ -55,7 +56,18 @@ SCOOT_HIT.forEach((s) => hit(vOf(s), 0.25, 0.45, 'clank'));
 STALL_HIT.forEach((s, i) => hit(vOf(s), 0.5 - i * 0.04, -0.35, 'wood'));
 hit(vOf(BUS_HIT), 1.2, 0.6, 'bus');
 TRAIN_LEAVE.forEach((s, i) => hit(vOf(s), 0.75, 0.55, 'metal'));
-TRAIN_LEAVE.forEach((s, i) => hit(vOf(s + TRAIN_FALL), 0.95 - 0.1 * i, 0.45, 'land'));
+TRAIN_BRIDGE.forEach((s, i) => s < 5 && hit(vOf(s), 1.25 - 0.15 * i, 0.5, 'land'));      // the train cars smash into the road bridge
+// people slammed into the street poles: a metal clang and a body thud each (the near ones loud, a cascade of far ones)
+{
+  const pl = [
+    ...PEOPLE.map((p) => planPerson({ ...p, faceYaw: p.yaw + Math.PI, walkV: 0.9 + p.seed * 0.7 }, p.seed, { xr: p.xr, poles: POLES })),
+    ...HEROES.map((h, i) => planPerson({ x: h.x, z: h.z, faceYaw: h.yaw + Math.PI, walkV: 0.9 + 0.15 * i, mu: 0.6, bounce: 0.5 + 0.1 * i }, 0.137 + i * 0.173, {
+      xr: h.x > 0 ? [Math.max(1.3, h.x - 0.8), Math.min(5.4, h.x + 0.8)] : [Math.max(-2.4, h.x - 0.6), Math.min(-1.3, h.x + 0.6)], poles: POLES })),
+  ];
+  const ph = pl.map((a, i) => a.pole && a.pole.s < 5 ? { t: vOf(a.pole.s), near: i >= PEOPLE.length ? 1 : 0.45, x: a(a.pole.s).x } : null).filter(Boolean).sort((a, b) => a.t - b.t);
+  let last = -9;
+  for (const h of ph) { if (h.t - last < 0.07) continue; last = h.t; hit(h.t, 0.55 * h.near, clamp(h.x / 6, -0.8, 0.8), 'pole'); }
+}
 hit(vOf(COACH_HIT), 1.4, 0.4, 'bus');
 const PIER = B.pier;                                  // the bridge pier rushing past (a huge low whoosh)
 const POPS = Array.from({ length: 12 }, (_, i) => ({ t: V_STOP + 0.25 + 0.16 * i + 0.1 * Math.sin(i * 7.1), pan: Math.sin(i * 3.3) * 0.7, size: 0.35 + 0.25 * ((i * 0.37) % 1) }));
@@ -69,7 +81,7 @@ export function makeSoundtrack(outFile) {
   const R0 = rng(9401);
   const white = () => R0() * 2 - 1;
   const rumLP = [new OnePole(55), new OnePole(55)], rumF = [new SVF(), new SVF()];
-  const windF = [new SVF(), new SVF(), new SVF(), new SVF()], windLP = [new OnePole(160), new OnePole(160)], gustLP = new OnePole(0.5);
+  const howlF = [new SVF(), new SVF(), new SVF(), new SVF()], windF = [new SVF(), new SVF(), new SVF(), new SVF()], windLP = [new OnePole(160), new OnePole(160)], gustLP = new OnePole(0.5);
   const scrF = [new SVF(), new SVF(), new SVF()], scrE = new OnePole(6);
   const glassF = Array.from({ length: 4 }, () => new SVF());
   const hitF = HITS.map(() => new SVF()), hitF2 = HITS.map(() => new SVF()), hitLP = HITS.map(() => new OnePole(70)), hitPh = new Float64Array(HITS.length);
@@ -137,7 +149,17 @@ export function makeSoundtrack(outFile) {
       const w = white(), fc = 240 + 160 * flow + 70 * Math.sin(v * 0.45);
       const a = windF[0].run(w, fc, 0.4).bp * 0.5 + windF[1].run(w, fc * 2.7, 0.7).bp * 0.15 + windLP[0].run(white()) * 2.2;
       const b = windF[2].run(white(), fc * 1.06, 0.4).bp * 0.5 + windF[3].run(w, fc * 2.4, 0.7).bp * 0.15 + windLP[1].run(white()) * 2.2;
-      l += a * g * gust * 0.2; r += b * g * gust * 0.2; wet += a * g * 0.06;
+      const buff = 0.75 + 0.25 * Math.sin(6.2832 * (9 + 5 * flow) * v + 2 * Math.sin(v * 3.1));     // the wind buffeting you
+      l += a * g * gust * buff * 1.0; r += b * g * gust * buff * 1.0; wet += a * g * 0.1;
+      // the howl: whistles round every corner, lamp post and railing, bending in pitch as the gusts swell
+      let hl = 0, hr = 0;
+      for (let q = 0; q < 4; q++) {
+        const f0 = [480, 690, 1020, 1460][q] * (0.85 + 0.35 * flow) * (1 + 0.12 * Math.sin(v * (0.7 + 0.37 * q) + q * 2) + 0.08 * gustLP.y);
+        const hv = howlF[q].run(white(), f0, 0.025).bp * (0.6 + 0.4 * Math.sin(v * (0.9 + 0.5 * q) + q));
+        if (q % 2) hr += hv; else hl += hv;
+      }
+      const hg = g * (0.35 + 0.65 * Math.min(1, flow)) * gust * 0.4;
+      l += (hl + hr * 0.4) * hg; r += (hr + hl * 0.4) * hg; wet += (hl + hr) * hg * 0.3;
     }
     // --- rims, bellies and the bus's side grinding on the road ---
     {
@@ -186,7 +208,8 @@ export function makeSoundtrack(outFile) {
       const e = env(d + 0.004, 0.004, big ? 0.55 : 0.32), tail = env(d - 0.05, 0.08, big ? 1.6 : 0.8);
       hitPh[i] += (big ? 36 : 52) * (1 + 0.8 * Math.exp(-Math.max(d, 0) * 4)) / 48000;
       const boom = Math.sin(6.2832 * hitPh[i]) * e * 0.55 + hitLP[i].run(white()) * 7 * e;
-      const fc = h.kind === 'wood' ? 700 : h.kind === 'clank' ? 2200 : 1100;
+      const fc = h.kind === 'wood' ? 700 : h.kind === 'clank' || h.kind === 'pole' ? 2200 : 1100;
+      if (h.kind === 'pole' && d > 0) { const ring = (Math.sin(6.2832 * 612 * d) * 0.6 + Math.sin(6.2832 * 1544 * d) * 0.35 + Math.sin(6.2832 * 2731 * d) * 0.2) * env(d, 0.002, 0.35) * h.size * 0.5; l += ring * pl; r += ring * pr; wet += ring * 0.4; }
       const crunch = hitF[i].run(white(), fc * (0.6 + 0.4 * Math.abs(Math.sin(d * 31))), 0.45).bp * (env(d, 0.012, big ? 0.6 : 0.3) + 0.3 * tail) * 0.55;
       const deb = hitF2[i].run(white(), 2600 + 800 * Math.sin(d * 17), 0.6).bp * tail * (big ? 0.3 : 0.12) * (0.5 + 0.5 * Math.max(0, Math.sin(d * 47)));
       const x = (boom * (h.kind === 'clank' ? 0.2 : 1) + crunch + deb) * h.size * 0.7;
@@ -275,7 +298,7 @@ export function makeSoundtrack(outFile) {
     if (!Number.isFinite(OL[n]) || !Number.isFinite(OR[n])) throw new Error(`soundtrack went NaN at ${(n / SR).toFixed(3)} s`);
     peak = Math.max(peak, Math.abs(OL[n]), Math.abs(OR[n]));
   }
-  const gn = 0.89 / peak;
+  const gn = 0.89 / peak; if (process.env.SND_DBG) console.log("peak", peak.toFixed(2));
   const buf = Buffer.alloc(44 + M * 4);
   buf.write('RIFF', 0); buf.writeUInt32LE(36 + M * 4, 4); buf.write('WAVE', 8);
   buf.write('fmt ', 12); buf.writeUInt32LE(16, 16); buf.writeUInt16LE(1, 20); buf.writeUInt16LE(2, 22);

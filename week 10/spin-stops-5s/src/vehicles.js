@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeFleet } from './cars.js';
 import { makeBus } from './bus.js';
-import { CARS, BUS, BUS_HIT, busPath, COACH, coachZ, COACH_HIT, TRAIN, trainFront, D_END, VIA, STALLS, SCOOT, TRAIN_LEAVE, TRAIN_FALL, STALL_HIT, SCOOT_HIT } from './layout.js';
+import { CARS, BUS, BUS_HIT, busPath, COACH, coachZ, COACH_HIT, TRAIN, trainFront, trainCarFree, TRAIN_BRIDGE, BRIDGE, D_END, VIA, STALLS, SCOOT, TRAIN_LEAVE, TRAIN_FALL, STALL_HIT, SCOOT_HIT } from './layout.js';
 import { S, drift, DEC, V0, D_TOWER, speed } from './timeline.js';
 import { rng, clamp, smooth, lerp } from './util.js';
 
@@ -189,37 +189,30 @@ export function makeVehicles(scene, ctx) {
   const train = makeTrainMesh(group, ctx);
   const carLeave = TRAIN_LEAVE;
   const trainCar = (k, s) => {
-    const sl = carLeave[k];
-    const zOn = (ss) => trainFront(ss) + k * TRAIN.carL;
+    const sl = carLeave[k], sb = TRAIN_BRIDGE[k];
     const L = train.L;
-    if (s <= sl) return { x: TRAIN.x, y: TRAIN.y, z: zOn(s) + L / 2, pitch: 0, roll: 0, yaw: 0, air: 0, land: -1 };
-    void TRAIN_FALL;
-    const t = s - sl;
-    // airborne: no friction (the air moves with it), falls; relative to you it pulls ahead (you are still sliding)
-    const uRel = TRAIN.u0 + (DEC - TRAIN.a) * sl;      // its lead on you at the moment it leaves (m/s)
-    let z = zOn(sl) - uRel * t - 0.5 * DEC * t * t;
-    let y = TRAIN.y - 4.9 * t * t;
-    const tLand = Math.sqrt(TRAIN.y / 4.9);
-    // it bursts through the curve's parapet: a jolt (it banks and dips its nose), then glides
-    let pitch = -0.06 * smooth(0, 0.1, t) - 0.02 * t, roll = (k % 2 ? 1 : -1) * (0.14 * smooth(0, 0.07, t) + 0.04 * t), land = -1;
-    if (t > tLand) {
-      const tl = t - tLand;
-      land = tl;
-      // skids on its belly (steel on asphalt, mu 0.4): slows less than you at first, a bounce, a slow turn
-      const zL = zOn(sl) - uRel * tLand - 0.5 * DEC * tLand * tLand;
-      const uL = uRel + DEC * tLand;
-      z = zL - uL * tl - 0.5 * (DEC - 0.4 * 9.81) * tl * tl;
-      y = Math.max(0, 1.2 * Math.sin(Math.min(Math.PI, tl * 7)) * Math.exp(-tl * 2)) ;
-      pitch = -0.03 * tLand * Math.exp(-tl * 4) + 0.05 * Math.sin(tl * 9) * Math.exp(-tl * 3);
-      roll = (k % 2 ? 1 : -1) * (0.05 * tLand + (k === TRAIN.cars - 1 ? Math.min(Math.PI * 0.55, 3.0 * tl * tl) : 0.25 * smooth(0, 0.6, tl)));
+    if (s <= sl) { const f = trainCarFree(k, s); return { x: TRAIN.x, y: TRAIN.y, z: f.z, pitch: 0, roll: 0, yaw: 0, air: 0, land: -1, sz: 1 }; }
+    if (s <= sb) {
+      // flying on, falling: it bursts through the wall (a jolt: it banks and dips its nose), then glides
+      const f = trainCarFree(k, s), t = f.t;
+      return { x: TRAIN.x + (k % 2 ? 0.3 : -0.3) * smooth(0, 1, t), y: f.y, z: f.z, pitch: -0.06 * smooth(0, 0.1, t) - 0.02 * t, roll: (k % 2 ? 1 : -1) * (0.14 * smooth(0, 0.07, t) + 0.04 * t), yaw: (k % 2 ? 1 : -1) * 0.04 * t, air: 1, land: -1, sz: 1 };
     }
-    return { x: TRAIN.x + (k % 2 ? 0.3 : -0.3) * (s > sl ? smooth(0, 1, s - sl) : 0), y, z: z + L / 2, pitch, roll, yaw: (k % 2 ? 1 : -1) * 0.04 * Math.max(0, s - sl), air: 1, land };
+    // the road bridge stops it dead: crushed against its face (or the wreck before it), it now comes at you with the bridge,
+    // sagging and dropping to the road
+    const f = trainCarFree(k, sb), t = s - sb;
+    const face = S(s) - (BRIDGE.D - k * TRAIN.carL * 0.55);
+    const yd = Math.max(0, f.y - 4.905 * t * t);
+    return { x: TRAIN.x + (k % 2 ? 0.6 : -0.5), y: yd, z: face + L * 0.55 / 2, pitch: -0.22 * smooth(0, 0.08, t) * (k === 0 ? 1 : 0.5), roll: (k % 2 ? 1 : -1) * 0.25 * smooth(0, 0.1, t), yaw: (k % 2 ? 1 : -1) * 0.3 * smooth(0, 0.06, t), air: 0, land: t, sz: 0.55, hitT: t };
   };
   // chunks of the curve's parapet, thrown on with the cars (they keep most of the train's speed)
   const CR = rng(313);
   const CHUNKS = Array.from({ length: 48 }, (_, i) => ({ k: i % TRAIN.cars, vx: -2 - CR() * 6, vy: 1 + CR() * 6, uz: 10 + CR() * 25, sz: 0.3 + CR() * 0.7, rx: CR() - 0.5, ry: CR() - 0.5, rz: CR() - 0.5 }));
   const chunkM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xa9a69e, 0.9), CHUNKS.length);
   ctx.shadowy(chunkM); group.add(chunkM);
+  // chunks of the bridge's deck and parapet knocked off by each car (they stay with the bridge: they come at you with it)
+  const BCH = Array.from({ length: 60 }, (_, i) => ({ k: i % TRAIN.cars, x: TRAIN.x - 2.5 + CR() * 5, y: 7 + CR() * 2.2, vy: -1 + CR() * 6, vx: (CR() - 0.5) * 8, back: 8 + CR() * 30, sz: 0.35 + CR() * 0.9, rx: CR() - 0.5, ry: CR() - 0.5 }));
+  const bchM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.plainMat(0xa8a296, 0.9), BCH.length);
+  ctx.shadowy(bchM); group.add(bchM);
   // ---- stalls and scooters ----
   const stalls = STALLS.map((st) => ({ ...st, ...makeStallMesh(ctx, st.canopy) }));
   for (const st of stalls) group.add(st.g);
@@ -313,10 +306,12 @@ export function makeVehicles(scene, ctx) {
         const r = trainCar(k, s);
         e.set(r.pitch, r.yaw, r.roll, 'YXZ');
         q.setFromEuler(e);
-        m4.compose(p.set(r.x, r.y, r.z), q, one);
+        m4.compose(p.set(r.x, r.y, r.z), q, one.set(1, r.sz < 1 ? 0.85 : 1, r.sz));
+        one.set(1, 1, 1);
         for (const part of train.parts) part.setMatrixAt(k, m4);
+        if (r.hitT !== undefined && r.hitT < 0.07) for (let j = 0; j < 16; j++) sparks.spray(1400 + k * 20 + j, v, r.x - 1.4 + (j % 4) * 0.9, r.y + 0.3 + (j % 5) * 0.7, r.z - train.L * 0.27, 4 * (1 - r.hitT / 0.07), 4, 3);
         // wheels skidding on the rails, then the belly on the road
-        if (r.air === 0 || r.land >= 0) {
+        if ((r.air === 0 && r.land < 0) || (r.land >= 0 && r.y < 0.2)) {
           for (const dz of [-train.L / 2 + 2.6, train.L / 2 - 2.6]) for (const sx of [-1.2, 1.2]) sparks.spray(700 + k * 8 + (dz > 0 ? 4 : 0) + (sx > 0 ? 1 : 0), v, r.x + sx, r.y + 0.1, r.z + dz, r.land >= 0 ? 2.2 : 1.0, r.land >= 0 ? 5 : 2, r.land >= 0 ? 2 : 1);
         }
       }
@@ -337,6 +332,16 @@ export function makeVehicles(scene, ctx) {
         chunkM.setMatrixAt(i, m4);
       });
       chunkM.instanceMatrix.needsUpdate = true;
+      BCH.forEach((c, i) => {
+        const t = s - TRAIN_BRIDGE[c.k];
+        const y = c.y + c.vy * t - 4.9 * t * t;
+        if (t <= 0 || y < 0.1) { bchM.setMatrixAt(i, m4.makeScale(0, 0, 0)); return; }
+        q.setFromEuler(e.set(c.rx * 14 * t, c.ry * 14 * t, 0));
+        m4.compose(p.set(c.x + c.vx * t, y, S(s) - BRIDGE.D + c.back * t), q, one.set(c.sz * 1.4, c.sz * 0.7, c.sz));
+        one.set(1, 1, 1);
+        bchM.setMatrixAt(i, m4);
+      });
+      bchM.instanceMatrix.needsUpdate = true;
       train.winMat.color.setHex(s > 0.004 ? 0x0a0c0e : 0x223040);
       // ---- stalls ----
       stalls.forEach((st, i) => {

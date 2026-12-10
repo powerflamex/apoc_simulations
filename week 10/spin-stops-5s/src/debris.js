@@ -33,7 +33,12 @@ const VERT = /* glsl */ `
     if (c.y < -0.1) { gl_Position = vec4(0.0, 0.0, -2.0, 1.0); return; }
     vec3 ax = normalize(vec3(sin(seed * 91.0), cos(seed * 37.0), sin(seed * 53.0 + 1.0)) + 1e-3);
     mat3 R = rotAxis(ax, seed * 6.28 + aC.z * t);
-    vec3 p = R * (position * aB.z);
+    vec3 ps = position * aB.z;
+#ifdef GLASS
+    ps.y *= 0.8 + 2.2 * fract(seed * 17.3);           // slivers: some long and thin, some chunky
+    ps.x *= 0.6 + 0.7 * fract(seed * 29.1);
+#endif
+    vec3 p = R * ps;
     vN = normalize(R * normal);
     vec4 wp = modelMatrix * vec4(c + p, 1.0);
     vW = wp.xyz;
@@ -47,12 +52,15 @@ const FRAG = (kind) => /* glsl */ `
     vec3 V = normalize(cameraPosition - vW);
     if (dot(N, V) < 0.0) N = -N;
     float dif = max(dot(N, uSun), 0.0);
-    vec3 col;
+    vec3 col; float alpha = 1.0;
     ${kind === 'glass' ? `
       vec3 H = normalize(uSun + V);
-      float gl = pow(max(dot(N, H), 0.0), 60.0);
-      float fr = pow(1.0 - abs(dot(N, V)), 3.0);
-      col = vec3(0.1, 0.13, 0.15) + vec3(0.5, 0.6, 0.7) * fr * 0.8 + uSunC * gl * 12.0 + vec3(0.25, 0.3, 0.32) * pow(max(dot(N, V), 0.0), 2.0);
+      float gl = pow(max(dot(N, H), 0.0), 220.0) * smoothstep(0.25, 0.5, vTint);
+      float fr = pow(1.0 - abs(dot(N, V)), 2.5);
+      float edge = smoothstep(0.72, 0.98, vUv.x);                    // the broken edges (thick glass looks green there)
+      vec3 sky = mix(vec3(0.42, 0.55, 0.68), vec3(0.75, 0.82, 0.88), clamp(N.y * 0.5 + 0.5, 0.0, 1.0));
+      col = mix(vec3(0.16, 0.24, 0.25), sky, 0.25 + 0.6 * fr) + vec3(0.25, 0.5, 0.42) * edge * 0.8 + uSunC * gl * 5.0;
+      alpha = clamp(0.28 + 0.55 * fr + 0.5 * edge + gl, 0.0, 0.95);
     ` : kind === 'frond' ? `
       vec3 base = mix(vec3(0.16, 0.32, 0.08), vec3(0.34, 0.42, 0.12), vTint);
       col = base * (uAmb + uSunC * dif * 1.1);
@@ -71,7 +79,7 @@ const FRAG = (kind) => /* glsl */ `
       base *= 0.75 + 0.35 * fract(sin(dot(floor(vUv * 5.0), vec2(12.9, 78.2)) + vSeed * 30.0) * 43758.5);
       col = base * (uAmb + uSunC * dif * 1.2);
     `}
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(col, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -84,7 +92,9 @@ function system(scene, geo, kind, list) {
   g.setAttribute('aA', new THREE.InstancedBufferAttribute(aA, 4));
   g.setAttribute('aB', new THREE.InstancedBufferAttribute(aB, 4));
   g.setAttribute('aC', new THREE.InstancedBufferAttribute(aC, 4));
-  const mat = new THREE.ShaderMaterial({ uniforms: DU, vertexShader: VERT, fragmentShader: FRAG(kind), side: THREE.DoubleSide });
+  const glassy = kind === 'glass';
+  const mat = new THREE.ShaderMaterial({ uniforms: DU, vertexShader: VERT, fragmentShader: FRAG(kind), side: THREE.DoubleSide,
+    defines: glassy ? { GLASS: 1 } : {}, transparent: glassy, depthWrite: !glassy });
   const mesh = new THREE.InstancedMesh(g, mat, n);
   mesh.frustumCulled = false; mesh.castShadow = false;
   scene.add(mesh);
@@ -106,19 +116,38 @@ export function makeDebris(scene) {
     }
     return null;
   };
-  // ---- glass: every window at once (0.004-0.03 s) ----
+  // ---- glass: every window at once (0.004-0.03 s). Each window pane breaks into a cluster of 8-26 pieces that leave it
+  // together (same moment, the same push, a little spread), most of them small, a few big jagged plates ----
   const glass = [];
-  // (dense: it must read as a storm of glass in the air round you, not a few flecks)
-  for (let i = 0; i < 14000; i++) {
-    const near = i < 9000;
+  for (let w = 0; w < 760; w++) {
+    const near = w < 520;
     const f = onFacade(near ? -40 : 150, near ? 230 : 900);
     if (!f) continue;
-    glass.push({ A: [f.D, f.x, f.y, 0.004 + 0.026 * R()], B: [8 + R() * 22, 3 + R() * 6, 0.14 + 0.26 * R(), R()], C: [-f.side * (0.6 + 6 * R()), 0, 3 + R() * 14, R()] });
+    const yW = 4.6 + Math.floor((f.y - 4) / 3.4) * 3.4;                 // on a floor's window band
+    const t0 = 0.004 + 0.026 * R(), L0 = 10 + R() * 18, push = 0.8 + 5 * R(), n = near ? 10 + Math.floor(R() * 16) : 6 + Math.floor(R() * 8);
+    for (let k = 0; k < n; k++) {
+      const big = R() < 0.14, sz = big ? 0.5 + 0.5 * R() : 0.1 + 0.25 * Math.pow(R(), 1.5);
+      glass.push({
+        A: [f.D + (R() - 0.5) * 2.2, f.x - f.side * R() * 0.15, yW + (R() - 0.5) * 1.6, t0 + R() * 0.003],
+        B: [L0 * (big ? 1.6 : 0.6 + 0.6 * R()), 2 + R() * 6 + (big ? 3 : 0), sz, R()],
+        C: [-f.side * push * (0.6 + 0.8 * R()), (R() - 0.3) * 2, 4 + R() * 16, big ? 0.6 + 0.4 * R() : 0.5 * R()],
+      });
+    }
   }
-  const shard = new THREE.BufferGeometry();
-  shard.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.4, 0, 0.6, -0.2, 0, -0.1, 0.6, 0], 3));
-  shard.setAttribute('normal', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  shard.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0.5, 1], 2));
+  // a jagged sliver: a fan of 7 rim points round a centre (uv.x = 1 on the rim: the broken edge)
+  const shard = (() => {
+    const rim = [[0, 0.62], [0.2, 0.18], [0.42, -0.1], [0.12, -0.48], [-0.16, -0.36], [-0.34, 0.02], [-0.1, 0.3]];
+    const pos = [], nor = [], uv = [];
+    for (let i = 0; i < rim.length; i++) {
+      const a = rim[i], b = rim[(i + 1) % rim.length];
+      pos.push(0, 0, 0, a[0], a[1], 0, b[0], b[1], 0); nor.push(0, 0, 1, 0, 0, 1, 0, 0, 1); uv.push(0, 0, 1, 0, 1, 0);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return g;
+  })();
   const mGlass = system(group, shard, 'glass', glass);
   // ---- palm fronds and lamp heads (centre line and kerbs, the stretch you see them hang in) ----
   const fronds = [], gear = [];

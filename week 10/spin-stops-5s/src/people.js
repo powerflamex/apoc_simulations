@@ -9,12 +9,11 @@
 // the dust and are hidden there (nobody is shown hurt).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PEOPLE, HEROES, YOU } from './layout.js';
+import { PEOPLE, HEROES, YOU, POLES } from './layout.js';
 import { drift, sOf, vOf, S, D_TOWER, V_STOP, rateAt, speed } from './timeline.js';
 import { makeYou } from './you.js';
 import { rng, clamp, lerp, smooth } from './util.js';
 
-const T_FALL = 0.31;
 const qA = new THREE.Quaternion(), qB = new THREE.Quaternion(), qC = new THREE.Quaternion();
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
 
@@ -58,80 +57,122 @@ function gait(ph, out) {
 
 // ---- one person's motion: a plan made once (seeded), evaluated at story time s ----
 // returns { x, y (centre of the body above the road), z, q (body orientation, world), pose, down, hop }
+// The fall (rework 2, Dec 9): the road yanks the feet back at once, the legs are swept back under the body and it pitches
+// over east, flat in ~0.15 s. Then nobody holds a pose: the body rolls and bounces non-stop (roll speed and direction change
+// at each bounce), and the arms and legs are dragged back along the road behind it (toward you), flung out when it is in the
+// air. A pole in someone's line (POLES) stops them dead for an instant: they flip up and over it, losing their lead.
+const T_FALL = 0.15;
+const dW = new THREE.Vector3(), qi = new THREE.Quaternion();
+// shoulder / hip angles (the crowd figure's convention: [forward swing, out]) that point a limb along d (body frame)
+function limbTo(d, side) {
+  const gx = clamp(d.x, -0.98, 0.98), g = Math.asin(gx), cg = Math.cos(g);
+  const al = Math.atan2(-d.z / cg, -d.y / cg);
+  return [-al, g * side];
+}
+const nz = (t, k) => Math.sin(t * 1.7 + k * 3.1) * 0.55 + Math.sin(t * 3.9 + k * 1.3) * 0.3 + Math.sin(t * 7.3 + k * 5.7) * 0.15;
 export function planPerson(p, seed, opts = {}) {
   const R = rng(Math.floor(seed * 1e9) + 7);
   const face = p.faceYaw;                   // world yaw the figure faces (0 = +z = west, toward the camera)
-  const tFall = T_FALL * (0.88 + 0.25 * R());
+  const tFall = T_FALL * (0.85 + 0.35 * R());
   const vFall = vOf(tFall);
-  // the fall itself takes ~8 s of video: three poses through it (a reflex, a grab at the air, ready to land)
-  const fallPoses = opts.fallPoses || [Math.cos(face) < -0.3 ? 'brace' : 'reachUp', PN[Math.floor(R() * 12)], Math.cos(face) < -0.3 ? 'superman' : 'arch'];
-  // the bounces after the fall, laid out in video time: [start s, duration, height]; pose, roll and spin change at each
+  // bounces after the fall, laid out in video time; each sets a new roll speed (rad per story s) and a bit of spin
   const hops = [];
-  const bounciness = opts.calm ? 0.35 : 0.6 + 0.6 * p.bounce;
-  let v = vFall + 0.2 + R() * 0.6;
+  const bounciness = opts.calm ? 0.3 : 0.55 + 0.6 * p.bounce;
+  let v = vFall + 0.1 + R() * 0.5;
   while (v < 46) {
-    const dv = 0.7 + R() * 0.8, h = bounciness * (0.12 + R() * R() * 0.9);
+    const dv = 0.5 + R() * 0.7, h = bounciness * (0.1 + R() * R() * 1.1);
     const s0 = sOf(v), s1 = sOf(v + dv);
-    hops.push({ s: s0, dur: Math.max(0.01, s1 - s0), h, pose: opts.poses ? opts.poses[hops.length % opts.poses.length] : PN[Math.floor(R() * PN.length)], roll: (R() - 0.5) * 3.4 * (opts.rollK ?? 1), spin: (R() - 0.5) * 1.6 * (opts.rollK ?? 1) });
-    v += dv + 0.4 + R() * 1.1;
+    hops.push({ s: s0, dur: Math.max(0.01, s1 - s0), h, w: (R() < 0.5 ? -1 : 1) * (3 + R() * 9) * (opts.rollK ?? 1), spin: (R() - 0.5) * 2.0 * (opts.rollK ?? 1), flip: (R() - 0.5) * 2.5 * (opts.rollK ?? 1) });
+    v += dv + 0.3 + R() * 0.9;
   }
-  // sideways walking carried on, kept in the stream
   const xr = opts.xr || [p.x - 1, p.x + 1];
   const walkX = Math.sin(face) * p.walkV, walkZ = Math.cos(face) * p.walkV;
   const vx = clamp(walkX, (xr[0] - p.x) / 6.2, (xr[1] - p.x) / 6.2);
   const a = p.mu * 9.81;
   const ph0 = R() * 6.28, cad = 2 * Math.PI * (0.85 + 0.15 * R()) * (p.walkV > 0.2 ? 1 : 0);
-  const pose = {}, pw = {};
-  return function at(sIn) {
+  const zAt = (s) => (opts.pinZ ? p.z : p.z + drift(s, a, -walkZ));
+  // the first pole in its line, if any (story s it reaches it)
+  let pole = null;
+  for (const pl of opts.poles || []) {
+    const sh = solveS((s) => S(s) - (zAt(s) - 0.3) - pl.D);
+    if (sh < 5 && Math.abs(p.x + vx * sh - pl.x) < 0.5 && (!pole || sh < pole.s)) pole = { s: sh, up: 6 + R() * 3, back: 30 + R() * 15, rate: (R() < 0.5 ? 1 : -1) * (9 + R() * 6), sideways: (R() - 0.5) * 3 };
+  }
+  const seedT = R() * 100, armSpread = 0.5 + 0.5 * R();
+  const pose = { shL: [0, 0], shR: [0, 0], elL: 0, elR: 0, hipL: [0, 0], hipR: [0, 0], knL: 0, knR: 0, hunch: 0, head: 0 }, pw = {};
+  const at = function at(sIn) {
     let x = p.x + vx * sIn;
-    // (you are the frame itself: you stay put and the camera rides with you)
-    let z = opts.pinZ ? p.z : p.z + drift(sIn, a, -walkZ);
+    let z = zAt(sIn);
     if (sIn < 0) {
-      // walking: the gait, a slight bob
       gait(ph0 + cad * sIn, pose);
       if (p.walkV <= 0.2) blendPose(POSES.stand, POSES.stand, 0, pose);
       qA.setFromAxisAngle(Y, face);
       return { x, y: 0.98 + 0.025 * Math.abs(Math.cos(ph0 + cad * sIn)) * (p.walkV > 0.2 ? 1 : 0), z, q: qA.clone(), pose, tip: 0, down: 0, hop: 0 };
     }
     const sc = sIn;
-    // ---- the fall: tip east about the middle, feet dragged back ----
+    const vNow = vOf(sc);
+    // ---- the fall: legs swept back first, the body pitching over east ----
     const k = clamp(sc / tFall);
-    const tip = (Math.PI / 2 - 0.12) * k * k;
+    const tip = (Math.PI / 2 - 0.1) * (k * k * (3 - 2 * k));
     let y = lerp(0.98, 0.16, Math.sin(tip));
-    let roll = 0, spin = 0, hop = 0;
+    let roll = 0, spin = 0, flip = 0, hop = 0, air = 0;
     if (sc > tFall) {
-      let rollAcc = 0, spinAcc = 0, prev = null;
+      let rollAcc = 0, spinAcc = 0, flipAcc = 0, w = (R0(seed) - 0.5) * 6, last = tFall;
       for (const hp of hops) {
         if (sc < hp.s) break;
+        rollAcc += w * (hp.s - last); last = hp.s; w = hp.w;
         const u = clamp((sc - hp.s) / hp.dur);
-        rollAcc += hp.roll * smooth(0, 1, u); spinAcc += hp.spin * smooth(0, 1, u);
-        if (u < 1) hop = hp.h * Math.sin(Math.PI * u);
-        prev = hp;
+        spinAcc += hp.spin * smooth(0, 1, u); flipAcc += hp.flip * Math.sin(Math.PI * u) * 0.35;
+        if (u < 1) { hop = hp.h * Math.sin(Math.PI * u); air = Math.sin(Math.PI * u); }
       }
-      roll = rollAcc; spin = spinAcc;
-      const i = prev ? hops.indexOf(prev) : -1;
-      const before = POSES[i > 0 ? hops[i - 1].pose : fallPoses[2]];
-      if (prev) blendPose(before, POSES[prev.pose], smooth(0, 1, clamp((sc - prev.s) / Math.max(1e-3, prev.dur * 0.7))), pose);
-      else blendPose(POSES[fallPoses[2]], POSES[fallPoses[2]], 0, pose);
-      y = 0.16 + hop;
-    } else {
-      // walk (frozen at the stop) -> three poses through the fall
-      gait(ph0, pw);
-      if (p.walkV <= 0.2) blendPose(POSES.stand, POSES.stand, 0, pw);
-      const f = k;
-      if (f < 0.35) blendPose(pw, POSES[fallPoses[0]], smooth(0.02, 0.35, f), pose);
-      else if (f < 0.7) blendPose(POSES[fallPoses[0]], POSES[fallPoses[1]], smooth(0.35, 0.7, f), pose);
-      else blendPose(POSES[fallPoses[1]], POSES[fallPoses[2]], smooth(0.7, 1, f), pose);
+      rollAcc += w * (sc - last);
+      roll = rollAcc; spin = spinAcc; flip = flipAcc;
+      y = 0.17 + hop;
     }
-    // q = Ry(spin) * Rz(roll) * Rx(-tip) * Ry(face)
+    // ---- a pole: up and over it, end over end, thrown back toward you ----
+    if (pole && sc > pole.s) {
+      const t = sc - pole.s;
+      z += pole.back * t;
+      x += pole.sideways * t;
+      y += Math.max(0, pole.up * t - 4.9 * t * t);
+      flip += pole.rate * Math.min(t, 2 * pole.up / 9.81);
+      air = Math.max(air, smooth(0, 0.05, t) * (1 - smooth(1.6 * pole.up / 9.81, 2.2 * pole.up / 9.81, t)));
+    }
+    // q = Ry(spin) * Rz(roll) * Rx(-tip - flip) * Ry(face)
     qA.setFromAxisAngle(Y, face);
-    qB.setFromAxisAngle(X, -tip);
+    qB.setFromAxisAngle(X, -tip - flip);
     qC.setFromAxisAngle(Z, roll);
     const q = new THREE.Quaternion().setFromAxisAngle(Y, spin).multiply(qC).multiply(qB).multiply(qA);
-    y += 0.06 * Math.abs(Math.sin(roll));
-    return { x, y, z, q, pose, tip, down: sc > tFall ? 1 : 0, hop };
+    y += 0.07 * Math.abs(Math.sin(roll));
+    // ---- the limbs: dragged back along the road behind the body (toward you), flung out in the air ----
+    qi.copy(q).invert();
+    const t = vNow + seedT;
+    const fl = sc > tFall ? 1 : smooth(0.2, 1, k);           // (during the fall the legs go first, the arms reach out)
+    for (const [side, key] of [[-1, 'L'], [1, 'R']]) {
+      // legs: back and slightly down, a little apart; arms: back, out to the side, more flail in the air
+      dW.set(0.15 * side * (1 + air), -0.25 + 0.2 * air, 1).normalize().applyQuaternion(qi);
+      dW.x += side * (0.18 + 0.5 * air) + 0.25 * air * nz(t, side + 1); dW.y += 0.2 * nz(t, side + 3) * (0.3 + air); dW.normalize();
+      const legT = limbTo(dW, side);
+      dW.set(side * (0.6 + 0.5 * air), -0.1 + 0.4 * air, 1).normalize().applyQuaternion(qi);
+      dW.x += side * armSpread * (0.4 + 0.6 * air); dW.y += 0.35 * nz(t, side + 7) + 0.4 * air; dW.z += 0.3 * nz(t, side + 9); dW.normalize();
+      const armT = limbTo(dW, side);
+      // walking pose at the stop, blended into the dragged limbs as the feet are yanked back (legs first)
+      gait(ph0, pw);
+      const kl = sc > tFall ? 1 : smooth(0.0, 0.45, k), ka = fl;
+      const legW = side < 0 ? pw.hipL : pw.hipR, armW = side < 0 ? pw.shL : pw.shR;
+      pose['hip' + key] = [lerp(legW[0], legT[0], kl), lerp(legW[1], legT[1], kl)];
+      pose['sh' + key] = [lerp(armW[0], ka < 1 && sc < tFall ? 1.4 : armT[0], ka), lerp(armW[1], armT[1], ka)];
+      pose['kn' + key] = lerp(side < 0 ? pw.knL : pw.knR, 0.25 + 0.55 * (0.5 + 0.5 * nz(t * 0.8, side + 11)) + 0.4 * air, kl);
+      pose['el' + key] = lerp(0.3, 0.2 + 0.7 * (0.5 + 0.5 * nz(t * 0.9, side + 13)), ka);
+    }
+    pose.hunch = lerp(0.04, 0.15 * nz(t, 17), fl);
+    pose.head = lerp(0, -0.5 + 0.3 * nz(t, 19), fl);
+    return { x, y, z, q, pose, tip, down: sc > tFall ? 1 : 0, hop: Math.max(hop, air) };
   };
+  at.pole = pole;
+  return at;
 }
+const R0 = (s) => (Math.sin(s * 12.9898) * 43758.5453) % 1 + 0.5;
+function solveS(f) { let lo = 0, hi = 5.5; if (f(0) >= 0) return 0; if (f(hi) < 0) return 99; for (let k = 0; k < 44; k++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2; }
 
 // ---- the instanced crowd figure: torso, head, hair, upper arms, forearms, thighs, shins ----
 const HIP = 0.92, SHO = 1.42, UA = 0.3, FA = 0.28, TH = 0.44, SH = 0.44;
@@ -212,14 +253,14 @@ function poseFigure(F, centre, q, pz) {
   F.neck.rotation.set(pz.head * 0.5, 0, 0);
   F.head.rotation.set(pz.head * 0.5, 0, 0);
   F.legs.forEach((L, i) => {
-    const hp = i === 0 ? pz.hipR : pz.hipL, kn = i === 0 ? pz.knR : pz.knL;
-    L.hip.rotation.set(-hp[0], 0, (i === 0 ? -1 : 1) * hp[1], 'XYZ');
+    const hp = i === 0 ? pz.hipL : pz.hipR, kn = i === 0 ? pz.knL : pz.knR;
+    L.hip.rotation.set(-hp[0], 0, (i === 0 ? -1 : 1) * hp[1], 'XZY');
     L.knee.rotation.set(kn, 0, 0);
     L.ankle.rotation.set(-0.2 - 0.09 * kn, 0, 0);
   });
   F.arms.forEach((A, i) => {
-    const sh = i === 0 ? pz.shR : pz.shL, el = i === 0 ? pz.elR : pz.elL;
-    A.sh.rotation.set(-sh[0], 0, A.sx * (0.1 + sh[1]), 'XZY');
+    const sh = i === 0 ? pz.shL : pz.shR, el = i === 0 ? pz.elL : pz.elR;
+    A.sh.rotation.set(-sh[0], 0, A.sx * sh[1], 'XZY');
     A.el.rotation.set(-el, 0, 0);
     A.wr.rotation.set(0.1, 0, 0);
     A.fingers.forEach((f, j) => f.forEach((seg, k) => seg.rotation.set(0, 0, (k === 0 ? 0.3 : 0.45) * (0.6 + 0.1 * j))));
@@ -273,7 +314,7 @@ export function makePeople(scene) {
   const plans = PEOPLE.map((p, i) => {
     crowd.color(i, p.shirt, p.pants, p.skin, p.hair);
     const faceYaw = p.yaw + Math.PI;                       // layout yaw 0 = east; figures face +z at 0
-    return planPerson({ ...p, faceYaw, walkV: 0.9 + p.seed * 0.7 }, p.seed, { xr: p.xr });
+    return planPerson({ ...p, faceYaw, walkV: 0.9 + p.seed * 0.7 }, p.seed, { xr: p.xr, poles: POLES });
   });
   // ---- you and the five ----
   const youFig = makeYou(group, { hoodie: 0xd8342a, jeans: 0x2a3550, skin: 0xd09a74, hair: 0x2a1a10 });
@@ -290,7 +331,7 @@ export function makePeople(scene) {
     ['kneel', 'starfish', 'shield', 'grabL', 'flail', 'side', 'arch', 'tuck', 'sit', 'reachUp', 'kneel', 'starfish', 'grabR', 'flail', 'shield', 'side', 'tuck', 'sit'],
   ];
   const heroPlans = HEROES.map((h, i) => planPerson({ x: h.x, z: h.z, faceYaw: h.yaw + Math.PI, walkV: 0.9 + 0.15 * i, mu: 0.6, bounce: 0.5 + 0.1 * i }, 0.137 + i * 0.173, {
-    xr: h.x > 0 ? [Math.max(1.3, h.x - 0.8), Math.min(5.4, h.x + 0.8)] : [Math.max(-2.4, h.x - 0.6), Math.min(-1.3, h.x + 0.6)], poses: HP[i],
+    xr: h.x > 0 ? [Math.max(1.3, h.x - 0.8), Math.min(5.4, h.x + 0.8)] : [Math.max(-2.4, h.x - 0.6), Math.min(-1.3, h.x + 0.6)], poses: HP[i], poles: POLES,
   }));
   const trails = makeTrails(group, 3200);
   const tmp = new THREE.Vector3();

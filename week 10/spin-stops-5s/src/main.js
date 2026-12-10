@@ -97,7 +97,7 @@ composer.setSize(W, H_PX);
 const blur = new ShaderPass({
   uniforms: {
     tDiffuse: { value: null }, tCol: { value: null }, tDepth: { value: null }, uInvProj: { value: new THREE.Matrix4() }, uCamW: { value: new THREE.Matrix4() },
-    uPrevVP: { value: new THREE.Matrix4() }, uDS: { value: 0 }, uMax: { value: 0.12 }, uT: { value: 0 },
+    uPrevVP: { value: new THREE.Matrix4() }, uDS: { value: 0 }, uMax: { value: 0.2 }, uT: { value: 0 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */ `
@@ -194,10 +194,11 @@ const CAMK = [
   [17.4, 1.55, 1.46, 2.5, 1.8, 1.4, -60, 58],
   [18.2, 1.6, 1.48, 2.5, 10.0, 3.0, -60, 58],      // a look right and up: the train through the terminus wall
   [21.0, 1.6, 1.48, 2.5, 10.0, 3.0, -60, 58],
-  [22.6, 1.55, 1.46, 2.5, 1.4, 1.6, -60, 58],
-  [28.2, 1.55, 1.46, 2.5, 1.6, 1.6, -60, 58],
-  [29.2, 1.55, 1.46, 2.5, 6.0, 1.4, -60, 58],      // the train comes down ahead on the right
-  [31.0, 1.55, 1.46, 2.5, 6.0, 1.4, -60, 58],
+  [22.4, 1.55, 1.46, 2.5, 1.4, 1.6, -60, 58],
+  [23.6, 1.55, 1.46, 2.5, 7.0, 2.4, -60, 58],      // the train smashes into the road bridge ahead on the right
+  [25.6, 1.55, 1.46, 2.5, 6.0, 2.2, -60, 58],
+  [27.0, 1.55, 1.46, 2.5, 1.5, 1.6, -60, 58],
+  [31.0, 1.55, 1.46, 2.5, 1.5, 1.8, -60, 58],
   [32.5, 1.5, 1.46, 2.5, 1.4, 2.2, -60, 59],
   [38, 1.45, 1.42, 2.4, 1.3, 4.0, -60, 62],
   [45, 1.4, 1.34, 2.3, 1.2, 6.5, -60, 66],
@@ -225,7 +226,7 @@ const prevCam = new THREE.PerspectiveCamera(58, W / H_PX, NEAR, FAR);
 prevCam.rotation.order = 'YXZ';
 
 // ---------- update ----------
-const SHUT = 0.5;            // shutter: half a frame
+const SHUT = 0.85;           // shutter: most of a frame (long streaks: it must feel like 1,000 mph)
 function update(v) {
   const st = state(v);
   const s = st.s;

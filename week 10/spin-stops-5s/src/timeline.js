@@ -23,7 +23,7 @@ export const DUR = [VIDEO_DURATION];
 
 // ---------------- the clock ----------------
 // slow-motion factor through the video (video s per story s), log-smoothed between keys, then scaled to add up to 5.00 s
-const KEYS = [[V_STOP, 27], [8.5, 25], [10.5, 13], [19, 12], [21.5, 8.3], [30.5, 7.6], [33.5, 5.7], [V_END, 5.2]];
+const KEYS = [[V_STOP, 19], [5, 18], [7.5, 11], [18, 10.5], [21, 7.5], [30, 6.8], [33, 4.8], [V_END, 4.2]];
 const slowAt = (v) => {
   if (v <= KEYS[0][0]) return KEYS[0][1];
   for (let i = 0; i < KEYS.length - 1; i++) {
@@ -72,7 +72,7 @@ export const drift = (s, a, u0 = 0) => (s <= 0 ? -(u0 - WALK) * s : -(u0 * s + 0
 // ---------------- the beats (video s) ----------------
 export const B = {
   stop: V_STOP,          // the ground stops: a bang, the jolt, every window bursts (story 0.004-0.03 s)
-  fall: 9.0,             // everyone is down on the road (story 0.31 s)
+  fall: 4.6,             // everyone is down on the road (story ~0.15 s)
   flip: 4.5,             // the oncoming cars flip over the first kerb island (the nearest, ~50 m ahead)
   scoot: 7.0,            // the rental scooters hit the bike rack
   market: 9.5,           // the market stalls hit the planters
