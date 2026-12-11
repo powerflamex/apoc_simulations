@@ -1459,3 +1459,24 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   train, the train into the bridge, cars piled at the tower, a dust cloud that swallows the crowd, white. Captions are the plain
   ones. Left over: people still stroll for ~1.5 s after the stop (0:01.3-0:03), and 0:27-0:40 has fewer big hits near the
   camera. Advice given: post it Dec 10.
+
+## Dec 10 read (7:30 PM): Jupiter took off after hour 12, stopped spinning at 9 h, the "Jupiter 2011" meme
+
+- Jupiter crashed into Earth (Dec 9 10 AM): 8,836 at 12 h, 20,570 at 18 h, 55,746 at 24 h, 67,227 at 33 h (typical 27.7K-46.3K).
+  Stayed 62.0%. Curve: 120 / 108 / 94 / 85.6 at 0:10 / 74.8 / 67.7 at 0:20 / 64.8 / 62.4% at 0:30 / 60.8 / 59 / 57 / 54.9 at the
+  end. Second-best 0:30 of December after Mars (63.5%): both "crashed into Earth" Shorts hold 62-64% and beat typical.
+  My Dec 9 line ("tracks ice melt, not Mars") was wrong: it was read at 11.6 h.
+- A 10 AM post gets most of day one in hours 18-24 (4-10 AM Eastern the next day): Mars +28K, Jupiter +35K, ice melt +9K,
+  Earth split +16K in those 6 hours. Do not read a Short before 24 h.
+- Earth stopped spinning for 5 seconds (Dec 10 10 AM, id bfgnTG20pLs, the Dec 9 22:22 render after three fix passes):
+  1,587 at 1 h, 4,745 at 3 h, 7,755 at 6 h, 12,322 at 9 h (typical 9.9K-22.7K), stayed 62.3%. At 9 h: Mars 20.4K, Earth split
+  21.2K, ice melt 7.8K, Jupiter 6.2K.
+- Ice melt: 27,884 at 24 h, 33,428 at 57 h; 0:30 now 56.9%. Earth split 71.5K, Mars 86.8K (content list).
+- Channel, Shorts per day: Dec 9 92,900 views / 41,113 engaged / CA$11.38 (Dec 8 100,212 / 43,527 / CA$11.14).
+- The owner's idea: "What if you were on the Jupiter 2011 mission?" (a meme: KreekCraft, IShowSpeed, CaseOh, Joe Bartolozzi and
+  "Mateo o algo" on a secret space mission, creatures called the Keys chase them, only CaseOh survives, Joe is the traitor; it
+  started from an AI video, "The Jupiter 2011 Incident", 7.1M). The comments on his Jupiter Short are about it. YouTube check:
+  the wave peaked Nov 25-28 (a dozen Shorts at 2-8M, all "2 weeks ago"); 8-11 days ago 7.3M, 591K, 337K, 231K; in the last
+  4 days 121K, 66K, 24K, 18K and about ten under 4K. Same-title Shorts ("What if you were on the 2011 Jupiter mission"): 3.6K,
+  1.5K, 260; a low-poly "what if it was real" 1.5K; "What if you joined..." 285K at the peak. Long "we joined" gameplay videos
+  150K-1.2M in the last 10 days.
