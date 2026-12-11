@@ -4320,6 +4320,33 @@ Where would you watch it from? 👇
 #whatif #space #jupiter #science #simulation
 ```
 
+## Next Short. What if you were on the Jupiter 2011 mission? — `week 10/jupiter-2011/out/jupiter-2011_v4_1080x1920_60fps_tiktok.mp4`
+
+A meme, not science (built Dec 10, the day after the owner's idea). Cut to the voice lines of a TikTok of the "Jupiter 2011
+incident" (clip A, never its 0:27.5-0:36 stretch; Speed's f-word bleeped; Speed's later screams from clip B). You are the sixth
+crew member at the near end of a glass-roofed corridor on a moon of Jupiter; the Keis (giant gold keys with a bored face) pour
+in from the far airlock and take Mateo, Joe, Kreek and Speed in turn; CaseOh shoots them into gold coins, then takes the only
+escape pod. Counter KEIS REACH YOU IN 0:47 -> 0:00, CREW LEFT: 5 -> 1, a meme-style roster with PRESUMED DEAD tiles. Beat list:
+`week 10/jupiter-2011/BEATS.md`. 47.4 s, loops on the white.
+
+**YouTube title (67 chars)**
+What if you were on the Jupiter 2011 mission? 🔑 #jupiter2011 #keis
+
+**YouTube description**
+A fictional meme, not a real event: the Jupiter 2011 incident.
+Mateo, Joe, Kreek, Speed and CaseOh are NASA astronauts on a secret mission to Jupiter. Then the Keis show up.
+You are the sixth crew member, standing next to the escape pod. The Keis take Mateo, then Joe, then Kreek, then Speed.
+CaseOh fights back... and takes the only pod home.
+
+Who would you save? 👇
+
+#jupiter2011 #keis #caseoh #ishowspeed #whatif
+
+Upload: tick "Altered or synthetic content: Yes" (the voices are AI voices of real people).
+
+Cover: `week 10/jupiter-2011/out/jupiter-2011_v4_cover.png` (`node render.mjs --cover 41.1`: CaseOh from behind, firing into a wall of
+bored gold faces, coins on the floor, Jupiter through the roof).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
