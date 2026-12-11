@@ -15,52 +15,54 @@ const sst = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3
 function FACE(x, y) {
   const ax = Math.abs(x);
   let h = 0;
-  h += 0.30 * G(x, y, 0, 0.40, 0.62, 0.10);
-  h -= 0.30 * G(ax, y, 0.30, 0.22, 0.15, 0.09);
-  h += 0.22 * G(ax, y, 0.30, 0.19, 0.12, 0.065);
-  h += 0.20 * G(ax, y, 0.30, 0.25, 0.17, 0.075) * sst(0.17, 0.215, y) + 0.06 * G(ax, y, 0.30, 0.27, 0.2, 0.1);
-  h += 0.08 * G(ax, y, 0.31, 0.08, 0.13, 0.04);
-  h += 0.30 * G(x, y, 0, 0.12, 0.075, 0.16);
-  h += 0.55 * G(x, y, 0, -0.07, 0.13, 0.085);
-  h += 0.30 * G(ax, y, 0.13, -0.11, 0.075, 0.06);
-  h -= 0.22 * G(ax, y, 0.075, -0.155, 0.035, 0.022);
-  h += 0.25 * G(ax, y, 0.45, -0.12, 0.18, 0.22);
-  h += 0.36 * G(x, y, 0, -0.31, 0.26, 0.055);
-  h += 0.45 * G(x, y, 0, -0.42, 0.24, 0.07);
-  h -= 0.18 * G(x, y, 0, -0.365, 0.27, 0.016);
-  h += 0.20 * G(x, y, 0, -0.64, 0.22, 0.10);
+  h += 0.18 * G(x, y, 0, 0.38, 0.6, 0.12);
+  h -= 0.22 * G(ax, y, 0.34, 0.15, 0.17, 0.12);
+  h += 0.20 * G(ax, y, 0.34, 0.14, 0.13, 0.08);
+  h += 0.16 * G(ax, y, 0.34, 0.2, 0.17, 0.08);
+  h += 0.06 * G(ax, y, 0.34, 0.02, 0.16, 0.06);
+  h += 0.20 * G(x, y, 0, 0.12, 0.08, 0.18);
+  h += 0.55 * G(x, y, 0, -0.12, 0.14, 0.11);
+  h += 0.35 * G(ax, y, 0.17, -0.17, 0.1, 0.08);
+  h -= 0.15 * G(ax, y, 0.09, -0.21, 0.04, 0.03);
+  h += 0.30 * G(ax, y, 0.5, -0.2, 0.24, 0.28);
+  h += 0.22 * G(x, y, 0, -0.42, 0.38, 0.2);
+  h += 0.62 * G(x, y, 0, -0.34, 0.31, 0.085);
+  h += 0.80 * G(x, y, 0, -0.51, 0.29, 0.10);
+  h -= 0.30 * G(x, y, 0, -0.42, 0.31, 0.028);
+  h += 0.20 * G(x, y, 0, -0.75, 0.24, 0.1);
   return h;
 }
 const FACE_GLSL = /* glsl */ `
 float G2(float x, float y, float cx, float cy, float sx, float sy) { float a = (x - cx) / sx, b = (y - cy) / sy; return exp(-(a * a + b * b)); }
 float faceH(float x, float y) {
   float ax = abs(x), h = 0.0;
-  h += 0.30 * G2(x, y, 0.0, 0.40, 0.62, 0.10);
-  h -= 0.30 * G2(ax, y, 0.30, 0.22, 0.15, 0.09);
-  h += 0.22 * G2(ax, y, 0.30, 0.19, 0.12, 0.065);
-  h += 0.20 * G2(ax, y, 0.30, 0.25, 0.17, 0.075) * smoothstep(0.17, 0.215, y) + 0.06 * G2(ax, y, 0.30, 0.27, 0.2, 0.1);
-  h += 0.08 * G2(ax, y, 0.31, 0.08, 0.13, 0.04);
-  h += 0.30 * G2(x, y, 0.0, 0.12, 0.075, 0.16);
-  h += 0.55 * G2(x, y, 0.0, -0.07, 0.13, 0.085);
-  h += 0.30 * G2(ax, y, 0.13, -0.11, 0.075, 0.06);
-  h -= 0.22 * G2(ax, y, 0.075, -0.155, 0.035, 0.022);
-  h += 0.25 * G2(ax, y, 0.45, -0.12, 0.18, 0.22);
-  h += 0.36 * G2(x, y, 0.0, -0.31, 0.26, 0.055);
-  h += 0.45 * G2(x, y, 0.0, -0.42, 0.24, 0.07);
-  h -= 0.18 * G2(x, y, 0.0, -0.365, 0.27, 0.016);
-  h += 0.20 * G2(x, y, 0.0, -0.64, 0.22, 0.10);
+  h += 0.1800 * G2(x, y, 0.0000, 0.3800, 0.6000, 0.1200);
+  h += -0.2200 * G2(ax, y, 0.3400, 0.1500, 0.1700, 0.1200);
+  h += 0.2000 * G2(ax, y, 0.3400, 0.1400, 0.1300, 0.0800);
+  h += 0.1600 * G2(ax, y, 0.3400, 0.2000, 0.1700, 0.0800);
+  h += 0.0600 * G2(ax, y, 0.3400, 0.0200, 0.1600, 0.0600);
+  h += 0.2000 * G2(x, y, 0.0000, 0.1200, 0.0800, 0.1800);
+  h += 0.5500 * G2(x, y, 0.0000, -0.1200, 0.1400, 0.1100);
+  h += 0.3500 * G2(ax, y, 0.1700, -0.1700, 0.1000, 0.0800);
+  h += -0.1500 * G2(ax, y, 0.0900, -0.2100, 0.0400, 0.0300);
+  h += 0.3000 * G2(ax, y, 0.5000, -0.2000, 0.2400, 0.2800);
+  h += 0.2200 * G2(x, y, 0.0000, -0.4200, 0.3800, 0.2000);
+  h += 0.6200 * G2(x, y, 0.0000, -0.3400, 0.3100, 0.0850);
+  h += 0.8000 * G2(x, y, 0.0000, -0.5100, 0.2900, 0.1000);
+  h += -0.3000 * G2(x, y, 0.0000, -0.4200, 0.3100, 0.0280);
+  h += 0.2000 * G2(x, y, 0.0000, -0.7500, 0.2400, 0.1000);
   return h;
 }
 // the dark creases: the slit under the heavy lids, the irises showing under them, the nostrils, the line of the lips
 float faceDark(float x, float y) {
   float ax = abs(x), d = 0.0;
-  d += 0.9 * G2(ax, y, 0.30, 0.203, 0.13, 0.016);
-  d += 0.55 * G2(ax, y, 0.30, 0.183, 0.05, 0.028);
-  d += 0.75 * G2(ax, y, 0.075, -0.155, 0.032, 0.022);
-  d += 0.85 * G2(x, y, 0.0, -0.365, 0.25, 0.013);
-  d += 0.28 * G2(ax, y, 0.30, 0.22, 0.17, 0.1);
-  d += 0.22 * G2(ax, y, 0.21, -0.24, 0.035, 0.1);
-  d += 0.18 * G2(x, y, 0.0, -0.53, 0.2, 0.03);
+  d += 0.5500 * G2(ax, y, 0.3400, 0.1300, 0.1200, 0.0350);
+  d += 0.9000 * G2(ax, y, 0.3400, 0.1650, 0.1400, 0.0120);
+  d += 0.5000 * G2(ax, y, 0.3300, 0.1250, 0.0500, 0.0350);
+  d += 0.8000 * G2(ax, y, 0.0900, -0.2100, 0.0350, 0.0280);
+  d += 0.9000 * G2(x, y, 0.0000, -0.4200, 0.2800, 0.0140);
+  d += 0.3000 * G2(x, y, 0.0000, -0.6200, 0.2000, 0.0350);
+  d += 0.2000 * G2(ax, y, 0.3200, -0.3000, 0.0400, 0.1100);
   return clamp(d, 0.0, 0.92);
 }
 // the head's front surface height (m, object space) at object (x, y)
@@ -101,7 +103,7 @@ function buildKei(seg) {
 }
 
 export function makeKeiMaterial(extra = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(1.0, 0.62, 0.16), metalness: 1.0, roughness: 0.34, envMapIntensity: 1.25, ...extra });
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(0.58, 0.40, 0.14), metalness: 1.0, roughness: 0.42, envMapIntensity: 0.8, ...extra });
   m.userData.uGlow = { value: 0.0 };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uGlow = m.userData.uGlow;
@@ -122,7 +124,11 @@ export function makeKeiMaterial(extra = {}) {
           float ux = vLoc.x / ${HX.toFixed(3)}, uy = vLoc.y / ${HY.toFixed(3)};
           fMask = 1.0 - smoothstep(0.7, 0.95, ux * ux + uy * uy);
           fDark = faceDark(ux * 1.08, uy) * fMask;
-          diffuseColor.rgb *= 1.0 - min(fDark * 1.25, 0.96);
+          float fx = ux * 1.08, dd = 0.05, h0 = faceH(fx, uy);
+          float lap = (faceH(fx + dd, uy) + faceH(fx - dd, uy) + faceH(fx, uy + dd) + faceH(fx, uy - dd) - 4.0 * h0) / (dd * dd);
+          float ao = clamp(lap * 0.008, 0.0, 0.45) * fMask;
+          fDark = max(fDark, ao * 0.6);
+          diffuseColor.rgb *= (1.0 - min(fDark * 1.25, 0.96)) * (1.0 - ao);
         }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = clamp(roughnessFactor + fDark * 0.4, 0.0, 1.0);')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
@@ -148,7 +154,7 @@ const RING = [0, 14], CHARGER = 14, WALL = [15, 39], ENGULF = [39, 56];
 export const SHOT_IDX = SHOTS.map((_, j) => 60 + j * 2);
 
 export function makeKeis(scene) {
-  const geo = buildKei(44);
+  const geo = buildKei(56);
   const mat = makeKeiMaterial();
   const mesh = new THREE.InstancedMesh(geo, mat, N);
   mesh.frustumCulled = false;

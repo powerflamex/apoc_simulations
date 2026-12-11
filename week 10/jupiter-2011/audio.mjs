@@ -3,7 +3,7 @@
 // Speed's line is bleeped at the source). One voice at a time, loud and clear over a low bed: a deep hum, the alarm from
 // 0:09, and the metal clinking of hundreds of keys that grows as they come nearer. Every other sound lands on a picture:
 // Mateo's fall, the Kei gliding up to Joe, the faces tapping on the glass, the window bursting and the bulkhead slamming,
-// Speed's backflip and landing, the locker, every blaster shot (a zap, a jingle of coins, coins landing), the reload click,
+// Speed's backflip and landing, the locker, the gunfire (the clip's own), coins jingling and landing, the reload click,
 // the hatch slam, the pod's launch, the last swell into the white. Every onset is soft (4 ms+). The loop: the last 0.4 s
 // fades over into the lead-in of frame 0.
 //   node audio.mjs  -> out/soundtrack.wav
@@ -53,6 +53,11 @@ const VOICE = [
   ['caseoh_yell', 37.76, 0.75, -0.2],
   ['caseoh_reload', 43.45, 1.0, -0.2],
 ];
+// sound effects cut from the clip (not voices, so they don't duck the bed): the original gunfire under CaseOh's yell,
+// clip A 37.76-43.45 (its background track), kept at the same level against the yell as in the clip
+const SFX = [
+  ['gunfire', 37.76, 0.75, 0.0],
+];
 
 export function makeSoundtrack(outFile) {
   const LEAD = 0.6, T0 = -LEAD;
@@ -68,6 +73,11 @@ export function makeSoundtrack(outFile) {
   }
   { let e = 0; const a = 1 - Math.exp(-1 / (0.01 * SR)), d = 1 - Math.exp(-1 / (0.25 * SR));
     for (let n = 0; n < N; n++) { const x = Math.abs(VL[n] + VR[n]) * 0.5; e += (x > e ? a : d) * (x - e); VE[n] = Math.min(1, e * 3); } }
+  for (const [f, t0, g, pan] of SFX) {
+    const x = readWav(path.join(ROOT, 'sounds', `${f}.wav`));
+    const i0 = idx(t0);
+    for (let i = 0; i < x.length && i0 + i < N; i++) { const s = x[i] * g; VL[i0 + i] += s * (1 - pan); VR[i0 + i] += s * (1 + pan); }
+  }
 
   // ---- events ----
   const R0 = rng(2011);
@@ -84,12 +94,12 @@ export function makeSoundtrack(outFile) {
     t += -Math.log(1 - R0() * 0.999) / rate;
   }
   // swells: Mateo engulfed, Joe folded over, the window, the ring closing, the surge, the end
-  for (const [t0, t1, n, g] of [[7.4, 8.8, 120, 0.25], [16.5, 17.4, 90, 0.22], [23.6, 24.6, 120, 0.25], [34.4, 35.4, 100, 0.25], [44.1, 45.0, 110, 0.28], [46.3, 47.0, 160, 0.34]])
+  for (const [t0, t1, n, g] of [[7.4, 8.8, 120, 0.25], [16.5, 17.4, 90, 0.22], [23.6, 24.6, 120, 0.25], [34.4, 35.4, 100, 0.25], [44.8, 45.6, 110, 0.28], [46.3, 47.0, 160, 0.34]])
     for (let i = 0; i < n; i++) addClink(t0 + (t1 - t0) * Math.pow(R0(), 0.8), g * (0.5 + R0()), R0() * 1.6 - 0.8);
   // the faces tapping on the glass (19.6 -> 23)
   const TAPS = [19.6, 20.6, 20.85, 21.1]; for (let k = 3; k < 20; k++) TAPS.push(B.faces + 1.9 + k * 0.09);
   // coins: a jingle at each shot, then ticks as they land
-  for (const t of SHOTS) { for (let i = 0; i < 18; i++) addClink(t + 0.01 + R0() * 0.12, 0.22 * (0.4 + R0()), R0() * 1.2 - 0.6, 3000 + R0() * 3500);
+  for (const t of SHOTS) { for (let i = 0; i < 12; i++) addClink(t + 0.01 + R0() * 0.12, 0.15 * (0.4 + R0()), R0() * 1.2 - 0.6, 3000 + R0() * 3500);
     for (let i = 0; i < 10; i++) addClink(t + 0.35 + R0() * 0.6, 0.12 * (0.4 + R0()), R0() * 1.2 - 0.6, 4500 + R0() * 2500); }
   CL.sort((a, b) => a.t - b.t);
   // thuds: [t, gain, fc]
@@ -145,12 +155,7 @@ export function makeSoundtrack(outFile) {
     // --- the window bursting: a shatter ---
     { const dt = v - B.burst; if (dt >= 0 && dt < 1.6) { const s = glF.run(white(), 6000, 0.4).hp * env(dt, 0.003, 0.25) * 0.6; l += s; r += s * 0.9; wet += s * 0.4;
       for (let k = 0; k < 6; k++) { const t2 = dt - k * 0.07; if (t2 > 0) { const p = Math.sin(TAU * (3000 + k * 700) * t2) * env(t2, 0.001, 0.04) * 0.15; l += p; r += p; } } } else glF.run(0, 6000, 0.4); }
-    // --- the blaster: each shot a zap (a fast falling tone) and a crack ---
-    for (const t of SHOTS) { const dt = v - t; if (dt >= 0 && dt < 0.25) {
-      const f = 2200 * Math.exp(-dt * 22) + 160;
-      phS += f / SR;
-      const s = (Math.sin(TAU * phS) * 0.6 + Math.sign(Math.sin(TAU * phS)) * 0.2) * env(dt, 0.002, 0.07) * 0.55 + shotF.run(white(), 2500, 0.8).bp * env(dt, 0.001, 0.02) * 0.6;
-      l += s * 1.1; r += s * 0.9; wet += s * 0.3; } }
+    // --- the blaster: the clip's own gunfire (SFX above); no made-up zaps ---
     // --- the reload: two clicks; the locker door; the gun picked up ---
     for (const [t, g] of [[43.62, 0.5], [43.78, 0.6], [44.05, 0.4], [36.3, 0.45], [36.42, 0.35]]) { const dt = v - t; if (dt >= 0 && dt < 0.08) { const s = white() * env(dt, 0.0008, 0.008) * g + Math.sin(TAU * 1600 * dt) * env(dt, 0.001, 0.015) * g * 0.5; l += s; r += s; } }
     // --- the launch: a roar ---

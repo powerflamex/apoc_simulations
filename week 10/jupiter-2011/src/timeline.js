@@ -39,8 +39,8 @@ export const B = {
   gun: 36.25,
   fire0: 37.85, fire1: 43.3,
   reload: 43.45,
-  surge: 44.2,
-  pod: 44.8,             // the camera turns to the hatch
+  surge: 45.0,           // the Keis pour into the spot he just left (he's in the pod by then)
+  pod: 44.1,             // the camera follows CaseOh as he runs for the hatch
   slam: 45.35,
   launch: 46.1,
   turnBack: 46.25,
@@ -52,7 +52,7 @@ export const SHOTS = (() => { const o = []; let t = B.fire0, i = 0; while (t < B
 export const frontZ = (v) => keys([
   [0, -59.0], [2.5, -55.0], [5.0, -50.0], [7.4, -47.6], [8.6, -45.0], [10.5, -43.2], [16.4, -42.4], [17.3, -38.0],
   [19.4, -29.0], [23.5, -28.6], [24.3, -22.5], [25.6, -17.5], [27.6, -14.6], [28.3, -14.2], [30.4, -13.6], [34.6, -10.5],
-  [35.6, -7.0], [37.8, -6.2], [41.0, -5.2], [43.4, -4.6], [44.2, -4.4], [44.8, -2.4], [46.2, -2.2], [47.0, -2.05],
+  [35.6, -7.0], [37.8, -6.2], [41.0, -5.2], [43.4, -4.6], [44.6, -4.3], [45.3, -2.4], [46.2, -2.2], [47.0, -2.05],
 ], v);
 
 // ---------------- the camera: you never move; your phone zooms (vertical field of view, degrees) and turns ----------------
@@ -78,7 +78,7 @@ export const CAMK = [
   [35.8, -1.6, 1.75, -6.0, 62.0],
   [44.2, -1.6, 1.75, -6.0, 62.0],
 ];
-// the turn to the pod hatch (44.8 -> 45.2) and back to the swarm (46.25 -> 46.55): extra yaw (rad, + = left)
+// the turn to the pod hatch (44.1 -> 44.5, following CaseOh) and back to the swarm (46.25 -> 46.55): extra yaw (rad, + = left)
 export const podYaw = (v) => 0.95 * smooth(B.pod, B.pod + 0.4, v) * (1 - smooth(B.turnBack, B.turnBack + 0.32, v));
 
 // ---------------- the crew ----------------
@@ -104,7 +104,6 @@ export const lineAt = (v) => `CREW LEFT: ${crewLeft(v)}`;
 
 // ---------------- the gold popups (the voice lines, shown while they are said) and the one caption ----------------
 export const POPS = [
-  [5.05, 7.95, 'O ALGO!'],
   [11.95, 14.3, 'HE CAN’T SEE ME'],
   [19.2, 22.5, 'HELLO? HELLO?'],
   [25.55, 27.2, 'WHAT WAS THAT?'],

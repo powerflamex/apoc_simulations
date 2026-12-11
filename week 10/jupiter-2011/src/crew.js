@@ -81,33 +81,43 @@ function makeHead(id) {
     earsNose(g, skin, { hw: 0.132, ny: 0.098, nz: 0.13, nw: 1.25, nl: 1.0 });
     mouth(g, { my: 0.05, mz: 0.122, w: 0.055, smile: 0.25, lip: 0x7a4a38 });
   } else if (id === 'joe') {
-    const skin = 0xe3b89a;
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), std(skin, 0.5)); h.position.copy(C); h.scale.set(0.95, 1.12, 1.0); g.add(h);
-    eyesAndBrows(g, { ey: 0.14, ex: 0.04, ez: 0.1, er: 0.016, brow: 0x1c120c });
-    earsNose(g, skin, { hw: 0.106, ny: 0.1, nz: 0.112, nw: 0.95, nl: 1.15 });
-    mouth(g, { my: 0.045, mz: 0.1, w: 0.042, smile: 0.0, lip: 0x8a4c40 });
-    // the moustache
-    const mu = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.055, 4, 8), std(0x1a100b, 0.95)); mu.rotation.z = Math.PI / 2; mu.position.set(0, 0.066, 0.106); mu.scale.set(1, 1, 0.7); g.add(mu);
-    // round glasses
-    const fr = std(0x151515, 0.3, { metalness: 0.4 });
-    for (const s of [-1, 1]) { const ring = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0045, 6, 24), fr); ring.position.set(s * 0.041, 0.138, 0.118); g.add(ring);
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.004, 0.11), fr); arm.position.set(s * 0.1, 0.142, 0.06); g.add(arm); }
-    const br = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.004, 0.004), fr); br.position.set(0, 0.145, 0.12); g.add(br);
-    // dark curly hair: clumps over the top and back, a little over the forehead
-    hairClumps(g, 0x16100c, 70, 7, (r) => { const th = Math.pow(r(), 0.8) * 1.55, ph = r() * 6.283; if (th > 1.05 && Math.cos(ph) > 0.2) return null; if (th > 0.6 && Math.cos(ph) > 0.85) return null;
-      return { r: 0.026 + r() * 0.014, pos: skull(new THREE.Vector3(0, 0.125, -0.004), 0.108, th, ph) }; });
+    // short blond crop, clean-shaven (a light shadow of stubble on the jaw), square jaw, no glasses
+    const skin = 0xeac3a8;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), std(skin, 0.5)); h.position.copy(C); h.scale.set(0.97, 1.12, 1.0); g.add(h);
+    const jw = new THREE.Mesh(new RoundedBoxGeometry(0.155, 0.075, 0.14, 4, 0.035), std(skin, 0.5)); jw.position.set(0, 0.055, 0.03); g.add(jw);
+    const stub = new THREE.Mesh(new RoundedBoxGeometry(0.159, 0.05, 0.142, 4, 0.024), std(0xd6b296, 0.8)); stub.position.set(0, 0.045, 0.031); g.add(stub);
+    eyesAndBrows(g, { ey: 0.14, ex: 0.04, ez: 0.1, er: 0.015, brow: 0x8a6a44, bw: 0.048, lid: 0.45, skin });
+    earsNose(g, skin, { hw: 0.106, ny: 0.1, nz: 0.112, nw: 1.0, nl: 1.1 });
+    mouth(g, { my: 0.05, mz: 0.106, w: 0.045, smile: 0.05, lip: 0xc08070 });
+    // the short blond crop: a close cap over the top and back, a slightly longer front
+    const hc = std(0xc7a266, 0.9);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 12, 0, 6.283, 0, 1.2), hc); cap.position.set(0, 0.128, -0.006); cap.scale.set(1.0, 1.03, 1.03); g.add(cap);
+    const quiff = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), hc); quiff.position.set(0, 0.215, 0.045); quiff.scale.set(0.085, 0.03, 0.06); quiff.rotation.x = -0.25; g.add(quiff);
   } else if (id === 'kreek') {
-    const skin = 0xeec3a6;
-    const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), std(skin, 0.5)); h.position.copy(C); h.scale.set(0.97, 1.1, 1.0); g.add(h);
-    eyesAndBrows(g, { ey: 0.142, ex: 0.04, ez: 0.1, er: 0.016, brow: 0x5a3a20 });
-    earsNose(g, skin, { hw: 0.106, ny: 0.098, nz: 0.112 });
-    // the big grin
+    // the black beanie with a red stripe and ear flaps on long braided cords; long brown hair with a big fringe over one eye; the grin
+    const skin = 0xf0c7aa;
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.11, 32, 24), std(skin, 0.5)); h.position.copy(C); h.scale.set(0.95, 1.12, 1.0); g.add(h);
+    eyesAndBrows(g, { ey: 0.14, ex: 0.04, ez: 0.1, er: 0.016, brow: 0x4a2c18 });
+    earsNose(g, skin, { hw: 0.104, ny: 0.098, nz: 0.112, nl: 1.1 });
     mouth(g, { my: 0.04, mz: 0.1, w: 0.062, open: 0.022, teeth: true });
-    for (const s of [-1, 1]) { const ck = new THREE.Mesh(new THREE.SphereGeometry(0.03, 10, 8), std(skin, 0.5)); ck.position.set(s * 0.055, 0.075, 0.085); g.add(ck); }
-    // short light-brown hair brushed up: a cap and a raised front
-    const hc = std(0x8a5f36, 0.85);
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 12, 0, 6.283, 0, 1.25), hc); cap.position.set(0, 0.13, -0.006); cap.scale.set(1.0, 1.05, 1.02); g.add(cap);
-    hairClumps(g, 0x8a5f36, 16, 11, (r, i) => { const x = (i / 15 - 0.5) * 0.15; return { r: 0.028, pos: new THREE.Vector3(x, 0.235 + 0.012 * Math.cos(x * 20), 0.05 + 0.01 * r()), sc: new THREE.Vector3(0.9, 1.5, 1.0) }; });
+    for (const s of [-1, 1]) { const ck = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), std(skin, 0.5)); ck.position.set(s * 0.055, 0.075, 0.085); g.add(ck); }
+    const hm = std(0x5e3a20, 0.85);
+    // hair hanging down the sides and back to the shoulders
+    for (const s of [-1, 1]) { const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.17, 4, 10), hm); side.position.set(s * 0.1, 0.06, -0.025); side.rotation.z = s * 0.12; side.scale.set(0.8, 1, 1.25); g.add(side); }
+    const backH = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.13, 4, 12), hm); backH.position.set(0, 0.07, -0.06); backH.scale.set(1.25, 1, 0.75); g.add(backH);
+    // the fringe: one smooth sweep from under the beanie on his right, across the forehead and down over his left eye
+    const sweep = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), hm); sweep.position.set(0.03, 0.165, 0.097); sweep.scale.set(0.095, 0.06, 0.03); sweep.rotation.z = -0.45; g.add(sweep);
+    const sweep2 = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), hm); sweep2.position.set(0.062, 0.12, 0.108); sweep2.scale.set(0.05, 0.06, 0.022); sweep2.rotation.z = -0.2; g.add(sweep2);
+    for (const [x, y, rz] of [[0.035, 0.105, 0.3], [0.075, 0.085, 0.15], [0.095, 0.1, -0.1]]) { const tip = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 8), hm); tip.position.set(x, y, 0.108); tip.rotation.set(0, 0, Math.PI + rz); tip.scale.set(1, 1, 0.5); g.add(tip); }
+    // the beanie: black, a red stripe round it, ear flaps, braided cords and tassels
+    const bk = std(0x151517, 0.95), rd = std(0xc4161c, 0.9);
+    const hat = new THREE.Mesh(new THREE.SphereGeometry(0.124, 28, 14, 0, 6.283, 0, 1.45), bk); hat.position.set(0, 0.14, -0.012); hat.scale.set(1.0, 1.08, 1.03); hat.rotation.x = -0.18; g.add(hat);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.119, 0.009, 8, 36), rd); band.rotation.x = Math.PI / 2; band.position.set(0, 0.19, -0.012); band.scale.set(1.0, 1.03, 1); band.scale.set(1.0, 1.04, 1); g.add(band);
+    for (const s of [-1, 1]) {
+      const flap = new THREE.Mesh(new RoundedBoxGeometry(0.03, 0.1, 0.075, 3, 0.012), bk); flap.position.set(s * 0.118, 0.1, -0.005); g.add(flap);
+      for (let k = 0; k < 9; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), bk); b.position.set(s * (0.118 - k * 0.002), 0.045 - k * 0.026, 0.005 + (k % 2) * 0.004); b.scale.set(1, 1.3, 1); g.add(b); }
+      const tas = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.05, 10), bk); tas.position.set(s * 0.1, -0.21, 0.005); g.add(tas);
+    }
   } else if (id === 'speed') {
     const skin = 0x5a3624;
     const h = new THREE.Mesh(new THREE.SphereGeometry(0.105, 32, 24), std(skin, 0.42)); h.position.copy(C); h.scale.set(0.94, 1.14, 1.0); g.add(h);
@@ -244,8 +254,8 @@ const ang = (a, b, k) => { let d = b - a; while (d > Math.PI) d -= 2 * Math.PI; 
 // ---------------- the five, and what each one does ----------------
 export const FIG = {
   mateo: { w: 1.3, h: 1.0, belly: 1.2, skin: 0xb27a55 },
-  joe: { w: 0.9, h: 1.0, skin: 0xe3b89a },
-  kreek: { w: 1.0, h: 1.01, skin: 0xeec3a6 },
+  joe: { w: 0.95, h: 1.0, skin: 0xeac3a8 },
+  kreek: { w: 1.0, h: 1.01, skin: 0xf0c7aa },
   speed: { w: 0.92, h: 1.0, skin: 0x5a3624 },
   caseoh: { w: 1.5, h: 1.08, belly: 1.6, skin: 0xeabd9e },
 };
@@ -422,15 +432,16 @@ export function makeCrew(scene) {
         out.shotK = kick;
         q.lean = (q.lean || 0) - 0.08 * kick;
         // reload: the gun down, a slap
-        q = mixP(q, { ...q, ...{ arms: [[-0.7, 0.2, 0.25, 1.2], [-0.9, -0.5, -0.1, 1.7 + 0.4 * Math.sin(v * 18)]], head: [0.5, 0, 0] } }, sm(B.reload, B.reload + 0.2, v) * (1 - sm(44.3, 44.5, v)));
+        q = mixP(q, { ...q, ...{ arms: [[-0.7, 0.2, 0.25, 1.2], [-0.9, -0.5, -0.1, 1.7 + 0.4 * Math.sin(v * 18)]], head: [0.5, 0, 0] } }, sm(B.reload, B.reload + 0.2, v) * (1 - sm(44.05, 44.2, v)));
       }
-      // into the pod: back and left into the hatch, then he turns to face you through the porthole and waves
+      // into the pod: he turns and runs for the hatch (you see him go in), then turns to face you through the porthole and waves
       let wave = 0;
-      if (v > 44.45) {
-        const u = sm(44.45, 45.15, v);
-        x = lerp(x0, HATCH.x - 0.62, u); z = lerp(z0, HATCH.z - 0.42, u);
-        yaw = ang(yaw, camYaw(HATCH.x - 0.62, HATCH.z - 0.42), sm(44.45, 45.3, v));
-        q = mixP(q, { arms: [[-0.3, 0, 0.3, 0.6], [-0.3, 0, -0.3, 0.6]], legs: [[0.5 * Math.sin(v * 12), 0.1, 0.3], [-0.5 * Math.sin(v * 12), -0.1, 0.3]] }, sm(44.45, 44.7, v));
+      if (v > 44.1) {
+        const u = sm(44.25, 44.95, v), px = HATCH.x - 0.62, pz = HATCH.z - 0.42;
+        x = lerp(x0, px, u); z = lerp(z0, pz, u);
+        yaw = ang(yaw, yawTo(x0, z0, px, pz), sm(44.1, 44.3, v));
+        yaw = ang(yaw, camYaw(px, pz), sm(44.9, 45.25, v));
+        q = mixP(q, run((v - 44.1) * 14, 0, 0.9), sm(44.15, 44.3, v) * (1 - sm(44.9, 45.15, v)));
         wave = sm(45.4, 45.6, v);
         q = mixP(q, { arms: [[-0.2, 0, 0.3, 0.5], [-0.3, -0.2, -2.4 + 0.35 * Math.sin(v * 14), 1.0]], head: [0.2, 0, 0.35] }, wave);
       }
@@ -439,7 +450,7 @@ export function makeCrew(scene) {
       // the blaster in his right (-x) hand
       const bh = F.arms[1].hand;
       bh.updateWorldMatrix(true, false);
-      blaster.visible = gunK > 0.02 && v < 44.45;
+      blaster.visible = gunK > 0.02 && v < 45.0;
       if (blaster.visible) {
         bh.getWorldPosition(tmp);
         blaster.position.copy(tmp).add(new THREE.Vector3(0, -0.02, 0));

@@ -212,7 +212,7 @@ export function makeBase(scene) {
     const lm = std(0xffffff, 0.45, 0.4, { map: lt });
     const lk = new THREE.Mesh(new THREE.BoxGeometry(LOCKERS.x1 - LOCKERS.x0, 2.2, 0.6), [std(0x3d5670, 0.5, 0.4), std(0x3d5670, 0.5, 0.4), std(0x3d5670, 0.5, 0.4), std(0x3d5670, 0.5, 0.4), lm, lm]);
     lk.position.set((LOCKERS.x0 + LOCKERS.x1) / 2, 1.1, LOCKERS.z); add(lk, true);
-    const sup = crate(LOCKERS.x0 + 0.6, 0, LOCKERS.z + 0.95, 0.55, 1); void sup;
+    // (no box in front of the lockers: Joe dives and crouches there and the Kei comes round that end)
   }
   // ---- the half bulkhead with the big window, Kreek's radio under it (it slams down when the window bursts) ----
   const bulk = new THREE.Group(); bulk.position.set(0, 0, BULK.z + 0.12); group.add(bulk);

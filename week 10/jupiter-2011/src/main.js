@@ -43,7 +43,7 @@ scene.environmentIntensity = 0.45;
 const sky = makeSky(); scene.add(sky.mesh);
 const base = makeBase(scene);
 const keis = makeKeis(scene);
-keis.mat.envMapIntensity = 1.0;
+keis.mat.envMapIntensity = 0.75;
 const crew = makeCrew(scene);
 const fx = makeFX(scene, keis);
 
@@ -219,6 +219,21 @@ async function boot() {
   window.__comp = comp;
   window.__dbg = { scene, camera, renderer, composer, sky, state, update, crew, keis, base, fx, comp: () => comp, s: () => lastS };
   window.DURATION = VIDEO_DURATION;
+  // debug close-ups in colour (not used by the video): window.__look('kei' | crew id, distance, yaw) -> PNG data URL of the canvas
+  window.__look = (id, dist = 0.9, yaw = 0) => {
+    const ps = new THREE.Scene();
+    ps.environment = envRT.texture; ps.environmentIntensity = 0.45;
+    ps.background = new THREE.Color(0x2a2c30);
+    ps.add(new THREE.HemisphereLight(0xdfe8ff, 0x3a3028, 1.0));
+    const key = new THREE.DirectionalLight(0xfff2e0, 2.6); key.position.set(1.2, 2.5, 3); ps.add(key);
+    const pc = new THREE.PerspectiveCamera(30, 1080 / 1920, 0.05, 30);
+    let c = new THREE.Vector3();
+    if (id === 'kei') { const m = new THREE.Mesh(keis.mesh.geometry, keis.mat); m.position.set(0, 1.5, 0); ps.add(m); c.set(0, 1.35, 0); }
+    else { const F = makeFigure(id, FIG[id]); F.pose({}); ps.add(F.root); F.root.updateMatrixWorld(true); F.head.getWorldPosition(c); c.y += 0.1 * F.h; }
+    pc.position.set(c.x + dist * Math.sin(yaw), c.y + 0.03, c.z + dist * Math.cos(yaw)); pc.lookAt(c);
+    renderer.setRenderTarget(null); renderer.render(ps, pc);
+    return renderer.domElement.toDataURL('image/png');
+  };
   window.__glInfo = (() => { const gl = renderer.getContext(); const ext = gl.getExtension('WEBGL_debug_renderer_info'); return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); })();
   window.__ready = true;
   if (!RENDER_MODE) startPreview();
