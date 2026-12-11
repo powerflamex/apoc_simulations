@@ -4342,7 +4342,8 @@ Who would you save? 👇
 
 #jupiter2011 #keis #caseoh #ishowspeed #whatif
 
-Upload: tick "Altered or synthetic content: Yes" (the voices are AI voices of real people).
+Upload: "Altered or synthetic content: No" (owner, Dec 10: the voice lines are real clips of the streamers used out of context,
+not AI voices). Ad questionnaire: "None of the above" (the one swear is bleeped).
 
 Cover: `week 10/jupiter-2011/out/jupiter-2011_v4_cover.png` (`node render.mjs --cover 41.1`: CaseOh from behind, firing into a wall of
 bored gold faces, coins on the floor, Jupiter through the roof).
