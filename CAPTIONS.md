@@ -4348,6 +4348,33 @@ not AI voices). Ad questionnaire: "None of the above" (the one swear is bleeped)
 Cover: `week 10/jupiter-2011/out/jupiter-2011_v4_cover.png` (`node render.mjs --cover 41.1`: CaseOh from behind, firing into a wall of
 bored gold faces, coins on the floor, Jupiter through the roof).
 
+## Next Short. What if the Keis from Jupiter 2011 came to Earth? — `week 10/keis-earth/out/keis-earth_v4_1080x1920_60fps_tiktok.mp4`
+
+A meme sequel to jupiter-2011 (built Dec 11-12 from the owner's brief). CaseOh's escape pod crashes into a packed city plaza at
+night, 300 mph (physics note in `week 10/keis-earth/BEATS.md`), and the Keis pour out of it. You stand on a fountain's top step
+the whole time; the swarm sweeps the food stalls, turns the tower's big screen into faces, flows over a bus, comes down the plaza
+at you; CaseOh stands next to you and shoots Keis into gold coins, reloads, and runs back into his pod. Opens on the news anchor's
+voice from the TikTok the owner picked (0:54-1:12, voice only). Counter POD LANDS IN 0:03, then KEIS REACH YOU IN 0:44 -> 0:00
+(the brief said 0:40; the count has to end at 0:00 at the end of the 47.75 s video). PEOPLE ON THE PLAZA: 1,200 -> 640.
+The roster from jupiter-2011 (CaseOh EN ROUTE TO EARTH -> LANDED). Loops on the white.
+
+**YouTube title (71 chars)**
+What if the Keis from Jupiter 2011 came to Earth? 🔑 #jupiter2011 #keis
+
+**YouTube description**
+A fictional meme, not a real event: the Jupiter 2011 incident, part 2.
+CaseOh's escape pod crashes into a packed city plaza at 300 mph... and he didn't come back alone.
+The Keis pour out of the pod and take everyone they touch. CaseOh has a gun. Then he has to reload.
+
+Would you stay next to CaseOh? 👇
+
+#jupiter2011 #keis #caseoh #whatif
+
+Upload: "Altered or synthetic content: No" (real clips, as with jupiter-2011). Ad questionnaire: "None of the above".
+
+Cover: `week 10/keis-earth/out/keis-earth_v4_cover.png` (`node render.mjs --cover 34.6`: CaseOh from behind, firing into the wall of
+bored gold faces, coins on the ground).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
