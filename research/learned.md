@@ -1480,3 +1480,18 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   4 days 121K, 66K, 24K, 18K and about ten under 4K. Same-title Shorts ("What if you were on the 2011 Jupiter mission"): 3.6K,
   1.5K, 260; a low-poly "what if it was real" 1.5K; "What if you joined..." 285K at the peak. Long "we joined" gameplay videos
   150K-1.2M in the last 10 days.
+
+## Dec 11 read (10 PM): the Jupiter 2011 meme Short, stopped spinning's day one
+
+- Jupiter 2011 mission (meme Short, posted Dec 11 9 AM, id Ei2A-FJR0is, the owner's own fix pass of Dec 10 23:59): 659 at 1 h,
+  5,452 at 3 h, 9,998 at 6 h, 19,943 at 9 h, 47,890 at 12 h, 58,160 at 13.1 h (typical 17.5K-30.7K). Stayed 74.6%, the highest
+  stayed-to-watch on the channel in weeks (December's others 58-62%). Curve not out. At 12 h: Mars 28.7K, Earth split 32.0K,
+  Jupiter crashed 8.8K, ice melt 10.5K. It is the first December Short that gets pushed on day one itself (+28K in hours 9-12).
+  The meme had peaked two weeks earlier (Nov 25-28); a late entry with its own angle still landed. One Short, not yet a rule.
+- Earth stopped spinning for 5 seconds (Dec 10 10 AM): 18,443 at 12 h, 36,836 at 18 h, 55,391 at 24 h, 61,400 at 36 h (typical
+  27.8K-66.3K). Stayed 58.2%. Curve not captured. Day one level with Jupiter crashed (55.7K) and Earth split (59.3K).
+- Jupiter crashed: 74,405 at 48 h, 79,322 at 60 h; 0:30 62.4%.
+- Channel, Shorts per day: Dec 10 158,906 views / 71,192 engaged / CA$17.34 (Dec 9 92,900 / CA$11.38): the best day since
+  Nov 30, from Jupiter crashed's hours 18-48 and stopped spinning's day one. CA$0.24 per 1,000 engaged.
+- Content list (10 PM): Jupiter 2011 40.4K (behind the analytics' 58.2K), stopped spinning 60.2K, Jupiter crashed 78.0K,
+  ice melt 36.5K, Earth split 78.1K, Mars 90.4K.
