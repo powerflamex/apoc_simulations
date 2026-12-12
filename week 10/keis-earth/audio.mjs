@@ -1,15 +1,15 @@
 // The soundtrack for "What if the Keis from Jupiter 2011 came to Earth?", synced to src/timeline.js.
-// One voice at a time: the news anchor from frame 0 (sounds/news.wav, the TikTok's 0:54-1:12, voice split off with Demucs;
-// kept low so the crash still hits), then CaseOh's lines (from jupiter-2011's clip) and the clip's own gunfire under his
-// yell. The rest is made here: the night plaza's murmur, the pod's roar, the crash (boom, debris, water), car alarms, steam,
-// the hatch popping, the cheer, the hush when the first face rises, the keys' clinking (nearer = louder and denser), the
-// crowd's screams, the screen flips, the bus, running feet, coins, the reload clicks, the hatch slam, the swell into the
-// white. Every onset is soft (2 ms+). The loop: the last 0.4 s fades over into the lead-in of frame 0.
+// One voice at a time: CaseOh's lines (from jupiter-2011's clip) and the clip's own gunfire under his yell. (Dec 12: the
+// news-report voice and the crash are gone with the new opening.) The rest is made here: from frame 0 the crowd's screams
+// and the keys' clinking, loud; the night plaza's murmur, car alarms, steam, the keys' clinking (nearer = louder and denser),
+// the dive at your lens, the screen flips, the bus, running feet, coins, the reload clicks, the hatch slam, the swell into the
+// white. The scene sounds run on the story clock (sceneT). Every onset is soft (2 ms+). The loop: the last 0.4 s fades over
+// into the lead-in of frame 0.
 //   node audio.mjs  -> out/soundtrack.wav
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, T_END, B, SHOTS, frontZ, podPos } from './src/timeline.js';
+import { VIDEO_DURATION, T_END, B, SHOTS, frontZ, podPos, sceneT, OFF, LS } from './src/timeline.js';
 import { rng, smooth, clamp } from './src/util.js';
 
 const SR = 48000, TAU = Math.PI * 2;
@@ -38,14 +38,18 @@ function readWav(file) {
 }
 
 // the voices: [file, video start (s), gain, pan, ducks the bed?]
+const V = (o) => o - OFF;           // story time -> video time
 const VOICE = [
-  ['news', 0.0, 1.3, 0.0, 0.5],
-  ['caseoh_gun', 30.85, 1.0, -0.15, 1],
-  ['caseoh_yell', 32.35, 0.75, -0.15, 1],
-  ['caseoh_reload', 38.25, 1.0, -0.15, 1],
+  ['caseoh_gun', V(B.gun + 0.25), 1.0, -0.15, 1],
+  ['caseoh_yell', V(B.fire0), 0.75, -0.15, 1],
+  ['caseoh_reload', V(B.reload), 1.0, -0.15, 1],
 ];
-// the clip's own gunfire under the yell (jupiter-2011's clip A 37.76-43.45, its background track)
-const SFX = [['gunfire', 32.35, 0.75, 0.05]];
+// the clip's own gunfire under the yell (jupiter-2011's clip A 37.76-43.45, its background track): [file, video start, gain,
+// pan, from (s into the file), length]. It stops while the one in front of you comes close, comes back with that shot, and a
+// second pass of its middle covers the longer gun stretch.
+const GAP0 = V(SHOTS.filter((t) => t < B.burstLens).pop() + 0.12), GAP1 = V(B.burstLens);
+const SFX = [['gunfire', V(B.fire0), 0.75, 0.05, 0, GAP0 - V(B.fire0)], ['gunfire', GAP1, 0.75, 0.05, GAP0 - V(B.fire0), 5.69 - (GAP0 - V(B.fire0))]];
+SFX.push(['gunfire', GAP1 + SFX[1][5] - 0.08, 0.75, 0.05, 1.0, V(B.fire1) + 0.25 - (GAP1 + SFX[1][5] - 0.08)]);
 
 export function makeSoundtrack(outFile) {
   const LEAD = 0.6, T0 = -LEAD;
@@ -59,15 +63,15 @@ export function makeSoundtrack(outFile) {
     for (let i = 0; i < x.length && i0 + i < N; i++) {
       const tv = t0 + i / SR;
       // (the news dips under the crash, so the crash hits)
-      const gg = f === 'news' ? g * (1 - 0.6 * smooth(2.96, 3.02, tv) * (1 - smooth(3.9, 4.8, tv))) : g;
+      const gg = g;
       const s = x[i] * gg; VL[i0 + i] += s * (1 - pan); VR[i0 + i] += s * (1 + pan); DK[i0 + i] = Math.max(DK[i0 + i], dk); }
   }
   { let e = 0; const a = 1 - Math.exp(-1 / (0.01 * SR)), d = 1 - Math.exp(-1 / (0.3 * SR));
     for (let n = 0; n < N; n++) { const x = Math.abs(VL[n] + VR[n]) * 0.5; e += (x > e ? a : d) * (x - e); VE[n] = Math.min(1, e * 3) * (DK[n] || 0.5); } }
-  for (const [f, t0, g, pan] of SFX) {
+  for (const [f, t0, g, pan, from, len] of SFX) {
     const x = readWav(path.join(ROOT, 'sounds', `${f}.wav`));
-    const i0 = idx(t0);
-    for (let i = 0; i < x.length && i0 + i < N; i++) { const s = x[i] * g; VL[i0 + i] += s * (1 - pan); VR[i0 + i] += s * (1 + pan); }
+    const i0 = idx(t0), j0 = Math.round(from * SR), n = Math.min(Math.round(len * SR), x.length - j0), fd = Math.round(0.03 * SR);
+    for (let i = 0; i < n && i0 + i < N; i++) { const s = x[j0 + i] * g * Math.min(1, i / fd, (n - i) / fd); VL[i0 + i] += s * (1 - pan); VR[i0 + i] += s * (1 + pan); }
   }
 
   const R0 = rng(4242);
@@ -75,18 +79,24 @@ export function makeSoundtrack(outFile) {
   // ---- clinks (the keys): { t, f, g, pan } ----
   const CL = [];
   const addClink = (t, g, pan, f = 2400 + R0() * 2600) => CL.push({ t, f, g, pan });
-  for (let t = B.pour; t < VIDEO_DURATION; ) {
-    const tt = Math.min(t, T_END);
+  const S_END = T_END + OFF;
+  for (let t = OFF - 0.7; t < S_END + 0.1; ) {
+    const tt = Math.min(t, S_END);
     const d = tt < B.wave0 ? 40 : Math.max(2, -frontZ(tt));
-    const near = clamp(1.4 / Math.pow(d / 8, 0.8), 0.08, 1.3);
+    const near = clamp(1.4 / Math.pow(d / 8, 0.8), 0.08, 1.3) + (tt < B.pour ? 0.35 : 0);      // (frame 0: loud from the start)
     const rate = 18 + 80 * clamp(near, 0, 1);
     addClink(t, 0.05 + 0.15 * near, R0() * 1.6 - 0.8);
     t += -Math.log(1 - R0() * 0.999) / rate;
   }
   // swells: the pour, the stalls, the bus, the wave, the lens Kei (one, close), the surge, the end
-  for (const [t0, t1, n, g] of [[B.pour, B.pour + 1.8, 260, 0.26], [13.8, 15.2, 90, 0.16], [20.6, 21.6, 80, 0.16], [22.8, 25.5, 160, 0.2], [45.9, 46.6, 140, 0.3], [46.6, 47.4, 160, 0.34]])
+  for (const [t0, t1, n, g] of [[OFF - 0.7, OFF + 1.9, 150, 0.2], [B.pour, B.pour + 1.8, 260, 0.26], [13.2, 14.6, 90, 0.16], [B.swoop - 0.5, B.swoop + 0.4, 50, 0.22], [20.6, 21.6, 80, 0.16], [22.8, 25.5, 160, 0.2],
+    [LS(45.9), LS(46.6), 160, 0.3], [LS(46.6), LS(47.4), 200, 0.34]])
     for (let i = 0; i < n; i++) addClink(t0 + (t1 - t0) * Math.pow(R0(), 0.8), g * (0.5 + R0()), R0() * 1.6 - 0.8);
-  for (const t of [26.05, 26.4, 27.1, 27.8]) addClink(t, 0.22, 0.0, 1800 + R0() * 400);
+  for (const t of [26.05, 26.4, 27.1, 27.8, B.lens2 - 0.2, B.lens2 + 0.15, B.lens2 + 0.9, B.lens2 + 1.5]) addClink(t, 0.22, t > B.lens2 - 0.3 ? 0.3 : 0.0, 1800 + R0() * 400);
+  // the dive at your lens: one key, very close, ringing past from right to left
+  for (const [t, pan] of [[B.swoop - 0.25, 0.1], [B.swoop - 0.05, 0.0], [B.swoop + 0.15, -0.2], [B.swoop + 0.3, -0.6]]) addClink(t, 0.34, pan, 1700 + R0() * 300);
+  // the one blasted in front of you: its coins hit the lens
+  for (let i = 0; i < 26; i++) addClink(B.burstLens + 0.22 + Math.pow(R0(), 1.4) * 0.45, 0.2 * (0.5 + R0()), R0() * 1.0 - 0.5, 4200 + R0() * 3000);
   // coins at each shot, then landing ticks
   for (const t of SHOTS) { for (let i = 0; i < 12; i++) addClink(t + 0.01 + R0() * 0.12, 0.13 * (0.4 + R0()), R0() * 1.2 - 0.6, 3000 + R0() * 3500);
     for (let i = 0; i < 10; i++) addClink(t + 0.35 + R0() * 0.6, 0.1 * (0.4 + R0()), R0() * 1.2 - 0.6, 4500 + R0() * 2500); }
@@ -102,7 +112,8 @@ export function makeSoundtrack(outFile) {
   for (let t = B.run2; t < B.arrive; t += 0.3) STEPS.push([t, 0.08 + 0.25 * smooth(B.run2, B.arrive, t), -0.4]);
   for (let t = B.run3; t < B.dive; t += 0.24) STEPS.push([t, 0.35 * (1 - smooth(B.run3, B.dive, t)) + 0.05, 0.0]);
   // whooshes: [t, dur, gain]
-  const WH = [[B.pour - 0.05, 1.6, 0.5], [13.6, 1.2, 0.3], [20.5, 0.9, 0.3], [B.lens - 0.6, 1.0, 0.35], [B.lensOff, 0.9, 0.25], [B.pull - 0.1, 0.6, 0.45]];
+  const WH = [[B.pour - 0.05, 1.6, 0.5], [13.0, 1.2, 0.3], [B.swoop - 0.6, 1.05, 0.75], [20.5, 0.9, 0.3], [B.lens - 0.6, 1.0, 0.35], [B.lens2 - 0.6, 0.9, 0.25], [B.lensOff, 0.9, 0.25],
+    [B.burstLens - 0.02, 0.5, 0.4], [B.pull - 0.1, 0.6, 0.45]];
   const clinkPh = new Float64Array(CL.length * 4);
   const reL = new Reverb(31), reR = new Reverb(32);
   const humLP = new OnePole(80), humLP2 = new OnePole(80), roarLP = new OnePole(500), roarLP2 = new OnePole(260), boomLP = new OnePole(140), splF = new SVF(), hissF = new SVF();
@@ -110,13 +121,17 @@ export function makeSoundtrack(outFile) {
   let phA = 0, phA2 = 0, phB = 0, phW = 0, ci0 = 0, lastVt = -1e9;
   const PART = [1, 1.62, 2.31, 3.17];
   // the screams: many voices gliding up and down, each a vowel-ish buzz through a formant
-  const SCR = []; for (let k = 0; k < 26; k++) SCR.push({ t: B.pour + 0.2 + Math.pow(R0(), 1.3) * 15.5, d: 0.6 + R0() * 1.1, f: 700 + R0() * 600, pan: R0() * 1.6 - 0.8, g: 0.5 + R0() * 0.5, ph: 0, F: new SVF() });
+  const SCR = [];
+  // frame 0: one loud scream right away, others joining (it also plays under the loop's white, into frame 0)
+  SCR.push({ t: OFF - 0.08, d: 1.7, f: 1050, pan: -0.15, g: 2.6, ph: 0, F: new SVF() });
+  for (let k = 0; k < 7; k++) SCR.push({ t: OFF - 0.5 + R0() * 2.2, d: 0.8 + R0() * 1.0, f: 750 + R0() * 550, pan: R0() * 1.6 - 0.8, g: 0.9 + R0() * 0.6, ph: 0, F: new SVF() });
+  for (let k = 0; k < 26; k++) SCR.push({ t: B.pour + 0.2 + Math.pow(R0(), 1.3) * 15.5, d: 0.6 + R0() * 1.1, f: 700 + R0() * 600, pan: R0() * 1.6 - 0.8, g: 0.5 + R0() * 0.5, ph: 0, F: new SVF() });
   for (let k = 0; k < 18; k++) SCR.push({ t: 22.8 + R0() * 4.2, d: 0.5 + R0() * 0.9, f: 750 + R0() * 650, pan: R0() * 1.6 - 0.8, g: 0.6 + R0() * 0.5, ph: 0, F: new SVF() });
   // the cheer: whoops
   const WHOOP = []; for (let k = 0; k < 14; k++) WHOOP.push({ t: B.cheer + 0.1 + R0() * 1.9, d: 0.35 + R0() * 0.5, f: 500 + R0() * 500, pan: R0() * 1.6 - 0.8, ph: 0, F: new SVF() });
   for (let n = 0; n < N; n++) {
     const v = T0 + n / SR;
-    const vt = v > T_END ? v - VIDEO_DURATION : v;         // (after the white: the lead-in to frame 0)
+    const vt = sceneT(v);                                   // the story clock (after the white: the lead-in to frame 0)
     let l = 0, r = 0, wet = 0;
     const duck = 1 - 0.55 * VE[n];
     // --- the city at night: a low hum and distant traffic ---
@@ -124,7 +139,7 @@ export function makeSoundtrack(outFile) {
     // --- the crowd: murmur, louder after the hit, the cheer, the hush, then (from the pour) screams ---
     {
       const mur = 0.5 * (vt < B.hit ? 1 : 1.4) * (1 - smooth(B.hush - 0.05, B.hush + 0.35, vt)) + 0.9 * smooth(B.cheer, B.cheer + 0.4, vt) * (1 - smooth(B.hush - 0.1, B.hush + 0.2, vt))
-        + 0.5 * smooth(B.pour + 0.2, B.pour + 1.0, vt) * (1 - smooth(26, 30, vt));
+        + 0.5 * (1 - smooth(26, 30, vt));          // (panic from frame 0)
       const w = white();
       const s = (mF1.run(w, 420 + 80 * Math.sin(vt * 1.7), 0.6).bp * 0.7 + mF2.run(w, 1100 + 200 * Math.sin(vt * 2.3), 0.5).bp * 0.5 + mF3.run(w, 2500, 0.4).bp * 0.25 * smooth(B.cheer, B.cheer + 0.3, vt) * (1 - smooth(B.hush - 0.1, B.hush + 0.2, vt)))
         * (0.7 + 0.3 * Math.sin(vt * 3.1) * Math.sin(vt * 1.3)) * mur * 0.16 * duck;
@@ -199,9 +214,9 @@ export function makeSoundtrack(outFile) {
     { let w = 0; for (const [t, d, g] of WH) { const u = (vt - t) / d; if (u >= 0 && u < 1) w += Math.sin(Math.PI * u) ** 2 * g; }
       if (w > 0) { const s = whF.run(white(), 500 + 1500 * w, 0.6).bp * w * 0.8; l += s; r += s; } else whF.run(0, 500, 0.6); }
     // --- the blaster out (two clicks), the reload clicks ---
-    for (const [t, g] of [[30.7, 0.45], [30.82, 0.35], [38.55, 0.5], [38.72, 0.6], [39.0, 0.4]]) { const dt = vt - t; if (dt >= 0 && dt < 0.08) { const s = white() * env(dt, 0.0008, 0.008) * g + Math.sin(TAU * 1600 * dt) * env(dt, 0.001, 0.015) * g * 0.5; l += s; r += s; } }
+    for (const [t, g] of [[B.gun + 0.1, 0.45], [B.gun + 0.22, 0.35], [B.reload + 0.3, 0.5], [B.reload + 0.47, 0.6], [B.reload + 0.75, 0.4]]) { const dt = vt - t; if (dt >= 0 && dt < 0.08) { const s = white() * env(dt, 0.0008, 0.008) * g + Math.sin(TAU * 1600 * dt) * env(dt, 0.001, 0.015) * g * 0.5; l += s; r += s; } }
     // --- the swell into the white: a bright metal shimmer, cut by the loop ---
-    { const dt = vt - (T_END - 0.08); if (dt >= 0 && dt < 0.5) { const s = (Math.sin(TAU * 1320 * dt) + Math.sin(TAU * 1980 * dt) * 0.6 + Math.sin(TAU * 2960 * dt) * 0.4) * env(dt, 0.004, 0.12) * 0.25; l += s; r += s; wet += s * 0.5; } }
+    { const dt = vt - (T_END + OFF - 0.08); if (dt >= 0 && dt < 0.5) { const s = (Math.sin(TAU * 1320 * dt) + Math.sin(TAU * 1980 * dt) * 0.6 + Math.sin(TAU * 2960 * dt) * 0.4) * env(dt, 0.004, 0.12) * 0.25; l += s; r += s; wet += s * 0.5; } }
     const rv = 0.32;
     l += reL.run(wet) * rv; r += reR.run(wet) * rv;
     L[n] = l + VL[n] * 0.95; R[n] = r + VR[n] * 0.95;

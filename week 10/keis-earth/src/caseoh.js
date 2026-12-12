@@ -6,9 +6,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { makeFigure, FIG, mixP, STAND, run, yawTo, ang, std } from './crew.js';
 import { smooth, clamp, lerp, keys } from './util.js';
-import { B, CAM0, SHOTS, KIOSK, groundY } from './timeline.js';
+import { B, CAM0, SHOTS, KIOSK, groundY, LS } from './timeline.js';
 
 const sm = smooth;
+const OFFT = 9.0;            // frame 0 (story time)
 export const S1 = { x: 2.05, y: 0.42, z: -42.45 };          // where he stands in the basin, in front of the pod
 export const HIDE = { x: KIOSK.x + 0.4, z: KIOSK.z + 1.55 };   // crouched at the kiosk (your side of it)
 export const STAND_AT = { x: -0.55, z: -3.3 };                  // at the foot of your steps, a little to your left
@@ -54,33 +55,30 @@ export function makeCaseOh(scene, pod) {
   out.frame = (t) => {
     let x = S1.x, z = S1.z, y = S1.y, yaw = yawTo(S1.x, S1.z, cam.x, cam.z), pitch = 0;
     let q = mixP(STAND, { head: [0.05, 0, 0] }, 1);
-    let vis = t >= B.climb && t < B.dive + 0.5;
+    let vis = t < B.dive + 0.5;
     let gunK = 0;
     if (t < B.run1) {
-      // out of the hatch: up through it, then forward and down into the water in front of the pod
+      // (frame 0) half out of the hatch, leaning out on its lower-left lip, twisted round to stare up at the gold face rising out
+      // behind him; then he scrambles out, drops into the basin and turns to run
       const hp = pod.hatchP, hn = pod.hatchN;
-      const a = sm(B.climb, B.climb + 0.5, t), b = sm(B.climb + 0.45, B.climb + 0.85, t);
-      const p0 = new THREE.Vector3(hp.x, hp.y - 1.75, hp.z).addScaledVector(hn, -0.45), p1 = new THREE.Vector3(hp.x, hp.y - 0.95, hp.z).addScaledVector(hn, 0.15);
-      const p = p0.clone().lerp(p1, a).lerp(new THREE.Vector3(S1.x, S1.y, S1.z), b);
+      const p1 = new THREE.Vector3(hp.x - 0.62, hp.y - 1.05, hp.z).addScaledVector(hn, -0.12);
+      const d = sm(B.drop, B.drop + 0.45, t);
+      const p = p1.clone().lerp(new THREE.Vector3(S1.x, S1.y, S1.z), d);
+      p.y += 0.35 * Math.sin(Math.PI * d);
       x = p.x; y = p.y; z = p.z;
-      q = mixP(q, { lean: 0.35, arms: [[-2.3, 0, 0.6, 0.8], [-2.3, 0, -0.6, 0.8]], head: [-0.3, 0, 0] }, (1 - b) * (t < B.climb + 0.9 ? 1 : 0));
-      // dizzy: sways, head lolling, arms out
-      const dz = sm(B.climb + 0.8, B.climb + 1.0, t) * (1 - sm(B.wave - 0.1, B.wave + 0.3, t));
-      q = mixP(q, { roll: 0.12 * Math.sin(t * 5.5), head: [0.15 * Math.sin(t * 4.1), 0.3 * Math.sin(t * 3.3), 0.35 * Math.sin(t * 5.1)], arms: [[-0.4, 0, 1.1, 0.3], [-0.4, 0, -1.1, 0.3]], legs: [[0, 0.15, 0.1], [0, -0.15, 0.1]] }, dz);
-      // the wave (his right arm, -x side), a big grin at the crowd
-      const wv = sm(B.wave, B.wave + 0.25, t) * (1 - sm(B.hush, B.hush + 0.5, t));
-      q = mixP(q, { ...q, arms: [[-0.2, 0, 0.3, 0.5], [-0.3, -0.2, -2.5 + 0.4 * Math.sin(t * 13), 0.9]], head: [-0.1, 0.25 * Math.sin(t * 1.4), 0.15] }, wv);
-      // the hush: arm down slowly, head tilted (what's wrong?)
-      const hu = sm(B.hush, B.hush + 0.6, t);
-      q = mixP(q, { ...q, head: [0.0, 0.0, -0.35] }, hu * (1 - sm(B.noticed, B.noticed + 0.3, t)));
-      // he turns round to the face behind him, and jumps back from it
-      const nt = sm(B.noticed, B.noticed + 0.35, t);
-      yaw = ang(yaw, yawTo(x, z, pod.hatchP.x, pod.hatchP.z), nt * 0.75);
-      q = mixP(q, { ...q, head: [-0.55, 0.9, 0], lean: -0.15 }, nt);
-      const jb = sm(10.75, 11.0, t);
-      q = mixP(q, { lean: -0.3, arms: [[-2.0, 0.4, 0.9, 1.6], [-2.0, -0.4, -0.9, 1.6]], head: [-0.4, 0.5, 0], legs: [[0.3, 0.12, 0.3], [-0.4, -0.12, 0.5]] }, jb);
-      z += 0.35 * jb;
-    } else if (t < B.hide) {
+      const toCam = yawTo(x, z, cam.x, cam.z);
+      yaw = toCam - 0.35;
+      // the stare: chest twisted back, head up at it, one arm braced on the hull, the other up as if to fend it off
+      const shake = 0.06 * Math.sin(t * 17) * sm(OFFT, OFFT + 0.6, t);
+      const stare = { lean: 0.32, chestTwist: 0.55, head: [-1.05, 1.25 + shake, 0.25], arms: [[-0.9, 0.3, 0.9, 1.5], [-1.6 + shake, -0.2, -0.6, 1.2]], legs: [[0.4, 0.1, 0.6], [0.3, -0.1, 0.7]] };
+      // ... it keeps rising: he flinches back further, then scrambles out
+      const fl = sm(OFFT + 0.5, OFFT + 1.0, t);
+      const flinch = { lean: 0.1, chestTwist: 0.75, head: [-1.2, 1.35, 0.3], arms: [[-1.8, 0.4, 1.0, 1.7], [-2.1, -0.4, -1.0, 1.6]], legs: [[0.4, 0.1, 0.6], [0.3, -0.1, 0.7]] };
+      q = mixP(stare, flinch, fl);
+      q = mixP(q, { lean: 0.2, arms: [[-0.6, 0, 0.9, 0.6], [-0.6, 0, -0.9, 0.6]], head: [-0.4, 0.6, 0], legs: [[-0.8, 0.12, 1.2], [-0.5, -0.12, 1.0]] }, sm(B.drop - 0.05, B.drop + 0.3, t));
+      // landed: back to it, half crouched, then he spins round to run
+      q = mixP(q, { lean: 0.35, arms: [[-0.4, 0.3, 0.6, 1.2], [-0.4, -0.3, -0.6, 1.2]], head: [-0.2, 0.9, 0], legs: [[-0.4, 0.12, 0.8], [-0.2, -0.12, 0.7]] }, sm(B.drop + 0.4, B.drop + 0.6, t));
+        } else if (t < B.hide) {
       // run to the kiosk (out of the basin over the near-left rim)
       const u = sm(B.run1, B.hide, t) * 0.92 + 0.08 * clamp((t - B.run1) / (B.hide - B.run1));
       along(PATH1, u, at); x = at.x; z = at.z; yaw = at.yaw;
@@ -104,13 +102,13 @@ export function makeCaseOh(scene, pod) {
       yaw = Math.PI + 0.15;
       q = mixP(STAND, { lean: 0.15 + 0.04 * Math.sin(t * 6), arms: [[-0.4, 0, 0.4, 0.8], [-0.4, 0, -0.4, 0.8]], head: [0.1, 0, 0] }, 1 - sm(B.gun - 0.4, B.gun, t));
       // turns to you, the blaster: "I got a gun!"
-      const tg = sm(B.gun, B.gun + 0.35, t) * (1 - sm(31.65, 32.0, t));
+      const tg = sm(B.gun, B.gun + 0.35, t) * (1 - sm(LS(31.65), LS(32.0), t));
       yaw = ang(yaw, yawTo(x, z, cam.x, cam.z) - 0.25, tg);
       gunK = sm(B.gun + 0.15, B.gun + 0.5, t);
       const show = { lean: -0.05, arms: [[-0.6, 0.2, 0.3, 1.2], [-2.3, -0.3, -0.35, 0.8]], head: [-0.15, 0.25, 0.1] };
       q = mixP(q, show, tg);
       // then into the swarm: fire at each Kei
-      const ag = sm(31.65, 32.1, t);
+      const ag = sm(LS(31.65), LS(32.1), t);
       let ai = 0; while (ai < SHOTS.length - 1 && SHOTS[ai] + 0.08 < t) ai++;
       let aimYaw = Math.PI + 0.35;
       if (out.aimTarget) { out.aimTarget(ai, tmp); aimYaw = yawTo(x, z, tmp.x, tmp.z); }
@@ -160,7 +158,7 @@ export function makeCaseOh(scene, pod) {
       blaster.position.copy(tmp).add(new THREE.Vector3(0, -0.02, 0));
       blaster.rotation.set(-0.08 * out.shotK, yaw, 0, 'YXZ');
       if (t > B.reload && t < B.look1 + 0.2) blaster.rotation.x = 0.5 * sm(B.reload, B.reload + 0.2, t);
-      if (t < 32.0) blaster.rotation.x = -0.5 * sm(B.gun, B.gun + 0.4, t) * (1 - sm(31.65, 32.0, t));
+      if (t < LS(32.0)) blaster.rotation.x = -0.5 * sm(B.gun, B.gun + 0.4, t) * (1 - sm(LS(31.65), LS(32.0), t));
       blaster.scale.setScalar(Math.max(gunK, 1e-3));
       const mz = blaster.userData.muzzle; mz.material.opacity = 0.9 * out.shotK; mz.scale.setScalar(0.6 + out.shotK);
       out.muzzle.set(0, 0.03, 1.08); blaster.localToWorld(out.muzzle);

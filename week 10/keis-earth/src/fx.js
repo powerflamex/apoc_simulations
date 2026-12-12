@@ -75,7 +75,7 @@ export function makePuffs(scene, max, additive) {
 }
 
 // ---------------- debris, the ring, coins, phones, shots ----------------
-export function makeFX(scene, { hitP, hitT, shots, shotPos, muzzle }) {
+export function makeFX(scene, { hitP, hitT, shots, lensShot = -1, cam = null, shotPos, muzzle }) {
   const r = rng(77);
   const dm = new THREE.Object3D();
   // paving chunks thrown out by the hit
@@ -108,7 +108,10 @@ export function makeFX(scene, { hitP, hitT, shots, shotPos, muzzle }) {
       const th = r() * 6.283, up = 0.6 + r() * 2.6, sp = 0.6 + r() * 2.2;
       const p0 = hit.clone().add(new THREE.Vector3((r() - 0.5) * 0.5, (r() - 0.5) * 0.7, (r() - 0.5) * 0.3));
       // (a good share thrown your way: they pile on the steps round your feet)
-      const v0 = new THREE.Vector3(Math.cos(th) * sp, up, Math.sin(th) * sp * 0.6 + (k % 3 === 0 ? 1.6 + r() * 1.2 : 0.4));
+      let v0 = new THREE.Vector3(Math.cos(th) * sp, up, Math.sin(th) * sp * 0.6 + (k % 3 === 0 ? 1.6 + r() * 1.2 : 0.4));
+      // (the one blasted right in front of you: its coins fly at the lens, spread round it)
+      if (j === lensShot && cam) { const tgt = new THREE.Vector3(cam.x + (r() - 0.5) * 2.2, cam.y + (r() - 0.5) * 1.8, cam.z); const fl = 0.3 + r() * 0.25;
+        v0 = tgt.sub(p0).divideScalar(fl); v0.y += 0.5 * GR * fl; }
       let land = null, tl = 0;
       for (let u = 0.02; u < 4; u += 0.01) {
         const x = p0.x + v0.x * u, z = p0.z + v0.z * u, y = p0.y + v0.y * u - 0.5 * GR * u * u;

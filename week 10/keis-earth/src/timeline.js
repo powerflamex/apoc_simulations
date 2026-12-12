@@ -5,12 +5,18 @@
 import { smooth, clamp, lerp, keys } from './util.js';
 
 export const STORY_START = 0;
-export const T_END = 47.4;                    // the white is full here
-export const VIDEO_DURATION = 47.75;          // the white clears over the last 0.35 s onto the frame-0 picture
+// The story clock runs OFF seconds ahead of the video: frame 0 is the pod already crashed in the fountain, the hatch open, the
+// first Kei halfway out (the fall and the crash before it are never shown; Dec 12 fix pass: viewers came for the Keis).
+export const OFF = 9.0;
+export const T_END = 45.3;                    // the white is full here (video time)
+export const VIDEO_DURATION = 45.65;          // the white clears over the last 0.35 s onto the frame-0 picture
 export const LOOP = VIDEO_DURATION - T_END;
 export const DUR = [VIDEO_DURATION];
-// the time the scene is drawn at (after the white, the moments just before frame 0)
-export const sceneT = (v) => (v > T_END ? v - VIDEO_DURATION : v);
+// the story time the scene is drawn at (after the white, the moments just before frame 0)
+export const sceneT = (v) => (v > T_END ? v - VIDEO_DURATION : v) + OFF;
+// the extra seconds put into the first cut's later beats (its story times, shifted): the faces at the lens +2.0 s, the gun
+// stretch +3.5 s, the wall of faces at the end +1.4 s
+export const LS = (o) => o + (o >= 27.0 ? 2.0 : 0) + (o >= 35.5 ? 3.5 : 0) + (o >= 46.4 ? 1.4 : 0);
 
 // ---------------- the places ----------------
 export const CAM0 = { x: 0, y: 2.62, z: 0 };         // your eyes, on the top step (1.0 m)
@@ -31,19 +37,19 @@ export const TOWER = { x0: 8, x1: 30, z: -88, h: 150, scr: { x: 19, y0: 30, y1: 
 
 // ---------------- the beats ----------------
 export const B = {
-  hit: 3.0,              // the pod hits
+  hit: 3.0,              // the pod hit (before frame 0; never shown)
   getUp: 5.4,
-  hatch: 6.05,           // the hatch blows open
-  climb: 6.35,           // CaseOh climbs out
-  wave: 7.6,
-  cheer: 7.0,
-  face: 9.0,             // the first gold face rises out of the hatch
-  hush: 9.35,
-  noticed: 10.2,         // CaseOh turns round and sees it
+  hatch: 6.05,           // the hatch blew open
+  climb: 6.35,
+  wave: 99, cheer: 99, hush: 99,       // (the first cut's wave and cheer: gone)
+  face: 8.0,             // the first gold face rising out of the hatch (halfway out at frame 0, all out by ~10.3)
+  noticed: 9.0,          // CaseOh, half out of the hatch, looking back up at it
+  drop: 10.45,           // he drops off the hatch into the basin
   pour: 11.0,            // the Keis pour out
   run1: 11.2,            // CaseOh runs for the kiosk
   hide: 13.1,
-  stalls: 13.9,          // the swarm sweeps the food stalls (13.9-15.2)
+  stalls: 13.3,          // the swarm sweeps the food stalls (13.3-14.6)
+  swoop: 15.95,          // one Kei dives at your lens, hangs in front of it, whips past (15.4-16.5)
   screen: 16.9,          // the tower screen turns to faces (16.9-19.4)
   bus: 18.9,             // the bus comes along the cross street and round the corner
   busHit: 20.8,          // the swarm flows over it
@@ -51,21 +57,26 @@ export const B = {
   doors: 22.6,
   wave0: 22.7,           // the wave toward you
   run2: 23.0,            // CaseOh breaks from the kiosk and runs at you
-  lens: 26.0,            // one Kei glides up to the lens (26.0-28.6)
-  lensOff: 28.3,
-  arrive: 29.0,          // CaseOh at your step
-  gun: 30.6,             // turns to you, the blaster
-  fire0: 32.35, fire1: 38.0,
-  reload: 38.25,
-  look1: 39.4,           // looks at you
-  look2: 39.9,           // looks at the pod
-  run3: 40.3,            // runs for the pod
-  dive: 45.0,            // dives in
-  slam: 45.55,
-  pull: 45.95,           // the camera pulls back: the wall of faces
+  lens: 26.0,            // one Kei glides up to the lens (26.0-30.3)
+  lens2: 28.2,           // a second face pushes in beside it
+  lensOff: LS(28.3),
+  arrive: LS(29.0),      // CaseOh at your step
+  gun: LS(30.6),         // turns to you, the blaster
+  fire0: LS(32.35), fire1: LS(38.0),
+  burstLens: 39.0,       // he blasts the Kei right in front of you: its coins fly at the lens
+  reload: LS(38.25),
+  look1: LS(39.4),       // looks at you
+  look2: LS(39.9),       // looks at the pod
+  run3: LS(40.3),        // runs for the pod
+  dive: LS(45.0),        // dives in
+  slam: LS(45.55),
+  pull: LS(45.95),       // the camera pulls back: the wall of faces (they press in until the white)
 };
-// the shots: every ~0.24 s from fire0 to fire1 (a few double taps)
-export const SHOTS = (() => { const o = []; let t = B.fire0, i = 0; while (t < B.fire1) { o.push(t); t += (i % 5 === 3 ? 0.16 : 0.25); i++; } return o; })();
+// the shots: every ~0.24 s from fire0 to fire1 (a few double taps); a short gap while the one in front of you comes close, then
+// that one (B.burstLens)
+export const SHOTS = (() => { const o = []; let t = B.fire0, i = 0; while (t < B.fire1) { if (t < B.burstLens - 0.75 || t > B.burstLens + 0.2) o.push(t); t += (i % 5 === 3 ? 0.16 : 0.25); i++; }
+  o.push(B.burstLens); return o.sort((a, b) => a - b); })();
+export const LENS_SHOT = SHOTS.indexOf(B.burstLens);
 
 // ---------------- the pod's fall: 300 mph (134 m/s), 13 deg down, from the upper left, at you ----------------
 export const POD_V = 134;
@@ -80,26 +91,26 @@ export function podPos(v) {
 export const frontZ = (v) => keys([
   [B.wave0, -36], [24.0, -26], [25.2, -17.5], [26.2, -12.5], [28.5, -10.5], [30.5, -8.8], [32.3, -7.6], [35.0, -6.6], [38.0, -5.6],
   [39.4, -5.0], [45.0, -4.2], [45.9, -3.8], [46.5, -2.4], [47.4, -2.2],
-], v);
+].map(([t, z]) => [LS(t), z]), v);
 
 // ---------------- the camera: you never move; your phone turns and zooms ----------------
 // [v, aim x, y, z, vertical fov (deg)]
 export const CAMK = [
-  [-1.0, -16.5, 50, -224, 60],
-  [0.0, -14.5, 45, -205, 60],
-  [1.2, -8.5, 28, -132, 54],
-  [2.3, -1.5, 12, -70, 42],
-  [2.85, 0.4, 3.6, -46, 36],
-  [3.4, 0.4, 3.8, -45, 40],
-  [4.9, 0.5, 3.2, -44.5, 30],
-  [5.7, 1.2, 2.2, -43.6, 15],
-  [8.6, 1.3, 2.3, -43.6, 13.5],
-  [9.5, 0.75, 2.6, -43.7, 8.5],
-  [10.6, 0.85, 2.6, -43.7, 8.0],
-  [11.5, 0.2, 9.0, -44, 40],
-  [12.6, -1.0, 9.5, -44, 46],
-  [13.5, -10.5, 3.2, -52, 22],
-  [16.2, -10.5, 3.4, -52, 21],
+  // frame 0: the phone zoomed in on the crashed pod (the first Kei halfway out of the hatch, CaseOh on its lip)
+  [7.5, 0.6, 2.6, -43.6, 9.0],
+  [9.0, 0.6, 2.6, -43.6, 9.0],
+  [10.5, 0.62, 2.95, -43.6, 8.2],
+  // the pour: up and out with them
+  [11.0, 0.6, 3.6, -43.8, 12],
+  [11.6, 0.2, 9.0, -44, 40],
+  [12.5, -1.0, 9.5, -44, 46],
+  // the food stalls
+  [12.95, -10.5, 3.2, -52, 22],
+  [15.05, -10.5, 3.4, -52, 21],
+  // back to the plaza: one of them dives at you
+  [15.4, 0.0, 3.4, -24, 52],
+  [16.45, 0.0, 3.0, -22, 52],
+  // the tower screen, the bus, the wave
   [16.9, 18.5, 43, -87, 22],
   [19.3, 18.5, 43, -87, 21],
   [19.9, 23.0, 3.2, -62, 13],
@@ -107,20 +118,34 @@ export const CAMK = [
   [22.5, 19.0, 2.4, -48, 13],
   [23.4, 0.5, 3.2, -30, 52],
   [25.8, 0.0, 2.8, -20, 54],
+  // the faces at your lens
   [26.6, 0.0, 2.62, -10, 50],
-  [28.4, 0.0, 2.62, -10, 50],
-  [29.2, -0.6, 1.75, -8, 56],
-  [31.8, -0.5, 1.8, -8, 58],
-  [36.5, -0.2, 1.7, -8, 58],
-  [38.0, -0.2, 1.2, -7, 60],
-  [39.4, -0.5, 1.5, -7, 58],
+  [28.0, 0.0, 2.62, -10, 50],
+  [28.6, 0.1, 2.75, -10, 52],
+  [30.4, 0.1, 2.75, -10, 52],
+  // CaseOh on your step, the gun
+  [31.2, -0.6, 1.75, -8, 56],
+  [33.8, -0.5, 1.8, -8, 58],
+  [36.6, -0.4, 1.9, -8, 56],
+  // in on the Keis bursting
+  [37.1, 0.8, 2.5, -9, 30],
+  [38.2, 0.6, 2.5, -9, 28],
+  // the one right in front of you
+  [38.6, 0.85, 2.35, -4.8, 40],
+  [39.4, 0.85, 2.3, -4.8, 42],
+  // the coins round your feet
+  [40.0, -0.3, 0.9, -4.5, 58],
+  [41.3, -0.4, 1.0, -5.0, 58],
+  [42.0, -0.2, 1.7, -8, 58],
+  [43.5, -0.2, 1.2, -7, 60],
+  [44.9, -0.5, 1.5, -7, 58],
 ];
 // (the run back to the pod: the camera follows CaseOh, see main.js)
 
 // ---------------- the crowd count ----------------
 export const peopleAt = (v) => {
-  const steps = [[14.35, 1160], [14.8, 1110], [21.2, 1050], [23.6, 1010], [24.2, 960], [24.8, 900], [25.4, 840], [26.0, 790], [27.0, 760],
-    [28.0, 730], [30.5, 700], [39.6, 690], [46.0, 640]];
+  const steps = [[13.75, 1160], [14.2, 1110], [21.2, 1050], [23.6, 1010], [24.2, 960], [24.8, 900], [25.4, 840], [26.0, 790], [27.0, 760],
+    [LS(28.0), 730], [LS(30.5), 700], [LS(39.6), 690], [LS(46.0), 640]];
   let n = 1200; for (const [t, c] of steps) if (v >= t) n = c;
   return n;
 };
@@ -130,14 +155,10 @@ export const whiteAt = (v) => (v > T_END ? 1 - smooth(T_END, VIDEO_DURATION - 0.
 
 // ---------------- the counter ----------------
 export function counterAt(v) {
-  if (v > T_END || v < B.hit) {
-    const t = v > T_END ? 3 : Math.max(0, Math.ceil(B.hit - v - 1e-6));
-    return { label: 'POD LANDS IN', value: `0:${String(t).padStart(2, '0')}` };
-  }
-  const t = Math.max(0, Math.ceil(T_END - 0.5 - v - 1e-6));
+  const t = v > T_END ? 45 : Math.max(0, Math.ceil(T_END - 0.5 - v - 1e-6));
   return { label: 'KEIS REACH YOU IN', value: `0:${String(t).padStart(2, '0')}` };
 }
-export const lineAt = (v) => `PEOPLE ON THE PLAZA: ${peopleAt(v > T_END ? 0 : v).toLocaleString('en-US')}`;
+export const lineAt = (v) => `PEOPLE ON THE PLAZA: ${peopleAt(v > T_END ? 0 : sceneT(v)).toLocaleString('en-US')}`;
 
 // ---------------- the roster (all four taken on Jupiter; CaseOh en route) ----------------
 export const CREW = [
@@ -146,16 +167,15 @@ export const CREW = [
 ];
 
 // ---------------- the gold popups and the captions (never both at once) ----------------
+// (video time; the first cut's HE'S BACK and HE DIDN'T COME ALONE are gone: the title is still up at the pour)
+const V = (o) => o - OFF;
 export const POPS = [
-  [6.7, 8.5, 'HE’S BACK'],
-  [10.85, 12.7, 'HE DIDN’T COME ALONE'],
-  [30.75, 32.3, 'I GOT A GUN!'],
-  [38.2, 39.35, 'RELOADING!'],
+  [V(B.gun + 0.15), V(B.gun + 1.7), 'I GOT A GUN!'],
+  [V(B.reload - 0.05), V(B.reload + 1.1), 'RELOADING!'],
 ];
 export const CAPTIONS = [
-  [5.0, 6.55, 'The pod hit the plaza at 300 mph.'],
-  [13.4, 16.6, 'Every Kei that touches someone takes them.'],
-  [45.55, 47.15, 'Only CaseOh got away. Again.'],
+  [4.95, 6.85, 'Every Kei that touches someone takes them.'],
+  [V(B.slam), V(B.slam) + 1.9, 'Only CaseOh got away. Again.'],
 ];
 export function popupAt(v) {
   for (const [a, b, text] of POPS) {

@@ -17,7 +17,7 @@ import { makeSwarm, buildKei, makeKeiMaterial } from './keis.js';
 import { makeVehicles, busAt } from './vehicles.js';
 import { makeFigure, FIG } from './crew.js';
 import { makeOverlay } from './overlay.js';
-import { state, VIDEO_DURATION, T_END, B, CAMK, CAM0, SHOTS, sceneT, POD_REST, podPos } from './timeline.js';
+import { state, VIDEO_DURATION, T_END, B, CAMK, CAM0, SHOTS, LENS_SHOT, sceneT, POD_REST, podPos, LS } from './timeline.js';
 import { lerp, smooth, wobble, clamp, keys, DEG } from './util.js';
 
 const W = 1080, H_PX = 1920;
@@ -70,7 +70,7 @@ const caseoh = makeCaseOh(scene, pod);
 const swarm = makeSwarm(scene, { pod, busAt, caseoh });
 swarm.mat.envMap = envNight; swarm.mat.envMapIntensity = 1.0;
 caseoh.aimTarget = (j, out) => swarm.shotPos(Math.min(j, SHOTS.length - 1), out);
-const fx = makeFX(scene, { hitP: new THREE.Vector3(POD_REST.x, 0, POD_REST.z + 1), hitT: B.hit, shots: SHOTS, shotPos: (j, out) => swarm.shotPos(j, out), muzzle: () => caseoh.muzzle });
+const fx = makeFX(scene, { hitP: new THREE.Vector3(POD_REST.x, 0, POD_REST.z + 1), hitT: B.hit, shots: SHOTS, lensShot: LENS_SHOT, cam: CAM0, shotPos: (j, out) => swarm.shotPos(j, out), muzzle: () => caseoh.muzzle });
 const people = makePeople(scene, { busAt, fxPhones: fx.phones });
 // the steam and smoke from the coins' bursts would be too much; the shots get a small gold puff each
 for (let j = 0; j < SHOTS.length; j++) { const p = swarm.shotPos(j, new THREE.Vector3());
@@ -128,7 +128,7 @@ composer.addPass(finish);
 // ---------- the camera ----------
 const CK = [1, 2, 3, 4].map((c) => CAMK.map((k) => [k[0], k[c]]));
 const aimV = new THREE.Vector3(), folV = new THREE.Vector3(), wallAim = new THREE.Vector3(0, 2.35, -4);
-const IMP = [[B.hit, 1.3], [B.hatch, 0.25], [B.slam, 0.35], [B.busStop - 0.1, 0.1], ...SHOTS.map((t) => [t, 0.12])];
+const IMP = [[B.hit, 1.3], [B.hatch, 0.25], [B.slam, 0.35], [B.busStop - 0.1, 0.1], [B.swoop + 0.25, 0.35], [B.burstLens, 0.45], ...SHOTS.map((t) => [t, 0.12])];
 function shakeAt(t) { let s = 0; for (const [t0, a] of IMP) if (t > t0 && t < t0 + 1.5) s += a * Math.exp(-(t - t0) * 4.5); return s; }
 function camAt(t) {
   aimV.set(keys(CK[0], t), keys(CK[1], t), keys(CK[2], t));
@@ -192,7 +192,7 @@ function update(v) {
   const pp = pod.group.position;
   plaza.skyM.uniforms.uGlow.value = t < B.hit ? 0.35 : 0.35 * Math.exp(-(t - B.hit) * 1.5);
   plaza.skyM.uniforms.uGlowDir.value.set(pp.x - camera.position.x, pp.y - camera.position.y, pp.z - camera.position.z);
-  youL.intensity = 2 + 14 * smooth(28.5, 30, t);
+  youL.intensity = 2 + 14 * smooth(LS(28.5), LS(30), t);
   bloom.strength = 0.3;
   finish.uniforms.uWhite.value = window.__cover ? 0 : s.white;
   finish.uniforms.uFlash.value = 0.2 * smooth(B.hit - 0.01, B.hit + 0.015, t) * (1 - smooth(B.hit + 0.03, B.hit + 0.2, t));

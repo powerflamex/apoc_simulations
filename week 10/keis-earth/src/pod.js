@@ -114,11 +114,11 @@ export function makePod(scene, puffs, puffsAdd) {
     const life = (up + Math.sqrt(up * up + 2 * 9.8 * 0.1)) / 9.8;
     puffs.add({ t0: B.hit + 0.03 + r() * 0.12, life, p, v, acc: new THREE.Vector3(0, -9.8, 0), r0: 0.08 + r() * 0.12, r1: 0.18 + r() * 0.25, k: 2, col: C(0.6, 0.72, 0.85), a: 0.45, fin: 0.02, fo: 0.15 }); }
   // steam from the wreck (white, rising), thick at first
-  for (let te = B.hit + 0.4; te < 48; te += 0.07) { const k = Math.exp(-(te - B.hit) / 7);
+  for (let te = B.hit + 0.4; te < 56; te += 0.07) { const k = Math.exp(-(te - B.hit) / 7);
     puffs.add({ t0: te, life: 3.5 + r() * 2, p: new THREE.Vector3(POD_REST.x - 1.2 + (r() - 0.5) * 2.4, 0.6 + r() * 0.8, POD_REST.z - 1.6 - r() * 1.8), v: new THREE.Vector3((r() - 0.5) * 0.8, 1.6 + r() * 1.4, (r() - 0.5) * 0.8),
       drag: 0.4, r0: 0.5, r1: 1.8 + r() * 1.2, k: 0.8, col: C(0.32, 0.32, 0.34), a: 0.05 + 0.12 * k, fin: 0.3, fo: 0.7 }); }
   // small fires round the heat shield, dying down
-  for (let te = B.hit + 0.2; te < 48; te += 0.035) { const k = 0.35 + 0.65 * Math.exp(-(te - B.hit) / 10); const a = Math.PI * (0.35 + r() * 1.3);
+  for (let te = B.hit + 0.2; te < 56; te += 0.035) { const k = 0.35 + 0.65 * Math.exp(-(te - B.hit) / 10); const a = Math.PI * (0.35 + r() * 1.3);
     puffsAdd.add({ t0: te, life: 0.5 + r() * 0.35, p: new THREE.Vector3(POD_REST.x + Math.cos(a) * 1.7, 0.5 + r() * 0.3, POD_REST.z - 0.6 - Math.abs(Math.sin(a)) * 1.3), v: new THREE.Vector3((r() - 0.5) * 0.5, 1.6 + r() * 1.5, (r() - 0.5) * 0.5),
       drag: 0.5, r0: 0.25 * k + 0.1, r1: 0.55 * k + 0.15, k: 3, col: C(3.0, 1.2, 0.3), a: 0.55 * k, fin: 0.05, fo: 0.8 }); }
   // the hatch blowing: a white puff out of it

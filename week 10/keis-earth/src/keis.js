@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, clamp, lerp, keys, rng, wobble } from './util.js';
-import { B, CAM0, frontZ, SHOTS, STALLS, BUSSTOP, POD_REST, groundY, T_END } from './timeline.js';
+import { B, CAM0, frontZ, SHOTS, LENS_SHOT, STALLS, BUSSTOP, POD_REST, groundY, T_END, OFF, LS } from './timeline.js';
 
 const HX = 0.46, HY = 0.52, HZ = 0.17;          // the head's half-width, half-height, front depth (m, before the Kei's scale)
 const G = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
@@ -153,6 +153,10 @@ export function makeKeiMaterial(extra = {}) {
 // group's errand) -> the wave toward you -> (the lane that opens for CaseOh) -> the wall.
 export const N = 520;
 const FIRST = 0, LENS = 1, WALL = [2, 36], STALLG = [36, 156], BUSG = [156, 246];
+// (Dec 12) the dozen already rising behind the pod on frame 0; the one that dives at your lens (~0:07); the second face at
+// the lens; the one CaseOh blasts right in front of you
+const EARLY = [246, 258], SWOOP = 258, LENS2 = 259, BURSTK = 260, REST0 = 261;
+const FIRST_SC = 1.65;
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const bez = (a, b, c, u, out) => out.set(
   (1 - u) * (1 - u) * a.x + 2 * u * (1 - u) * b.x + u * u * c.x,
@@ -178,16 +182,26 @@ export function makeSwarm(scene, { pod, busAt, caseoh }) {
     });
   }
   M[FIRST].te = B.pour;
+  // the dozen behind the pod: each rises slowly from behind it (from ~7 s story time), then joins the pour
+  for (let i = EARLY[0]; i < EARLY[1]; i++) {
+    const k = i - EARLY[0], m = M[i];
+    m.e0 = 6.4 + (k % 6) * 0.3 + r() * 0.2;
+    m.ex = -1.7 + ((k * 7) % 12) / 11 * 4.4 + (r() - 0.5) * 0.4;
+    m.ez = -47.6 - r() * 3.2;
+    m.ey = 3.4 + ((k * 5) % 12) / 11 * 3.6;
+    m.te = B.pour + 0.1 + r() * 0.6;
+  }
   // the wall of faces: three staggered layers in front of you
   const WALLP = [];
   for (const [z, cols, rows, x0, dx, y0, dy] of [[-2.5, 2, 3, -0.5, 1.0, 1.55, 1.05], [-3.7, 3, 4, -1.15, 1.15, 1.0, 1.05], [-5.1, 4, 4, -2.1, 1.4, 1.2, 1.15]])
     for (let a = 0; a < cols; a++) for (let b = 0; b < rows; b++) if (WALLP.length < WALL[1] - WALL[0]) WALLP.push(v3(x0 + a * dx + (b % 2) * 0.25, y0 + b * dy, z - 0.15 * ((a + b) % 2)));
   // the ones CaseOh shoots: near the front, in front of him, at chest to head height
   const cand = [];
-  for (let i = 246; i < N; i++) { const m = M[i]; const x = m.fx * 17; if (m.fd < 0.12 && x > -2.6 && x < 3.4 && m.fy > 0.05 && m.fy < 0.45) cand.push(i); }
+  for (let i = REST0; i < N; i++) { const m = M[i]; const x = m.fx * 17; if (m.fd < 0.12 && x > -2.6 && x < 3.4 && m.fy > 0.05 && m.fy < 0.45) cand.push(i); }
   const SHOT_IDX = SHOTS.map((_, j) => cand[(j * 7) % cand.length]);
+  SHOT_IDX[LENS_SHOT] = BURSTK;
   // (no Kei shot twice)
-  const used = new Set(); for (let j = 0; j < SHOT_IDX.length; j++) { let k = j; while (used.has(SHOT_IDX[j]) && k < j + cand.length) { k++; SHOT_IDX[j] = cand[(k * 7) % cand.length]; } used.add(SHOT_IDX[j]); }
+  const used = new Set([BURSTK]); for (let j = 0; j < SHOT_IDX.length; j++) { if (j === LENS_SHOT) continue; let k = j; while (used.has(SHOT_IDX[j]) && k < j + cand.length) { k++; SHOT_IDX[j] = cand[(k * 7) % cand.length]; } used.add(SHOT_IDX[j]); }
   const shotOf = new Map(SHOT_IDX.map((i, j) => [i, j]));
 
   const cam = v3(CAM0.x, CAM0.y, CAM0.z);
@@ -204,34 +218,47 @@ export function makeSwarm(scene, { pod, busAt, caseoh }) {
     const z = fz - m.fd * 16;
     return out.set(x + 0.3 * wobble(t * 0.5 + m.sw, 3), groundY(x, z) + 0.95 + m.fy * 5.2 + 0.12 * Math.sin(t * 1.6 + m.ph), z);
   };
+  // the first face: u = 0 inside the hatch .. 1 all out (its face a metre above the hatch, leaning out at you)
+  const firstAt = (u, t, o) => {
+    const hp = pod.hatchP, hn = pod.hatchN;
+    o.copy(hp).addScaledVector(hn, lerp(-0.3, 0.55, u)); o.y += lerp(-0.15, 1.2, u); o.x += 0.34;
+    o.y += 0.04 * Math.sin(t * 1.5);
+    return o;
+  };
+  // the dozen behind the pod: up from behind it, swaying
+  const earlyAt = (m, t, o) => {
+    const u = smooth(m.e0, m.e0 + 4.2, t);
+    return o.set(m.ex + 0.25 * wobble(t * 0.5 + m.sw, 2), lerp(0.2, m.ey, Math.pow(u, 0.8)) + 0.12 * Math.sin(t * 1.4 + m.ph), m.ez);
+  };
   // where Kei i is at t (s = its scale; look: what it faces)
   function place(i, t, out) {
     const m = M[i];
     let sc = m.sc, look = cam;
     const hp = pod.hatchP, hn = pod.hatchN;
     if (i === FIRST && t < m.te) {
-      // the first face: slowly up out of the hatch, stops, stares at the crowd
-      const u = smooth(B.face, B.face + 0.9, t);
-      out.copy(hp).addScaledVector(hn, lerp(-0.8, 0.25, u)); out.y += lerp(-0.4, 0.85, u);
-      out.y += 0.04 * Math.sin(t * 1.5);
-      return { sc: t < B.face ? 0 : sc * smooth(B.face, B.face + 0.2, t), look };
+      // the first face: up out of the hatch (halfway out on frame 0), all out by ~10.3, stares at the crowd
+      const u = 0.5 * smooth(B.face, OFF, t) + 0.5 * smooth(OFF, OFF + 1.3, t);
+      firstAt(u, t, out);
+      return { sc: FIRST_SC * smooth(B.face - 0.2, B.face, t), look };
     }
+    if (i >= EARLY[0] && i < EARLY[1] && t < m.te) { earlyAt(m, t, out); return { sc: sc * smooth(m.e0, m.e0 + 0.3, t), look }; }
     if (t < m.te) { out.copy(hp); return { sc: 0, look }; }
     // the gold fountain
     const tEnd = m.te + 1.7;
     cloudAt(i, tEnd, Cc);
     if (t < tEnd) {
       const u = 1 - Math.pow(1 - (t - m.te) / 1.7, 1.7);
-      if (i === FIRST) { A.copy(hp).addScaledVector(hn, 0.25); A.y += 0.85; } else A.copy(hp);
-      Bc.copy(hp).addScaledVector(hn, 2.2); Bc.y += m.up;
+      if (i === FIRST) firstAt(1, m.te, A); else if (m.e0) earlyAt(m, m.te, A); else A.copy(hp);
+      if (m.e0) { Bc.copy(A); Bc.y += 3; } else { Bc.copy(hp).addScaledVector(hn, 2.2); Bc.y += m.up; }
       bez(A, Bc, Cc, u, out);
-      sc *= smooth(m.te, m.te + 0.18, t) * 0.7 + 0.3;
+      if (i === FIRST) sc = lerp(FIRST_SC, sc, u);
+      else if (!m.e0) sc *= smooth(m.te, m.te + 0.18, t) * 0.7 + 0.3;
     } else cloudAt(i, t, out);
     // errands
     if (i >= STALLG[0] && i < STALLG[1]) {
-      const k = smooth(13.25, 13.9, t) * (1 - smooth(15.7, 16.8, t));
+      const k = smooth(12.65, 13.3, t) * (1 - smooth(15.1, 16.2, t));
       if (k > 0) {
-        const xs = lerp(-4.0, -18.5, smooth(13.6, 15.3, t));
+        const xs = lerp(-4.0, -18.5, smooth(13.0, 14.7, t));
         T.set(xs + m.c.x * 3.4 + 0.4 * wobble(t * 0.9 + m.sw, 1), 0.9 + (m.c.y * 0.5 + 0.5) * 3.2, -52.6 + m.c.z * 4.8);
         out.lerp(T, k);
       }
@@ -253,12 +280,33 @@ export function makeSwarm(scene, { pod, busAt, caseoh }) {
     // the one that comes to your lens
     if (i === LENS && t > B.lens - 0.6) {
       const a = smooth(B.lens - 0.6, B.lens + 0.6, t), b = smooth(B.lensOff, B.lensOff + 0.9, t);
-      T.set(0.02 + 0.03 * Math.sin(t * 1.1), CAM0.y - 0.08 + 0.025 * Math.sin(t * 1.7), -1.75);
+      T.set(0.02 - 0.26 * smooth(B.lens2 - 0.4, B.lens2 + 0.4, t) + 0.03 * Math.sin(t * 1.1), CAM0.y - 0.08 - 0.06 * smooth(B.lens2 - 0.4, B.lens2 + 0.4, t) + 0.025 * Math.sin(t * 1.7), -1.75);
       out.lerp(T, a * (1 - b));
       if (b > 0) { L.set(3.2, 3.4, -3.0); out.lerp(L, b * (1 - smooth(B.lensOff + 0.9, B.lensOff + 2.5, t))); }
     }
+    // the second face at the lens: slides in beside the first, both stare; off with it
+    if (i === LENS2 && t > B.lens2 - 0.7) {
+      const a = smooth(B.lens2 - 0.7, B.lens2 + 0.4, t), b = smooth(B.lensOff + 0.1, B.lensOff + 1.0, t);
+      T.set(0.42 + 0.03 * Math.sin(t * 1.3), CAM0.y + 0.22 + 0.025 * Math.sin(t * 1.9), -2.55);
+      out.lerp(T, a * (1 - b));
+      if (b > 0) { L.set(-3.0, 3.6, -3.4); out.lerp(L, b * (1 - smooth(B.lensOff + 1.0, B.lensOff + 2.6, t))); }
+    }
+    // the dive at your lens (~0:07): out of the cloud, brakes a metre and a half in front of you, stares, whips past on the left
+    if (i === SWOOP && t > B.swoop - 0.75 && t < B.swoop + 0.6) {
+      const a = smooth(B.swoop - 0.75, B.swoop - 0.15, t);
+      const h = smooth(B.swoop + 0.12, B.swoop + 0.42, t);
+      T.set(lerp(0.15, -1.25, h), CAM0.y - 0.12 + 0.3 * h, lerp(-1.55, 1.2, h));
+      out.lerp(T, Math.pow(a, 1.6));
+      look = cam;
+    }
+    // the one CaseOh blasts right in front of you: drifts out of the front to just past him, face to you
+    if (i === BURSTK && t > B.burstLens - 1.4) {
+      const a = smooth(B.burstLens - 1.4, B.burstLens - 0.45, t);
+      T.set(0.95 + 0.04 * Math.sin(t * 2.1), 2.3 + 0.04 * Math.sin(t * 1.7), -4.75);
+      out.lerp(T, a); look = cam;
+    }
     // the lane that opens for CaseOh's run back to the pod; their faces follow him
-    const lk = smooth(40.1, 40.6, t) * (1 - smooth(45.5, 46.2, t));
+    const lk = smooth(LS(40.1), LS(40.6), t) * (1 - smooth(LS(45.5), LS(46.2), t));
     if (lk > 0) {
       const h = caseoh.visible ? caseoh.head : pod.hatchP;
       // the closest point on the line from your eyes to him
@@ -272,6 +320,8 @@ export function makeSwarm(scene, { pod, busAt, caseoh }) {
     // the wall of faces right in front of you
     if (i >= WALL[0] && i < WALL[1] && t > B.pull - 0.3) {
       T.copy(WALLP[i - WALL[0]]); T.y += 0.05 * Math.sin(t * 1.9 + i * 1.7);
+      // (then they press in on you until the white)
+      T.z += 0.75 * smooth(B.pull + 0.45, T_END + OFF, t); T.x *= 1 - 0.12 * smooth(B.pull + 0.45, T_END + OFF, t);
       out.lerp(T, smooth(B.pull - 0.3, B.pull + 0.35, t));
       sc = 0.86;
     }

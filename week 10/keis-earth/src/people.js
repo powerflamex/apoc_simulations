@@ -142,7 +142,7 @@ export function makePeople(scene, { busAt, fxPhones }) {
   const tmp = {};
   for (const p of P) {
     if (p.group !== 'gen' && p.group !== 'steps') continue;
-    for (let t = B.wave0; t < 47; t += 0.02) {
+    for (let t = B.wave0; t < 56; t += 0.02) {
       posAt(p, t, tmp);
       if (tmp.moving === 2) break;
       if (tmp.z < frontZ(t) + 0.3 - p.seed * 1.2 && tmp.z < -2.0) { p.taken = t; break; }
