@@ -1495,3 +1495,21 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   Nov 30, from Jupiter crashed's hours 18-48 and stopped spinning's day one. CA$0.24 per 1,000 engaged.
 - Content list (10 PM): Jupiter 2011 40.4K (behind the analytics' 58.2K), stopped spinning 60.2K, Jupiter crashed 78.0K,
   ice melt 36.5K, Earth split 78.1K, Mars 90.4K.
+
+## Dec 12 read (11:30 AM): Jupiter 2011's day one, the Keis sequel's first hour
+
+- Jupiter 2011 mission (Dec 11 9 AM, id Ei2A-FJR0is): 47,655 at 12 h, 109,289 at 18 h, 192,973 at 24 h, 202,735 at 26.3 h (typical
+  26.7K-62.5K). Stayed 76.0%. Best day one since fast trillion (199K, Nov 20), 3.5x Jupiter crashed / stopped spinning. +145K in
+  hours 12-24. Curve not out yet. A late entry (the meme peaked Nov 25-28) still won: own angle, real voices, the Keis wall on frame 0.
+- Keis from Jupiter 2011 came to Earth (sequel, Dec 12 10 AM, id oQ47dREk380): 773 in hour one (Jupiter 2011: 659), 1,241 at 1.3 h
+  (typical 1.4K-2.8K), stayed 42.8% at ~1K views, the lowest I have seen (earth rings 52%). Early numbers swing; read it at 24 h.
+  Frame check: frame 0 is a night plaza with the pod as a small glowing dot over the crowd; the crash is a white glow at 0:03; the
+  first Kei shows at 0:09. Jupiter 2011's frame 0 was a wall of Kei faces with two named crew close up. My brief put the pod on
+  frame 0 and held back the thing people came for (the Keis) until 0:09. In a meme Short the meme's face goes on frame 0.
+- Earth stopped spinning for 5 seconds: 63,686 at 49 h. Curve 88.5 at 0:10 / 66.4 at 0:20 / 56.6% at 0:30 / 54.6 at the end.
+- Jupiter crashed: 82,581 at 73 h; 0:30 now 59.9%.
+- Channel, Shorts per day: Dec 11 208,457 views / 101,853 engaged (best day since Nov 29); revenue not in yet.
+- YouTube check (Dec 12): Jupiter 2011's biggest Shorts are all "2 weeks ago" (7.8M, 6.9M, 5.2M, 4.1M); nothing big this week. Our
+  Keis Short is second for "keis jupiter 2011". "What if the Moon crashed into Earth": seven Shorts from the last day, all under 1K.
+  "What if you were on the Titanic / Apollo 13 / the Hindenburg / in Pompeii": all under 2.3K (one Pompeii 58K). Sun crashed into
+  Earth: one at 195K (4 weeks). Black hole passes Earth: 11M and 5.1M (2-4 months).
