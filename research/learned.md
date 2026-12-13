@@ -1513,3 +1513,19 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   Keis Short is second for "keis jupiter 2011". "What if the Moon crashed into Earth": seven Shorts from the last day, all under 1K.
   "What if you were on the Titanic / Apollo 13 / the Hindenburg / in Pompeii": all under 2.3K (one Pompeii 58K). Sun crashed into
   Earth: one at 195K (4 weeks). Black hole passes Earth: 11M and 5.1M (2-4 months).
+
+## Dec 13 read (6:30 PM): the Keis sequel's day one, Jupiter 2011's curve; no post on Dec 13
+
+- Keis from Jupiter 2011 came to Earth (Dec 12 10 AM, the first version: pod as a dot on frame 0): 705 / 2,302 / 3,033 / 6,968 /
+  13,774 / 23,371 / 25,022 at 1 / 3 / 6 / 9 / 12 / 18 / 24 h; 25,513 at 32 h, stopped (typical 27.5K-45.6K). Stayed 52.6%.
+  Curve: 132 at 0:03 / 106 at 0:10 / 81.7 at 0:20 / 67.0% at 0:30 / 54.5 at the end. The body holds almost as well as its parent;
+  the loss is the swipe at the start (52.6% stayed against 75.4%). The opening-fix render (Dec 12 11:46, a big Kei and CaseOh on
+  frame 0) was checked in frames (go) but not uploaded.
+- Jupiter 2011 mission: 192,934 at 24 h, 220,971 at 36 h, 235,551 at 48 h, 244,551 at 57 h. Stayed 75.4%. Curve: 125 / 100.1 at
+  0:10 / 81.1 at 0:20 / 72.1% at 0:30 / 62.4 at 0:40 / 54.8 at the end: the first December Short in the 72%+ zone.
+- Earth stopped spinning: 72,660 at 80 h; 0:30 settled at 52.0% (was 56.6% at 49 h).
+- Channel, Shorts per day: Dec 11 208,514 views / 101,899 engaged / CA$19.42 (CA$0.19 per 1,000 engaged); Dec 12 207,902 /
+  102,933 / CA$14.07 (the day may still fill in). Two 200K days from one Short.
+- moon-hits (render Dec 12 12:20) checked in frames: no-go (camera far from everyone, crowd a texture of dots, one still shot for
+  0:00-0:16, flat sea over the bottom third, no pieces break off, flat orange sky at the end). Fix prompt given; not rebuilt by Dec 13.
+- The owner did not post on Dec 13.
