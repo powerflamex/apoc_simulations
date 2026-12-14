@@ -4440,6 +4440,35 @@ Where would you go? 👇
 #whatif #space #moon #science #simulation
 ```
 
+## Next Short. What if you went back to save the Jupiter 2011 crew? — `week 10/jupiter-rescue/out/jupiter-rescue_v4_1080x1920_60fps_tiktok.mp4`
+
+A meme, part 3 after jupiter-2011 and keis-earth (built Dec 13 from the owner's brief). The four were only presumed dead: they
+are still in the corridor, trapped by the Keis. You and CaseOh are back at the escape pod's hatch at the near end; CaseOh (his
+blaster always in the lower right) shoots each one free, nearest first: Speed out of a ring of Keis, Kreek out of his radio
+booth on a jackpot of coins, Joe out of a locker (he walks back through the Keis and none touches him), Mateo out of the airlock
+with the whole swarm behind him. In the pod, Joe turns round: his face is a Kei's. Counter KEIS REACH YOU IN 0:46 -> 0:00 (still
+running after the hatch shuts), CREW SAVED: 0 of 4 -> 4 of 4, the roster flips PRESUMED DEAD -> SAVED, Joe's tile turns gold
+(KEI). Same voice clips and gunfire as jupiter-2011. Beat list: `week 10/jupiter-rescue/BEATS.md`. 46.8 s, loops on the white.
+
+**YouTube title (74 chars)**
+What if you went back to save the Jupiter 2011 crew? 🔑 #jupiter2011 #keis
+
+**YouTube description**
+A fictional meme, not a real event: the Jupiter 2011 incident, part 3.
+Speed, Kreek, Joe and Mateo were only presumed dead. You and CaseOh go back for them.
+10,000 Keis in one corridor. Every Kei CaseOh shoots turns into gold coins.
+All four make it into the escape pod... right?
+
+Did you spot what was wrong with Joe? 👇
+
+#jupiter2011 #keis #caseoh #ishowspeed #whatif
+
+Upload: "Altered or synthetic content: No" (real clips of the streamers used out of context, as with jupiter-2011). Ad
+questionnaire: "None of the above" (no swearing; nobody is shown hurt).
+
+Cover: `week 10/jupiter-rescue/out/jupiter-rescue_v4_cover.png` (`node render.mjs --cover 45.2`: Joe in the pod with the bored gold Kei
+face, the porthole and the yellow hatch rim behind him; the title text moved up to clear his face).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of

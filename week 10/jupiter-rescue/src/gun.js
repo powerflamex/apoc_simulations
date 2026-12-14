@@ -1,0 +1,104 @@
+// CaseOh's blaster, drawn the way games draw the player's gun: its own little scene and camera, rendered over the main
+// picture (depth cleared), so it sits in the lower right of the frame at every zoom of your phone. His gloved hands hold it;
+// it points at the screen position of whatever he is shooting. Each shot: a recoil, a muzzle flash and an orange bolt from
+// the muzzle toward the target (the bolt is drawn here too, so it starts at the muzzle).
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { SHOTS, B, gunUp } from './timeline.js';
+import { smooth, clamp, lerp } from './util.js';
+
+const std = (c, r = 0.5, m = 0, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m, ...extra });
+// a capsule from a to b (radius r)
+function limb(a, b, r, mat) {
+  const d = b.clone().sub(a), len = d.length();
+  const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.01, len - 2 * r), 6, 12), mat);
+  m.position.copy(a).add(b).multiplyScalar(0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  return m;
+}
+
+export function makeGun(env) {
+  const scene = new THREE.Scene();
+  scene.environment = env; scene.environmentIntensity = 0.5;
+  const cam = new THREE.PerspectiveCamera(46, 1080 / 1920, 0.05, 200);
+  const hemi = new THREE.HemisphereLight(0x9aa6c0, 0x3a3230, 1.1); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xfff0dc, 2.2); key.position.set(1.2, 2.5, 1.5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xffe2c0, 1.2); rim.position.set(-1.5, 0.5, -2); scene.add(rim);
+  const flashL = new THREE.PointLight(0xffc060, 0, 3, 1.5); scene.add(flashL);
+
+  const blaster = new THREE.Group(); scene.add(blaster); blaster.scale.setScalar(0.74);
+  const bm = std(0x2c3038, 0.35, 0.7), om = std(0xe8650f, 0.4, 0.2, { emissive: new THREE.Color(0xff5a00), emissiveIntensity: 0.25 });
+  { const body = new THREE.Mesh(new RoundedBoxGeometry(0.16, 0.2, 0.7, 3, 0.04), bm); body.position.z = 0.2; blaster.add(body);
+    const brl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.5, 20), bm); brl.rotation.x = Math.PI / 2; brl.position.set(0, 0.03, 0.75); blaster.add(brl);
+    for (let i = 0; i < 4; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.012, 8, 20), om); r.position.set(0, 0.03, 0.55 + i * 0.1); blaster.add(r); }
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.26, 16), om); tank.rotation.x = Math.PI / 2; tank.position.set(0, 0.13, 0.2); blaster.add(tank);
+    const sight = new THREE.Mesh(new RoundedBoxGeometry(0.05, 0.06, 0.16, 2, 0.015), bm); sight.position.set(0, 0.25, 0.32); blaster.add(sight);
+    const grip = new THREE.Mesh(new RoundedBoxGeometry(0.07, 0.2, 0.09, 2, 0.02), bm); grip.position.set(0, -0.16, 0.0); grip.rotation.x = 0.3; blaster.add(grip);
+    const fore = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.08, 0.22, 2, 0.02), bm); fore.position.set(0, -0.1, 0.5); blaster.add(fore); }
+  // CaseOh's hands: grey gloves, white suit sleeves running back out of the frame
+  const SUIT = std(0xe9ebee, 0.62), GLOVE = std(0x8d9299, 0.5), CUFF = std(0x6d7278, 0.5);
+  const gR = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), GLOVE); gR.scale.set(0.9, 1.15, 0.8); gR.position.set(0.0, -0.19, 0.02); blaster.add(gR);
+  const gL = new THREE.Mesh(new THREE.SphereGeometry(0.062, 16, 12), GLOVE); gL.scale.set(1.0, 0.85, 1.1); gL.position.set(0.0, -0.15, 0.52); blaster.add(gL);
+  blaster.add(limb(new THREE.Vector3(0.03, -0.24, -0.02), new THREE.Vector3(0.3, -0.5, -0.5), 0.075, SUIT));
+  blaster.add(limb(new THREE.Vector3(-0.04, -0.18, 0.48), new THREE.Vector3(-0.38, -0.55, 0.0), 0.072, SUIT));
+  for (const [p, q] of [[[0.04, -0.25, -0.04], [0.32, -0.52, -0.52]], [[-0.05, -0.19, 0.46], [-0.38, -0.55, 0.0]]]) {
+    const a = new THREE.Vector3(...p), b = new THREE.Vector3(...q), d = b.clone().sub(a).normalize();
+    const c = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.016, 8, 20), CUFF); c.position.copy(a).addScaledVector(d, 0.1); c.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), d); blaster.add(c);
+  }
+  const muzzleM = new THREE.MeshBasicMaterial({ color: 0xffd080, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), muzzleM); muzzle.position.set(0, 0.03, 1.08); blaster.add(muzzle);
+  const boltM = new THREE.MeshBasicMaterial({ color: 0xffb040, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const bolt = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 10, 1, true), boltM); bolt.frustumCulled = false; scene.add(bolt);
+  blaster.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+
+  const tanV = Math.tan(cam.fov * Math.PI / 360), tanH = tanV * cam.aspect;
+  const ray = (nx, ny) => new THREE.Vector3(nx * tanH, ny * tanV, -1).normalize();
+  const ndc = new THREE.Vector3(), M = new THREE.Vector3(), A = new THREE.Vector3(), mz = new THREE.Vector3(), tmp = new THREE.Vector3();
+  const gripNDC = { x: 0.97, y: -0.97 };
+
+  return {
+    scene, cam, blaster,
+    // v; the main camera; the world point he is aiming at (or null); the alarm (0..1)
+    frame(v, mainCam, target, alarm) {
+      const up = gunUp(v);
+      blaster.visible = up > 0.01 && v < B.step;
+      bolt.visible = false; muzzleM.opacity = 0; flashL.intensity = 0;
+      hemi.color.setRGB(0.6, 0.65, 0.75).lerp(new THREE.Color(0.85, 0.4, 0.38), 0.5 * alarm);
+      if (!blaster.visible) return;
+      // aim: the target's place on screen -> a direction in the gun's space
+      if (target) { ndc.copy(target).project(mainCam); } else ndc.set(0, 0.1, 0.5);
+      const tx = clamp(ndc.x, -1.2, 1.2), ty = clamp(ndc.y, -1.2, 1.2);
+      // the recoil
+      let kick = 0; for (const S of SHOTS) if (v > S.t && v < S.t + 0.2) kick = Math.max(kick, Math.exp(-(v - S.t) * 16));
+      // the reload: tipped down, a slap on the side
+      const rl = smooth(B.reload, B.reload + 0.18, v) * (1 - smooth(B.reload + 0.75, B.reload + 0.95, v));
+      // the grip sits low right, close; the gun points from there at the target's place on screen
+      M.copy(ray(gripNDC.x, gripNDC.y)).multiplyScalar(0.95);
+      M.y -= (1 - up) * 0.75; M.x += (1 - up) * 0.2;
+      A.copy(ray(Math.max(tx, -0.35), ty)).multiplyScalar(8.0);      // (aimed at a near point on the target's line, as games do, so you see the gun's side)
+      A.y -= (1 - up) * 2.0 + rl * 1.1;
+      blaster.position.copy(M); blaster.lookAt(A);
+      blaster.rotateX(-0.12 * kick); blaster.rotateZ(rl * 0.5);
+      blaster.translateZ(-0.07 * kick);
+      blaster.updateMatrixWorld(true);
+      mz.set(0, 0.03, 1.08); blaster.localToWorld(mz);
+      // the latest shot: flash and bolt
+      let j = -1; for (let k = 0; k < SHOTS.length; k++) if (v >= SHOTS[k].t) j = k;
+      if (j >= 0) {
+        const u = v - SHOTS[j].t;
+        muzzleM.opacity = 0.95 * Math.exp(-u * 22); muzzle.scale.setScalar(0.7 + 1.2 * Math.exp(-u * 22));
+        flashL.position.copy(mz); flashL.intensity = 30 * Math.exp(-u * 22);
+        if (u < 0.09 && target) {
+          const end = tmp.copy(ray(tx, ty)).multiplyScalar(30);
+          const d = end.clone().sub(mz), len = d.length();
+          const k = clamp(u / 0.05);
+          bolt.visible = true;
+          bolt.position.copy(mz).addScaledVector(d, 0.5 * Math.min(k + 0.15, 1));
+          bolt.scale.set(0.022, len * Math.min(k + 0.15, 1), 0.022);
+          bolt.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+          boltM.opacity = 0.95 * (1 - smooth(0.05, 0.09, u));
+        }
+      }
+    },
+  };
+}
