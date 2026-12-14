@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { smooth, clamp, lerp, keys, rng, wobble } from './util.js';
-import { B, CAM0, AIRLOCK_Z, LOCKERS, BOOTH, JOE_DOOR, HATCH, SPEED0, KREEK_IN, JOE_WALK, MATEO_RUN, DRAG, frontZ, mateoZ, path, joeXAtZ, SHOTS, CREW } from './timeline.js';
+import { B, CAM0, AIRLOCK_Z, LOCKERS, BOOTH, JOE_DOOR, HATCH, SPEED0, KREEK_IN, JOE_WALK, MATEO_RUN, DRAG, frontZ, mateoZ, mateoX, path, joeXAtZ, SHOTS, CREW } from './timeline.js';
 
 const HX = 0.46, HY = 0.52, HZ = 0.17;          // the head's half-width, half-height, front depth (m, before the Kei's scale)
 const G = (x, y, cx, cy, sx, sy) => Math.exp(-(((x - cx) / sx) ** 2 + ((y - cy) / sy) ** 2));
@@ -148,9 +148,9 @@ export function makeKeiMaterial(extra = {}) {
 
 // ---------------- who is where ----------------
 // RING: 11 round Speed (shot one by one, nearest first). BOOTH: 16 packed in Kreek's booth, faces on the glass. GUARD: the one
-// staring at Joe's locker door. LOIT: ~190 idle ones spread down the corridor (they snap their faces to you at 0:14, drift
-// nearer and rise under the roof; the low ones by the lockers part round Joe). SWARM: the main body behind the airlock (out
-// at 0:24 after Mateo); its front presses on the pod's door at the end.
+// staring at Joe's locker door. LOIT: ~190 idle ones spread down the corridor (they snap their faces to you at the turn, drift
+// nearer and rise under the roof; the low ones by the lockers part round Joe; any in Mateo's way step aside). SWARM: the main
+// body, pouring out of the far airlock behind Mateo from 0:00; its front presses on the pod's door at the end.
 const N_RING = 11, N_BOOTH = 16, N_LOIT = 190, N_SWARM = 380;
 const I_RING = 0, I_BOOTH = I_RING + N_RING, I_GUARD = I_BOOTH + N_BOOTH, I_LOIT = I_GUARD + 1, I_SWARM = I_LOIT + N_LOIT;
 export const N_KEIS = I_SWARM + N_SWARM;
@@ -181,7 +181,9 @@ export function makeKeis(scene) {
     [new THREE.Vector3(CAM0.x, CAM0.y, CAM0.z), new THREE.Vector3(-2.5, 1.9, BOOTH.z), 1.45],
     [new THREE.Vector3(CAM0.x, CAM0.y, CAM0.z), new THREE.Vector3(1.4, 1.7, LOCKERS.z + 0.4), 1.4],
   ];
-  const segD = (p, a, b) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq()); return { d: p.distanceTo(a.clone().addScaledVector(ab, t)), q: a.clone().addScaledVector(ab, t) }; };
+  // camera -> Mateo at 0:00-0:03: a cone (just wider than his body with his arms up at his end; one Kei wide at yours)
+  const mLane = [new THREE.Vector3(CAM0.x, CAM0.y, CAM0.z), new THREE.Vector3(mateoX(1.5), 1.75, mateoZ(1.5)), 0.5, 1.35];
+  const segD = (p, a, b) => { const ab = b.clone().sub(a), t = clamp(p.clone().sub(a).dot(ab) / ab.lengthSq()); return { d: p.distanceTo(a.clone().addScaledVector(ab, t)), q: a.clone().addScaledVector(ab, t), t }; };
   const LO = [];
   let guard = 0;
   while (LO.length < N_LOIT && guard++ < 20000) {
@@ -199,11 +201,15 @@ export function makeKeis(scene) {
       // a low one by the lockers' line: moved sideways out of it (it closes in on Joe's way out later)
       if (b.z < -35 && z < -18 && z > -47.5) { const dx = p.x - q.q.x; p.x = q.q.x + Math.sign(dx || 1) * (rad + 0.1); if (Math.abs(p.x) > 3.3 || segD(p, lanes[0][0], lanes[0][1]).d < lanes[0][2]) bad = true; }
       else bad = true; } }
+    // (in the cone to Mateo: the low ones moved sideways out of it)
+    { const [a, b, r0, r1] = mLane, q = segD(p, a, b), rad = lerp(r0, r1, q.t);
+      if (q.d < rad && !(y - q.q.y > 2.1)) { const dx = p.x - q.q.x; p.x = q.q.x + Math.sign(dx || 1) * (rad + 0.15); if (Math.abs(p.x) > 3.3) bad = true;
+        for (const [a2, b2, rad2] of lanes) if (segD(p, a2, b2).d < rad2 && !(y - segD(p, a2, b2).q.y > 1.95)) bad = true; } }
     if (bad) continue;
     x = p.x;
     const low = !high && z < -18 && z > -47.5;                    // stays low by the lockers (parts round Joe), rises after he passes
     LO.push({ x, y, z, low, sc: 0.8 + r() * 0.14, ph: r() * 6.3, yaw0: (r() * 2 - 1) * Math.PI, yawS: (r() - 0.5) * 0.5,
-      hy: Math.max(y, Math.min(3.65 + r() * 1.1, roofY(x) - 0.75)), rise0: low ? 0 : 14.4 + r() * 1.2, drift: 0.42 + r() * 0.2 });
+      hy: Math.max(y, Math.min(3.65 + r() * 1.1, roofY(x) - 0.75)), rise0: low ? 0 : B.turn + 0.4 + r() * 1.2, drift: 0.42 + r() * 0.2 });
   }
   // the low ones rise once Joe has walked 3 m past them (or by 23.4 at the latest)
   LO.forEach((m, k) => { if (!m.low) return; let t = B.joeOut; while (t < 23.5 && path(JOE_WALK, t).z < m.z + 6.0) t += 0.05; m.rise0 = Math.min(t, 23.5 + (k % 5) * 0.1); });
@@ -247,9 +253,18 @@ export function makeKeis(scene) {
         if (Math.abs(off) < 1.6) x = lerp(x, lx + Math.sign(off || 1) * 1.6, sst(j.z + 0.3, j.z + 1.6, z) * (1 - ry));
       }
     }
-    if (v > 24.2 && v < B.podIn && y < 3.4 && z > mateoZ(v) + 0.8) {
-      const lx = lerp(CAM0.x, 0.2, (z - CAM0.z) / (mateoZ(v) - CAM0.z)), off = x - lx;
-      if (Math.abs(off) < 1.7) x = lerp(x, lx + Math.sign(off || 1) * 1.7, sst(24.2, 24.5, v));
+    // Mateo coming through: the idle ones in his way (low enough to touch him) step aside as he nears
+    if (v < B.stumble && y < 3.3) {
+      const ahead = z - mateoZ(v);
+      if (ahead > -1.2 && ahead < 4.5) {
+        const mx = mateoX(v), off = x - mx, w = sst(-1.2, -0.3, ahead) * (1 - sst(2.6, 4.5, ahead));
+        if (Math.abs(off) < 1.05) x = lerp(x, mx + Math.sign(off || 1) * 1.05, w);
+      }
+    }
+    // once the phone is back on him (tele), nothing low stays in your line to him
+    if (v > B.mateoBack - 0.1 && v < B.podIn && y < 3.4 && z > mateoZ(v) + 0.8) {
+      const lx = lerp(CAM0.x, mateoX(v), (z - CAM0.z) / (mateoZ(v) - CAM0.z)), off = x - lx;
+      if (Math.abs(off) < 1.7) x = lerp(x, lx + Math.sign(off || 1) * 1.7, sst(B.mateoBack - 0.1, B.mateoBack + 0.2, v));
     }
     x = clamp(x, -3.4, 3.4);
     return out.set(x, y, z);
@@ -264,7 +279,7 @@ export function makeKeis(scene) {
     if (inDoor > 0) { x = lerp(x, x * 0.3, inDoor); y = lerp(y, Math.min(y, 2.0), inDoor); z = Math.max(z, AIRLOCK_Z - 3.5 - m.d * 0.05); }
     // round Mateo: the front never closes on him (a gap round his body)
     const mz = mateoZ(v);
-    if (v > B.mateoOut && v < B.podIn + 0.3) { const dz2 = mz - z; if (dz2 < 2.2 && dz2 > -1.0 && Math.abs(x - 0.2) < 1.2 && y < 2.4) z = mz - 2.2; }
+    if (v > B.mateoOut && v < B.podIn + 0.3) { const dz2 = mz - z; if (dz2 < 2.2 && dz2 > -1.0 && Math.abs(x - mateoX(v)) < 1.2 && y < 2.4) z = mz - 2.2; }
     z = Math.min(z, 0.95);
     return out.set(x, y, z);
   }

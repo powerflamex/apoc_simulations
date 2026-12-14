@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { smooth, clamp, lerp, wobble, keys } from './util.js';
-import { B, CAM0, HATCH, POD, SPEED0, KREEK_IN, KREEK_RUN, SPEED_RUN, SPEED_BACK, DRAG, JOE_WALK, MATEO_RUN, SHOTS, path, heading, mateoZ, launchOff } from './timeline.js';
+import { B, CAM0, HATCH, POD, SPEED0, KREEK_IN, KREEK_RUN, SPEED_RUN, SPEED_BACK, DRAG, JOE_WALK, MATEO_RUN, SHOTS, path, heading, mateoZ, mateoX, launchOff } from './timeline.js';
 import { buildKeiHead } from './keis.js';
 
 const sm = smooth;
@@ -394,7 +394,8 @@ export function makeCrew(scene, keiMat) {
       let q = { lean: -0.06, pelvisY: -0.06, arms: [[-2.05 - 0.22 * slap, -0.1, 0.32, 0.55 - 0.4 * slap], [-2.0 + 0.1 * Math.sin(v * 3), 0.6, -0.9, 2.5]], head: [0.05 + 0.06 * Math.sin(v * 2.3), 0.25 * Math.sin(v * 1.2), 0.18], legs: [[0, 0.05, 0.08], [0, -0.05, 0.08]] };
       // the flood carries him out of the window feet first, down the pile
       if (v > B.burst) {
-        const SL = [[B.burst, KREEK_IN.x, 0.0, KREEK_IN.z], [B.slide, -2.38, 1.12, -27.45], [10.95, -2.3, 0.78, -25.9], [B.slideEnd, -2.15, 0.06, -24.1]];
+        const K0 = KREEK_RUN[0];
+        const SL = [[B.burst, KREEK_IN.x, 0.0, KREEK_IN.z], [B.slide, -2.38, 1.12, -27.45], [B.slide + 0.32, -2.3, 0.82, -25.9], [B.slideEnd, K0[1], 0.06, K0[2]]];
         let k = 0; while (k < SL.length - 2 && v > SL[k + 1][0]) k++;
         const a = SL[k], b = SL[k + 1], u = clamp((v - a[0]) / (b[0] - a[0]));
         x = lerp(a[1], b[1], u); y = lerp(a[2], b[2], u); z = lerp(a[3], b[3], u);
@@ -404,7 +405,7 @@ export function makeCrew(scene, keiMat) {
         if (v > B.slideEnd) {
           // gets up
           const g = smooth(B.slideEnd, B.kreekUp, v);
-          x = -2.15; z = -24.1; y = 0.06 * (1 - g);
+          x = K0[1]; z = K0[2]; y = 0.06 * (1 - g);
           pitch = lerp(-Math.PI / 2 + 0.3, 0, g);
           q = mixP({ lean: 0, pelvisY: 0, arms: [[-2.8, 0, 0.6, 0.4], [-2.6, 0, -0.6, 0.5]], legs: [[-0.3, 0.15, 0.3], [-0.1, -0.15, 0.4]], head: [-0.5, 0, 0] }, { lean: 0.5, pelvisY: -0.35, arms: [[-0.8, 0, 0.5, 1.0], [-0.8, 0, -0.5, 1.0]], legs: [[-1.2, 0.15, 1.6], [-0.7, -0.15, 1.0]], head: [-0.3, 0, 0] }, g);
           yaw = ang(0.05, heading(KREEK_RUN, B.kreekUp + 0.1), g);
@@ -457,9 +458,10 @@ export function makeCrew(scene, keiMat) {
     }
     // ---------------- Mateo ----------------
     { const F = P.mateo;
-      let x = 0.2, z = mateoZ(v), yaw = 0.0;
-      let q = run(path(MATEO_RUN, v).z * 2.2, 0.85, 1);
-      if (v < B.stumble) { x = 0.2 + 0.22 * Math.sin(v * 1.3); yaw = 0.05 * Math.sin(v * 2); }
+      let x = mateoX(v), z = mateoZ(v), yaw = 0.0;
+      // (a running stride at a steady cadence: he is slow through the crowd early on, faster once Joe is out)
+      let q = run(v * 9.6, 0.85, 1);
+      if (v < B.stumble) { yaw = 0.05 * Math.sin(v * 2); }
       else if (v < B.drag) {
         const k = smooth(B.stumble, B.stumble + 0.45, v);
         const trip = { lean: 0.9, pelvisY: -0.4, head: [-0.2, 0, 0], arms: [[-1.4, 0, 0.3, 0.3], [-1.4, 0, -0.3, 0.3]], legs: [[-1.2, 0.1, 2.0], [-0.6, -0.1, 1.2]] };

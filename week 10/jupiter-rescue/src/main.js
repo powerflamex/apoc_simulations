@@ -15,7 +15,7 @@ import { makeCrew, makeFigure, addKeiFace, FIG } from './crew.js';
 import { makeFX } from './fx.js';
 import { makeGun } from './gun.js';
 import { makeOverlay } from './overlay.js';
-import { state, VIDEO_DURATION, T_END, B, CAM0, HATCH, POD, SHOTS, camAim, camPos, podAim, launchOff, gunUp } from './timeline.js';
+import { state, VIDEO_DURATION, T_END, B, CAM0, HATCH, POD, SHOTS, camAim, camPos, podAim, launchOff, gunUp, mateoX, mateoZ } from './timeline.js';
 import { lerp, smooth, wobble, clamp, keys, DEG } from './util.js';
 
 const W = 1080, H_PX = 1920;
@@ -97,7 +97,7 @@ const finish = new ShaderPass({
 composer.addPass(finish);
 
 // ---------- the camera ----------
-const IMP = [[B.burst, 0.45], [B.guardShot, 0.15], [B.slam, 0.8], [B.flip + 0.75, 0.12], [B.stumble + 0.4, 0.12], [B.airlock + 0.2, 0.2], [B.lunge + 0.6, 0.35],
+const IMP = [[B.burst, 0.45], [B.guardShot, 0.15], [B.slam, 0.8], [B.flip + 0.75, 0.12], [B.stumble + 0.4, 0.12], [B.lunge + 0.6, 0.35],
   ...SHOTS.map((S) => [S.t, S.kind === 'ring' ? 0.08 : 0.1])];
 function shakeAt(v) {
   let s = 0; for (const [t, a] of IMP) if (v > t && v < t + 1.2) s += a * Math.exp(-(v - t) * 6);
@@ -118,12 +118,13 @@ function camAt(v) {
   return { pos: new THREE.Vector3(p.x + lo.x, p.y + lo.y, p.z + lo.z), aim: aimV, fov: a.fov };
 }
 
-const tmpV = new THREE.Vector3();
+const tmpV = new THREE.Vector3(), tmpG = new THREE.Vector3();
 let lastS = null;
 function gunTarget(v) {
   if (gunUp(v) < 0.01) return null;
   let j = 0; while (j < SHOTS.length - 1 && SHOTS[j].t + 0.1 < v) j++;
-  // (between firing beats it holds on the next target)
+  // (between firing beats it holds on the next target; at the start it is on the swarm behind Mateo, then swings to the ring)
+  if (v < B.whip + 0.5) { const m = tmpG.set(mateoX(v) + 0.3, 2.3, mateoZ(v) - 3.5); return m.lerp(SHOT_P[j], smooth(B.whip, B.whip + 0.5, v)); }
   return SHOT_P[j];
 }
 function update(v) {

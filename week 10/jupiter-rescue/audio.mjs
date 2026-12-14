@@ -3,9 +3,10 @@
 // they land on the picture; every gun burst is a slice of the clip's own gunfire (sounds/gunfire.wav), never a made-up zap.
 // Under them: a low hum, the keys' metal clinking that grows louder as the nearest Kei comes nearer, the alarm from 0:14, and a
 // sound for every picture: coins at each shot, Kreek's hand slapping the glass, the window bursting and the jackpot of coins,
-// the one big clank when every Kei turns to you, the locker door, the airlock opening, Mateo's fall, the reload clicks, the
+// the one big clank when every Kei turns to you, the locker door, Mateo's fall, the reload clicks, the
 // hatch slam, the launch roar and a short cheer (cut from the crew's own yells), then silence while Joe turns, and the clink
-// swelling into the white. Every onset is soft (4 ms+). The loop: the last 0.4 s fades over into the lead-in of frame 0.
+// swelling into the white. Every onset is soft (4 ms+). The loop: the last 0.4 s fades over into the lead-in of frame 0
+// (Mateo's "Help!", which starts 0.08 s into the video).
 //   node audio.mjs  -> out/soundtrack.wav
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,21 +40,24 @@ function readWav(file) {
 }
 
 // the voice lines: [file, video start (s), gain, pan, (use only the first n seconds, fading out)]
+// (mateo_help2: "Help! The Keis are chasing me! Keis! Keis! Keis!" with its two pauses shortened; kreek2: two of the three
+// "Hello?"s; mateo_algo: "O algo! O algo!", cut from mateo.wav 4.6-6.98)
 const VOICE = [
-  ['speed_no', 0.05, 1.0, 0.1],
-  ['caseoh_gun', 0.82, 1.0, -0.15],
-  ['kreek', 6.8, 1.0, -0.12],
-  ['kreek_scream', 10.48, 0.8, -0.12, 1.35],
+  ['mateo_help2', -0.12, 1.0, 0.0],
+  ['speed_no', 3.8, 1.0, 0.1],
+  ['caseoh_gun', 4.52, 1.0, -0.15],
+  ['kreek2', B.hello, 1.0, -0.12],
+  ['kreek_scream', B.burst + 0.08, 0.8, -0.12, 1.35],
   ['joe', 15.7, 1.0, 0.12],
-  ['mateo_help', 24.25, 1.0, 0.0],
+  ['mateo_algo', B.mateoBack + 0.15, 1.0, 0.0],
   ['caseoh_yell', 28.3, 0.75, -0.15],
   ['caseoh_reload', 34.05, 1.0, -0.15],
-  ['mateo_algo', 35.25, 0.95, 0.0],
+  ['mateo_yell', 35.2, 0.85, 0.0],
 ];
 // the cheer at the launch: short pieces of the crew's own yells, layered (a group moment, not a line)
 const CHEER = [['speed_scream', 0.0, 0.85, 41.32, 0.55, 0.25], ['caseoh_yell', 0.25, 1.15, 41.38, 0.4, -0.25], ['kreek_scream', 0.35, 1.1, 41.45, 0.35, 0.1]];
 // the clip's own gunfire, sliced for each burst: [src start, src end, video start, gain]
-const GUNFIRE = [[0.0, 2.45, 1.9, 0.62], [2.6, 3.25, 10.3, 0.62], [3.4, 3.8, 18.9, 0.62], [0.0, 5.69, 28.3, 0.75], [0.8, 3.2, 36.3, 0.6]];
+const GUNFIRE = [[0.0, 2.45, B.ring0 - 0.05, 0.62], [2.6, 3.25, B.windowShot - 0.05, 0.62], [3.4, 3.8, 18.9, 0.62], [0.0, 5.69, 28.3, 0.75], [0.8, 3.2, 36.3, 0.6]];
 
 export function makeSoundtrack(outFile) {
   const LEAD = 0.6, T0 = -LEAD;
@@ -84,7 +88,7 @@ export function makeSoundtrack(outFile) {
   const CL = [];
   const addClink = (t, g, pan, f = 2400 + R0() * 2600) => CL.push({ t, f, g, pan });
   // how near the nearest Kei is (m): the ring, the idle ones, the swarm, the door, gone with the launch; Joe's face at the end
-  const nearD = (v) => keys([[0, 9], [4.2, 9.5], [4.6, 14], [14, 14], [20, 11], [24, 10], [30, 9], [34.3, 8], [37.3, 6.5], [38.6, 4], [B.podIn, 2.5], [B.slam, 1.2],
+  const nearD = (v) => keys([[0, 9], [B.ring0 + 2.3, 9.5], [B.ring0 + 2.7, 14], [B.turn, 14], [20, 11], [24, 10], [30, 9], [34.3, 8], [37.3, 6.5], [38.6, 4], [B.podIn, 2.5], [B.slam, 1.2],
     [B.launch, 1.5], [B.launch + 0.8, 40], [B.lunge, 40], [B.lunge + 0.5, 1.0], [T_END, 0.3]], v);
   for (let t = -LEAD; t < VIDEO_DURATION; ) {
     const d = nearD(Math.max(0, Math.min(t, T_END)));
@@ -98,24 +102,24 @@ export function makeSoundtrack(outFile) {
   for (const S of SHOTS) { if (S.kind === 'window') continue;
     for (let i = 0; i < 12; i++) addClink(S.t + 0.01 + R0() * 0.12, 0.15 * (0.4 + R0()), R0() * 1.2 - 0.6, 3000 + R0() * 3500);
     for (let i = 0; i < 10; i++) addClink(S.t + 0.35 + R0() * 0.7, 0.11 * (0.4 + R0()), R0() * 1.2 - 0.6, 4500 + R0() * 2500); }
-  // the jackpot: a pouring cascade of coins out of the window (10.45 -> 11.8)
+  // the jackpot: a pouring cascade of coins out of the window
   for (let i = 0; i < 520; i++) { const t = B.burst + 0.04 + 1.3 * Math.pow(R0(), 1.5); addClink(t, 0.2 * (0.4 + R0()), -0.5 + R0() * 0.6, 2600 + R0() * 4200); }
-  // the turn at 0:14: a sharp clash of hundreds of keys at once
+  // the turn: a sharp clash of hundreds of keys at once
   for (let i = 0; i < 90; i++) addClink(B.turn + R0() * 0.09, 0.3 * (0.5 + R0()), R0() * 1.8 - 0.9, 1800 + R0() * 3000);
   // the swarm pressing on the door, and the swell into the white
   for (let i = 0; i < 120; i++) addClink(B.slam + 0.05 + R0() * 1.2, 0.22 * (0.4 + R0()), R0() * 1.6 - 0.8);
   for (let i = 0; i < 240; i++) addClink(B.lunge + 0.3 + 1.1 * Math.pow(R0(), 0.6), 0.3 * (0.4 + R0()), R0() * 1.6 - 0.8, 2200 + R0() * 3800);
   CL.sort((a, b) => a.t - b.t);
   // Kreek's hand slapping the glass (the peaks of his slap, 1.6 a second)
-  const SLAPS = []; for (let n = 0; n < 40; n++) { const t = (0.25 + n) / 1.6; if (t > 6.85 && t < B.burst - 0.05) SLAPS.push(t); }
+  const SLAPS = []; for (let n = 0; n < 40; n++) { const t = (0.25 + n) / 1.6; if (t > B.hello + 0.05 && t < B.burst - 0.05) SLAPS.push(t); }
   // thuds: [t, gain, fc]
-  const THUDS = [[B.land, 0.55, 100], [B.burst + 0.02, 0.6, 80], [B.slideEnd, 0.45, 110], [B.door + 0.33, 0.45, 160], [B.airlock + 0.3, 0.9, 55], [B.stumble + 0.45, 0.55, 95],
+  const THUDS = [[B.land, 0.55, 100], [B.burst + 0.02, 0.6, 80], [B.slideEnd, 0.45, 110], [B.door + 0.33, 0.45, 160], [B.stumble + 0.45, 0.55, 95],
     [B.slam, 1.0, 60], [B.launch, 0.9, 45]];
   // whooshes: [t, dur, gain]
-  const WH = [[B.flip, 0.75, 0.4], [5.8, 0.6, 0.35], [B.slide, 0.75, 0.3], [B.turn - 0.05, 0.35, 0.5], [15.55, 0.6, 0.3], [24.3, 0.6, 0.3], [B.step, 0.5, 0.35], [B.lunge, 0.9, 0.45]];
+  const WH = [[B.whip, 0.45, 0.35], [B.flip, 0.75, 0.4], [9.25, 0.45, 0.35], [B.slide, 0.75, 0.3], [B.turn - 0.05, 0.35, 0.5], [15.55, 0.6, 0.3], [B.mateoBack, 0.6, 0.3], [B.step, 0.5, 0.35], [B.lunge, 0.9, 0.45]];
   const clinkPh = new Float64Array(CL.length * 4);
   const reL = new Reverb(31), reR = new Reverb(32);
-  const humLP = new OnePole(90), humLP2 = new OnePole(90), whF = new SVF(), glF = new SVF(), roarLP = new OnePole(260), roarLP2 = new OnePole(180), alF = new SVF(), hissF = new SVF();
+  const humLP = new OnePole(90), humLP2 = new OnePole(90), whF = new SVF(), glF = new SVF(), roarLP = new OnePole(260), roarLP2 = new OnePole(180), alF = new SVF();
   let ci0 = 0, ph1 = 0, ph2 = 0, phA = 0;
   const PART = [1, 1.62, 2.31, 3.17];
   const white = () => R0() * 2 - 1;
@@ -163,8 +167,6 @@ export function makeSoundtrack(outFile) {
     // --- the window bursting: a shatter ---
     { const dt = v - B.burst; if (dt >= 0 && dt < 1.6) { const s = glF.run(white(), 6000, 0.4).hp * env(dt, 0.003, 0.25) * 0.6; l += s; r += s * 0.9; wet += s * 0.4;
       for (let k = 0; k < 6; k++) { const t2 = dt - k * 0.07; if (t2 > 0) { const p = Math.sin(TAU * (3000 + k * 700) * t2) * env(t2, 0.001, 0.04) * 0.15; l += p; r += p; } } } else glF.run(0, 6000, 0.4); }
-    // --- the airlock: a hiss as the doors part ---
-    { const dt = v - B.airlock; if (dt > 0 && dt < 1.2) { const s = hissF.run(white(), 3500, 0.5).bp * env(dt, 0.03, 0.4) * 0.35; l += s * 0.9; r += s; } else hissF.run(0, 3500, 0.5); }
     // --- the reload: two clicks and a slap; the locker latch ---
     for (const [t, g] of [[B.reload + 0.15, 0.55], [B.reload + 0.32, 0.65], [B.reload + 0.5, 0.45], [B.door, 0.4]]) { const dt = v - t; if (dt >= 0 && dt < 0.08) { const s = white() * env(dt, 0.0008, 0.008) * g + Math.sin(TAU * 1600 * dt) * env(dt, 0.001, 0.015) * g * 0.5; l += s; r += s; } }
     // --- the launch: a roar that cuts out when the cheering stops ---
