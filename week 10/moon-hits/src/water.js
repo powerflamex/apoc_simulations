@@ -28,7 +28,7 @@ void main() {
   p.y = uLevel + bore + waves * smoothstep(0.0, -12.0, dx) * (1.0 - uHarbour * 0.85);
   float de = dot(p.xz - uCamW, uEastW);
   vAhead = de - uWallM;
-  float ring = exp(-pow((vAhead + 0.12 * uWallM + 30.0) / 18.0, 2.0)) * step(uWallM, 30000.0);
+  float ring = exp(-pow((vAhead + 0.12 * uWallM + min(30.0, 0.3 * uWallM)) / max(1.0, min(18.0, 0.15 * uWallM)), 2.0)) * step(uWallM, 30000.0);
   p.y += 0.8 * ring;
   vFr = uHarbour > 0.5 ? -100.0 : dx;
   vec4 w = modelMatrix * vec4(p, 1.0);
@@ -38,7 +38,7 @@ void main() {
 const frag = /* glsl */ `
 precision highp float;
 uniform float uFront; uniform float uLevel; uniform float uBore; uniform float uWT; uniform float uLightW; uniform float uFireW; uniform float uHarbour;
-uniform float uWallM;
+uniform float uWallM; uniform vec2 uEastW;
 varying vec3 vW; varying float vFr; varying float vAhead;
 ${SKY_GLSL}
 void main() {
@@ -66,10 +66,14 @@ void main() {
   float foam = smoothstep(0.66 - 0.2 * fk, 0.8 - 0.12 * fk, fn) * (0.25 + 0.75 * fk);
   foam += smoothstep(0.7, 0.82, vn(q * vec2(0.18, 1.9), 8)) * 0.3 * (1.0 - uHarbour);
   // the shock ring (a bright line racing at you) and the whipped water between it and the wall
-  float ring = exp(-pow((vAhead + 0.12 * uWallM + 30.0) / 10.0, 2.0)) * step(uWallM, 30000.0);
-  float whip = smoothstep(-0.12 * uWallM - 40.0, -0.02 * uWallM, vAhead) * step(uWallM, 30000.0);
-  foam = max(foam, max(ring, whip * smoothstep(0.35, 0.7, fn)));
-  c = mix(c, vec3(0.6, 0.63, 0.66) * (0.35 + 0.7 * uLightW) + vec3(1.0, 0.4, 0.1) * uFireW, clamp(foam, 0.0, 0.9));
+  float ring = exp(-pow((vAhead + 0.12 * uWallM + min(30.0, 0.3 * uWallM)) / max(0.8, min(10.0, 0.08 * uWallM)), 2.0)) * step(uWallM, 30000.0);
+  // ahead of the wall the water is blown flat toward you in long streaks (along the wind)
+  float whip = smoothstep(-0.25 * uWallM - 40.0, -0.02 * uWallM, vAhead) * step(uWallM, 30000.0);
+  vec2 rw = vec2(-uEastW.y, uEastW.x);
+  float al = dot(vW.xz, uEastW), ac = dot(vW.xz, rw);
+  float streak = smoothstep(0.55, 0.85, vn(vec2(al * 0.03 + uWT * 3.0, ac * 0.9), 13)) * (0.5 + 0.5 * vn(vec2(al * 0.2, ac * 2.5), 14));
+  foam = max(foam * (1.0 - 0.6 * whip), max(ring * 0.6, whip * streak * 0.45));
+  c = mix(c, mix(vec3(0.6, 0.63, 0.66) * (0.35 + 0.7 * uLightW), vec3(0.5, 0.2, 0.06), clamp(uFireW * 2.5, 0.0, 0.8)) + vec3(1.0, 0.4, 0.1) * uFireW * 0.5, clamp(foam, 0.0, 0.9));
   c = mix(c, vec3(0.95) * (0.5 + 0.7 * uLightW), smoothstep(-2.5, 0.5, vFr) * smoothstep(3.0, 1.0, vFr) * 0.8);
   float a = smoothstep(3.0, 1.2, vFr);
   gl_FragColor = vec4(c, a);

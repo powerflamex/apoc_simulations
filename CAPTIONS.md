@@ -4381,26 +4381,32 @@ bored gold faces, coins on the ground).
 
 ## Next Short. What if the Moon crashed into Earth? — `week 10/moon-hits/out/moon-hits_v4_1080x1920_60fps_tiktok.mp4`
 
-46.6 s, loops (built Dec 12 from the owner's brief, the third after Mars and Jupiter; fix pass Dec 13 on the owner's notes: new seat
-close to the crowd, real floodlight towers / screen / roof that break into pieces, Moon slabs tearing off, a 3D wall; beat list,
-physics table and every change to the brief in `week 10/moon-hits/BEATS.md`). One spot the whole video: you sit in row 8 of a packed
-harbour-side stadium at night, the people in the rows below you standing and filming in the lower third; across the pitch the far
-stand under its trussed roof, the open end with the quay and the harbour, the big screen on two legs, two lattice floodlight towers,
-the city's towers behind. Counter: MOON HITS IN 30:00 racing to 00:00 at contact, then the same counter THE BLAST REACHES YOU IN
-06:08 to 00:00 (whole seconds). Under it: THE MOON IS n MILES AWAY, then THE BLAST IS n MILES (feet) AWAY.
-In order:
-0:00 the Moon half the frame wide just over the far stand's roof, the match on the big screen, a scream; title. 0:03 the stand
-jolts: drinks and a phone fly; the screen cuts to the Moon. 0:04.6 the sea pours over the quay through the open end in a white wave
-and across the pitch; popup THE SEA IS COMING IN, caption (0:07). 0:09 the floodlight tower at the near corner buckles and falls
-across the pitch, lamps popping, into the flood. 0:12 a crack runs across the Moon; 0:15 it splits; popup IT'S BREAKING APART,
-caption (0:16.6). 0:18 the big quake: the far stand and the city go dark. 0:21 a quake breaks the big screen; it falls into the
-flood. 0:23.4 people come up the aisle beside you. 0:24-0:28 its light turns night to twilight blue; caption (0:25.8). 0:30 a quake
-tears the far stand's roof off in truss sections. 0:33 slabs tear off its lower face, each seen leaving, and drop toward the horizon,
-glowing. 0:34.6 the floodlight tower over your section falls past the lens into the flood. 0:36.6 caption (pieces hit first); flashes
-beyond the horizon. 0:39 contact: a white-hot line along the horizon, it sinks; popup IT TOUCHED DOWN; caption (0:40.7). 0:41 a dark
-wall of rock and dust with fire in its cracks, taller than the skyline, comes in: the city's towers lit orange and gone (0:44.5), a
-shock ring across the water, the far stand thrown at you (0:45.6), cushions and paper at the lens, the people in front thrown back;
-it fills the frame, white (0:46.0); the white clears to frame 0.
+46.6 s, loops (built Dec 12 from the owner's brief, the third after Mars and Jupiter; fix pass Dec 13: new seat close to the crowd,
+real floodlight towers / screen / roof that break into pieces, a 3D wall; second fix pass Dec 13: a new wall of billowing dust lit
+from inside with glowing boulders that swallows the landmarks one at a time, an even blast counter, solid rocks leaving the Moon, a
+line on screen for almost every event; beat list, physics table and every change to the brief in `week 10/moon-hits/BEATS.md`).
+One spot the whole video: you sit in row 8 of a packed harbour-side stadium at night, the people in the rows below you standing and
+filming in the lower third; across the pitch the far stand under its trussed roof, the open end with the quay and the harbour, the big
+screen on two legs, two lattice floodlight towers, the city's towers behind. Counter: MOON HITS IN 30:00 racing to 00:00 on the frame
+of contact, then THE BLAST REACHES YOU IN 05:31 running evenly down to 00:00 at the white. Under it: THE MOON IS n MILES AWAY, then
+THE BLAST IS n MILES AWAY.
+In order (popups in capitals, captions in quotes):
+0:00 the Moon half the frame wide just over the far stand's roof, a scream; title. 0:03 the stand jolts, drinks and a phone fly.
+0:04.6 the sea pours over the quay in a white wave; 0:06 THE SEA IS COMING IN; 0:07.5 "The Moon pulls the sea in: 10,000 times a
+normal tide." 0:09 the near floodlight tower falls into the flood; 0:10.5 "Its pull lifts the ground half a mile. Things shake
+loose." 0:13 a crack runs across the Moon; 0:13.4 "Earth pulls back even harder. The Moon is tearing open." 0:15.3 it splits; 0:15.5
+IT'S BREAKING APART; 0:17 "It keeps speeding up. It will hit at 22,000 mph." 0:19.2 the big quake: blue-white flashes run across the
+city as the power lines snap and it goes dark; 0:19.5 "A huge quake snaps the power lines. The city goes dark." 0:21.8 the big screen
+flickers and tips into the flood; 0:22 "The big screen's legs snap." 0:24.4 "The sea is still rising. It is at the seats now." 0:27
+"It now shines over 2,500 times brighter than a full Moon." 0:30 a quake tears the roof off; THE ROOF IS GONE; 0:31.5 "The ground
+keeps jumping. It tore the roof off." 0:33.4 rocks tear off its face one after another, each seen leaving with a trail; 0:34 "Pieces
+bigger than cities break off and hit first." 0:34.6 the tower over your section falls past the lens. 0:38.2-0:38.9 the rocks land
+beyond the horizon: flashes and domes of fire over the skyline. 0:39 contact (the flash on the 00:00 frame); IT TOUCHED DOWN; 0:40.5
+"The Moon hit the ground 2,760 miles from you." 0:40 the wall rises over the horizon, dark billowing dust lit from inside by fire,
+glowing boulders thrown ahead of it; its top climbs the sky steadily; 0:41.6 it takes the far towers, 0:42.3 the near towers, 0:43 the
+far stand (lifted apart), 0:42.5 "It hit harder than every nuke on Earth, 300 billion times." 0:43.8 the water on the pitch blown
+flat toward you, 0:44.7 the rows below you, 0:45.5 the people in front thrown back; 0:45.9 fire and boulders fill the frame; white;
+the white clears to frame 0.
 
 The numbers (`week 10/moon-hits/physics.mjs`, top of `src/timeline.js`): the Moon falls from rest straight toward the Earth's centre
 (4.8 days); the point under it is 40 degrees round the Earth from you (2,764 mi straight ahead). 30 min out its centre is 21,300 km
@@ -4412,7 +4418,9 @@ Honest notes: the Moon is drawn up to 1.8x its true width and up to 12 degrees l
 reads on a phone; the counter and miles are true. Nothing from it lands near you before contact: the screen and the roof come down in
 the quakes its pull sets off, and its slabs only come off 2.4 min out (they hit 2,760 mi away, seconds before it). The sea can't build
 a 10,000x tide in minutes; it is drawn rushing in. After contact the Moon is drawn sinking out of sight in seconds (really it would
-flatten and spread), the wall's height and speed are rough, and its last 3 seconds are drawn out over 5. The Earth's own turn is
+flatten and spread). The blast counter and the miles under it run at the true pace (05:31 to 00:00), but the wall in the picture
+is drawn slowed: truly it covers its last 30 miles in ~5 s; here it rises at 0:40 and takes 6 s to reach you, so you can watch it
+take the city, the stand and the rows one at a time (its height is rough too). The Earth's own turn is
 ignored; people and short events run at watching speed while the counter races; no one is shown hurt.
 Upload questionnaire: "None of the above" (nobody is shown hurt).
 Cover: `week 10/moon-hits/out/moon-hits_v4_cover.png` (`node render.mjs --cover 35.0`: the Moon wider than the frame over the city,
@@ -4430,7 +4438,8 @@ What if the Moon crashed into Earth? 🌕 #whatif #space
 ```
 The Moon is 30 minutes away and falling at 13,000 mph. It will hit at 22,000.
 Its pull on the sea is 10,000x a normal tide: the sea pours into the stadium.
-Earth's pull cracks it open, then tears slabs off it bigger than cities.
+Its pull lifts the ground half a mile and sets off huge quakes.
+Earth's pull cracks it open, then tears pieces off it bigger than cities.
 They hit first.
 It touches down 2,760 miles away, harder than every nuke on Earth, 300 billion times over.
 Six minutes later the blast reaches you.
@@ -4445,10 +4454,14 @@ Where would you go? 👇
 A meme, part 3 after jupiter-2011 and keis-earth (built Dec 13 from the owner's brief). The four were only presumed dead: they
 are still in the corridor, trapped by the Keis. You and CaseOh are back at the escape pod's hatch at the near end; CaseOh (his
 blaster always in the lower right) shoots each one free, nearest first: Speed out of a ring of Keis, Kreek out of his radio
-booth on a jackpot of coins, Joe out of a locker (he walks back through the Keis and none touches him), Mateo out of the airlock
-with the whole swarm behind him. In the pod, Joe turns round: his face is a Kei's. Counter KEIS REACH YOU IN 0:46 -> 0:00 (still
+booth on a jackpot of coins, Joe out of a locker (he walks back through the Keis and none touches him), Mateo with the whole
+swarm behind him. In the pod, Joe turns round: his face is a Kei's. Counter KEIS REACH YOU IN 0:46 -> 0:00 (still
 running after the hatch shuts), CREW SAVED: 0 of 4 -> 4 of 4, the roster flips PRESUMED DEAD -> SAVED, Joe's tile turns gold
 (KEI). Same voice clips and gunfire as jupiter-2011. Beat list: `week 10/jupiter-rescue/BEATS.md`. 46.8 s, loops on the white.
+Dec 14 opening change: frame 0 is now the first video's frame 0 (Mateo running at you with the swarm right behind him, "Help!
+The Keis are chasing me!" from the first frame, plus CaseOh's blaster in the lower right); at 0:03 the phone whips to Speed.
+Mateo stays in view a little nearer each time (the corridor shot at 0:15, behind Joe at 0:20-0:24) and the zoom goes back to
+him at 0:24 ("O algo! O algo!"). The CREW SAVED line is now heavy white on a dark backing so it reads on the gold faces.
 
 **YouTube title (74 chars)**
 What if you went back to save the Jupiter 2011 crew? 🔑 #jupiter2011 #keis

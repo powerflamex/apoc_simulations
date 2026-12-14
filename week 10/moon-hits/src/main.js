@@ -53,6 +53,7 @@ const streaks = makeStreaks(scene, 600);
 const people = makePeople(scene);
 const sh = { scene, glows, smoke, streaks, stadium, people, camera, sky };
 const events = makeEvents(scene, sh);
+glows.setOrigin(CAM0.x, CAM0.y, CAM0.z);
 
 // ---------- the lights ----------
 // the floodlights: from the masts behind you (key, with shadows) and from behind the far stand
@@ -152,6 +153,10 @@ const MD = new THREE.Vector3(), lcen = new THREE.Vector3(-20, 0, -75);
 const SUN = toWorld(0, -Math.sin(36 * DEG), Math.cos(36 * DEG));
 const EASTV = new THREE.Vector3(EAST[0], 0, EAST[2]);
 
+// the drawn Moon's height in the sky (degrees) at video time v; the rock that leaves it starts from where its face was then
+const drawnEl = (v) => { const mm = moonAt(Math.min(v, V_C)); const D = Math.hypot(mm.C[0], mm.C[1] - CAM0.y / 1000, mm.C[2]); return Math.asin((mm.C[1] - CAM0.y / 1000) / D) / DEG - drawDrop(Math.min(v, V_C)); };
+const EL_R = drawnEl(B.rubble);
+sky.uniforms.uDropAt.value = Array.from({ length: 8 }, (_, i) => drawnEl(B.rubble + i * 0.5 + 0.25 * ((i * 0.618) % 1)) - EL_R);
 function update(v, cover = -1) {
   // (after the white peaks, the picture is frame 0's while the white clears: the loop)
   const vs = sceneV(v);
@@ -164,6 +169,8 @@ function update(v, cover = -1) {
   const av = vs;
   s.hz = { shake: 0, camShake: 0, quake: 0 };
   s.L = { fireI: 0, screen: 0, screenOn: 1, screenGlitch: 0, boards: 1, wallM: 1e9 };
+  // (the events add sparks, dust and boulders: start the lists before them)
+  glows.beginKeep(); smoke.begin(); streaks.begin();
   events.frame(s);
   scene.updateMatrixWorld();
 
@@ -198,9 +205,9 @@ function update(v, cover = -1) {
   SKU.uPx.value = (camera.fov * DEG) / H_PX;
   SKU.uMI.value = 0.82;
   SKU.uCrack.value = s.moon.crack; SKU.uSplit.value = s.moon.split; SKU.uDust.value = s.moon.dust; SKU.uRubble.value = s.moon.rubble;
-  SKU.uRubT.value = vs > B.rubble && vs < V_C ? vs - B.rubble : -1; SKU.uHit.value = s.moon.hit; SKU.uLineEl.value = 0.7;
+  SKU.uRubT.value = vs > B.rubble && vs < V_C ? vs - B.rubble : -1; SKU.uMoonDrop.value = drawnEl(vs) - EL_R; SKU.uHit.value = s.moon.hit; SKU.uLineEl.value = 0.7;
   SKU.uTouch.value = s.moon.touch; SKU.uGlow.value = s.moon.glow; SKU.uGlowW.value = s.moon.glowW;
-  SKU.uSkyL.value = skyL; SKU.uCityGlow.value = vs < 18.2 ? 1 : 0.35;
+  SKU.uSkyL.value = skyL; SKU.uCityGlow.value = vs < 19.4 ? 1 : 0.35;
   SKU.uMoonAz.value = Math.atan2(MD.x, -MD.z) / DEG; SKU.uMoonEl.value = Math.asin(MD.y) / DEG; SKU.uMoonA.value = half / DEG;
   SKU.uFlash.value = 0;
   { const sm = stadium.screen.mat.uniforms; sm.uCamDir.value.copy(MD); }
@@ -212,8 +219,8 @@ function update(v, cover = -1) {
   moonL.color.setRGB(0.85, 0.9, 1.0);
   const flick = s.hz.quake > 0.5 ? 0.85 + 0.15 * Math.sin(av * 50) : 1;
   floodN.intensity = 2.0 * (vs < B.mast2 + 0.6 ? 1 : 0.4) * flick;
-  floodL.intensity = 1.3 * (vs < B.mast1 + 0.5 ? 1 : 0.35) * (vs < 18.1 ? 1 : 0) * flick;
-  floodF.intensity = 1.0 * (vs < 18.45 ? 1 : 0) * flick;
+  floodL.intensity = 1.3 * (vs < B.mast1 + 0.5 ? 1 : 0.35) * (vs < 19.3 ? 1 : 0) * flick;
+  floodF.intensity = 1.0 * (vs < 19.65 ? 1 : 0) * flick;
   hemi.intensity = 0.35 + 1.6 * skyL;
   hemi.color.setRGB(0.2, 0.26, 0.42).lerp(new THREE.Color(0.55, 0.65, 0.85), skyL);
   fireL.position.copy(EASTV).multiplyScalar(300).add(lt).setY(25); fireL.target.position.copy(lt); fireL.target.updateMatrixWorld();
@@ -235,8 +242,7 @@ function update(v, cover = -1) {
   water.frame(vs, av, s.L.wallM);
 
   // ---------- things ----------
-  glows.begin(camera);
-  smoke.begin(); streaks.begin();
+  glows.setView(camera);
   people.frame(av, s);
   // the floodlight banks: a glow round every lamp still lit
   for (const mt of stadium.masts) for (const l of mt.lamps) {
@@ -249,6 +255,10 @@ function update(v, cover = -1) {
   // phone screens and torches of the people in front of you
   for (const t of people.torches) glows.add(t[0], t[1], t[2], t[3] ? 0.14 : 0.06, t[3] ? 4 : 1.2, t[3] ? 4 : 1.4, t[3] ? 4 : 1.9);
   // the towers' red warning lights
+  // the quake snaps the power lines: a blue-white flash at the foot of each block as it goes dark (0:19.3-0:20.6)
+  for (const tw of TOWERS) { const u = vs - (tw.out - 0.12); if (u < 0 || u > 0.28) continue;
+    const k = (u < 0.05 ? u / 0.05 : Math.exp(-(u - 0.05) / 0.07)) * (0.6 + 0.4 * Math.sin(u * 90 + tw.ph * 20) ** 2);
+    glows.add(tw.x, 15 + tw.h * 0.25 * tw.ph, tw.z, 70 + 60 * tw.ph, 3.0 * k, 3.6 * k, 5.0 * k); }
   for (const tw of TOWERS) if (tw.h > 250 && vs < tw.out && wallKm * 1000 > 0) glows.add(tw.x, tw.h - 3, tw.z, 9, 2.0 * (0.5 + 0.5 * Math.sin(av * 3 + tw.ph * 20) > 0.5 ? 1 : 0.15), 0.1, 0.05);
   smoke.end(); glows.end(); streaks.end();
   smoke.mat.uniforms.uTime.value = av;
@@ -262,9 +272,8 @@ function update(v, cover = -1) {
   finish.uniforms.uAb.value = 0.25 * (s.hz.shake || 0);
   finish.uniforms.uWhite.value = window.__cover ? 0 : white;
   s.hide = v > T_END + 0.12 ? 0 : smooth(0.5, 0.95, white);
-  { const pp = popupAt(vs), cp = captionAt(vs);
-    s.popTop = pp ? placeText(pp.text.length > 12 ? 168 : 86) : null;
-    s.capTop = cp ? placeText(cp.text.length > 28 ? 140 : 72) : null; }
+  // (the popups and captions sit in a band whose last line ends at 1,248 px: CSS bottom in index.html)
+  s.popTop = null; s.capTop = null; void placeText; void popupAt; void captionAt;
   overlay(vs, s);
   return s;
 }

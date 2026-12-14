@@ -67,8 +67,8 @@ export const TOWERS = [];
     const [x, z] = ahead(d, w);
     TOWERS.push({ x, z, w: 40 + R() * 16, d: 40, h, ph: R(), kind: 1, out: 0 });
   }
-  // when the power fails (0:18) the city goes dark in a wave from the left of the frame
-  for (const t of TOWERS) { const wr = (t.x - CAM0.x) * RIGHT[0] + (t.z - CAM0.z) * RIGHT[2]; t.out = 18.15 + 1.0 * ((wr + 1200) / 2400) + 0.25 * t.ph; }
+  // when the power fails (0:19.2) the city goes dark in a wave from the left of the frame
+  for (const t of TOWERS) { const wr = (t.x - CAM0.x) * RIGHT[0] + (t.z - CAM0.z) * RIGHT[2]; t.out = 19.35 + 1.0 * ((wr + 1200) / 2400) + 0.25 * t.ph; }
 }
-// the far stand's lights (the roof's floodlight strip and the concourse) go out in a wave at 0:18, left to right
-export const farOut = (x) => 18.05 + 0.75 * (x - FAR.x0) / (FAR.x1 - FAR.x0);
+// the far stand's lights (the roof's floodlight strip and the concourse) go out in a wave at 0:19.2, left to right
+export const farOut = (x) => 19.25 + 0.75 * (x - FAR.x0) / (FAR.x1 - FAR.x0);

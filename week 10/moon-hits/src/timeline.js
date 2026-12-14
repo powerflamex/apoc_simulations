@@ -14,7 +14,7 @@ import { smooth, clamp, lerp, keys } from './util.js';
 
 export const STORY_START = 0;
 export const V_C = 39.0;                      // contact (the counter reads 00:00)
-export const V_WALL = 41.0;                   // the wall of rock and fire is 30 km off and comes in (one steady approach)
+export const V_WALL = 41.0;                   // (the wall rises over the horizon from 0:40 and comes in)
 export const T_END = 46.0;                    // it reaches you: full white just after
 export const VIDEO_DURATION = 46.6;           // the white clears to frame 0 over the last 0.45 s (the loop)
 export const LOOP = VIDEO_DURATION - T_END;
@@ -45,10 +45,18 @@ export const T_BLAST = TB1 + (D_YOU - RB1) / VS;                               /
 const rimAt = (tau) => (tau < TB1 ? Math.sqrt(2 * REFF * V_HIT * Math.max(tau, 0)) : RB1 + VS * (tau - TB1));
 export const blastAt = (tau) => Math.max(0, D_YOU - rimAt(tau));                // km from you (along the ground)
 const sinkAt = (tau) => (tau <= 0 ? 0 : V_HIT * tau * (1 - Math.min(tau, 600) / 1200));
-// the wall's distance (km) from 0:41: 30 km, coming in (one steady-looking approach: it crosses the city ~0:44.5, the far stand ~0:45.7)
-export const D_WALL0 = 30;
-export const V_FAR = V_WALL + (T_END - V_WALL) * (1 - Math.pow(0.12 / D_WALL0, 1 / 2.2));   // the wall at the far stand (~0:45.6)
-export const wallD = (v) => (v < V_WALL ? 1e9 : D_WALL0 * Math.pow(Math.max(0, 1 - (v - V_WALL) / (T_END - V_WALL)), 2.2));
+// the wall as DRAWN (km): it rises over the horizon at 0:40 and comes in so the landmarks go one at a time (the far towers ~0:41.6,
+// the near towers ~0:42.3, the far stand ~0:43.0, the water on the pitch ~0:43.8, the rows below you ~0:44.7, the people in front
+// ~0:45.5); its top climbs the sky steadily (wallTopDeg). Truly the splash covers its last 30 miles in ~5 s: the drawn approach is
+// slowed so you can watch it come (noted in BEATS.md); the counter and the miles under it are the true ones, evenly paced.
+export const D_WALL0 = 60;
+const WALL_K = [[V_WALL - 1.0, 60000], [41.6, 3000], [42.3, 1400], [43.0, 110], [43.8, 30], [44.7, 6], [45.5, 2.4], [T_END, 0.9]].map(([t, d]) => [t, Math.log(d)]);
+export const wallD = (v) => (v < V_WALL - 1.0 ? 1e9 : Math.exp(keys(WALL_K, Math.min(v, T_END))) / 1000);
+// the video time the drawn wall reaches m metres from you
+export const wallTimeAt = (m) => { const L = Math.log(Math.max(m, 0.9)); for (let i = 1; i < WALL_K.length; i++) if (WALL_K[i][1] <= L) { const [t0, a] = WALL_K[i - 1], [t1, b] = WALL_K[i]; return t0 + (t1 - t0) * (a - L) / (a - b); } return T_END; };
+// its top, degrees above your eye: from the horizon at 0:40 up past the top of the frame (~0:44.4), one steady climb
+export const wallTopDeg = (v) => keys([[V_WALL - 1.0, 0.6], [T_END, 62]], v);
+export const V_FAR = wallTimeAt(110);
 export const centreAt = (T, tau = 0) => { const r = rAt(T) - sinkAt(tau); return [r * NJ[0], -R_E + r * NJ[1], r * NJ[2]]; };
 
 // ---------------- the pace ----------------
@@ -67,16 +75,15 @@ export function storyT(v) {
   if (v < V_C - 0.05) return Math.exp(lerp(Math.log(T_LATE), Math.log(0.5), (v - V_LATE) / (V_C - 0.05 - V_LATE)));
   return 0.5 * (V_C - v) / 0.05;
 }
-// story seconds after contact at video time v: the blast front's distance falls evenly in log from 4,448 km (v = V_C) to the far stand
-// (150 m) at V_FAR, then on at one steady speed to you at T_END (a slow motion: 150 m in 0.8 s)
-// story seconds after contact: 0:39 -> 0:41 the counter races down to the last 3 s (the blast far beyond the horizon, a rising glow);
-// from 0:41 the wall is 30 km off and its last 3 s are drawn out over 5 s (the front at ~10 km/s)
+// story seconds after contact at video time v: the counter holds 00:00 for 0.6 s (the flash), then THE BLAST REACHES YOU IN runs
+// evenly from 05:31 (the splash 2,066 miles off) to 00:00 at the white, the same steady race as MOON HITS IN
+export const V_BL = V_C + 0.6, TAU0 = T_BLAST - 331;
 export function tauAt(v) {
   if (v < V_C) return 0;
-  if (v < V_WALL) { const u = (v - V_C) / (V_WALL - V_C); return (T_BLAST - D_WALL0 / VS) * u * u * u; }
-  return T_BLAST - wallD(v) / VS;
+  if (v < V_BL) return TAU0 * (v - V_C) / (V_BL - V_C);
+  return TAU0 + (T_BLAST - TAU0) * clamp((v - V_BL) / (T_END - V_BL));
 }
-export const blastD = (v) => (v < V_C ? D_YOU : v < V_WALL ? blastAt(tauAt(v)) : wallD(v));
+export const blastD = (v) => (v < V_C ? D_YOU : blastAt(tauAt(v)));
 // ---------------- the Moon at video time v ----------------
 export function moonAt(v) {
   const T = storyT(v), tau = tauAt(v);
@@ -105,14 +112,14 @@ export const B = {
   quake1: 3.0,            // the first jolt: the rows in front stagger, drinks and a phone fly, players go down
   sea: 4.6,               // the sea pours through the open end (frame left) in a white churning wave and across the pitch
   mast1: 9.0,             // a second quake: the floodlight mast at the near left corner buckles and falls across the pitch
-  crack: 12.0,            // a bright crack runs across its face
-  split: 15.0,            // it splits: the crack opens into a chasm, the two sides shift, dust along it
-  quake3: 18.0,           // the big quake: the far stand's lights and the city go out in a wave
-  screenFall: 21.0,       // a quake breaks the big screen: it flickers, sparks, goes dark, a leg buckles and it falls into the flood
+  crack: 13.0,            // a bright crack runs across its face
+  split: 15.3,            // it splits: the crack opens into a chasm, the two sides shift, dust along it
+  quake3: 19.2,           // the big quake: the far stand's lights and the city go out in a wave
+  screenFall: 21.8,       // a quake breaks the big screen: it flickers, sparks, goes dark, a leg buckles and it falls into the flood
   climb: 23.4,            // the water at the lower rows: people come up the steps past you
   day: 24.0,              // its light turns night into day (24 -> 28)
   roof: 30.0,             // a quake tears the far stand's roof down in pieces
-  rubble: 33.0,           // slabs and rock peel off its lower edge (its near-side rock lifts off 2.4 min out), each seen leaving
+  rubble: 33.4,           // slabs and rock peel off its lower edge (its near-side rock lifts off 2.4 min out), each seen leaving
   mast2: 36.0,            // the floodlight mast over your section bends and falls past the lens onto the pitch
   contact: V_C,           // contact (behind the horizon): the white-hot line
   wall: V_WALL,
@@ -127,7 +134,7 @@ export const sceneV = (v) => (v > T_END + 0.12 ? 0 : v);
 const mmss = (T) => { const t = Math.max(0, Math.ceil(T - 1e-6)); return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
 export function counterAt(v) {
   if (v < V_C) return { label: 'MOON HITS IN', value: mmss(storyT(v)) };
-  if (v < V_C + 0.6) return { label: 'MOON HITS IN', value: '00:00' };
+  if (v < V_BL) return { label: 'MOON HITS IN', value: '00:00' };
   const L = 'THE BLAST REACHES YOU IN';
   if (v >= T_END) return { label: L, value: '00:00' };
   return { label: L, value: mmss(T_BLAST - tauAt(v)) };
@@ -135,7 +142,7 @@ export function counterAt(v) {
 const fmt = (n) => Math.round(n).toLocaleString('en-US');
 export const lineAt = (v) => {
   if (v < V_C) return `THE MOON IS ${fmt(moonAt(v).surf / 1.609344)} MILES AWAY`;
-  if (v < V_C + 0.6) return 'THE MOON IS 0 MILES AWAY';
+  if (v < V_BL) return 'THE MOON IS 0 MILES AWAY';
   const d = blastD(v) / 1.609344;
   if (v >= T_END) return 'THE BLAST IS 0 FEET AWAY';
   if (d >= 2) return `THE BLAST IS ${fmt(d)} MILES AWAY`;
@@ -145,9 +152,10 @@ export const lineAt = (v) => {
 // ---------------- the gold popups (a phrase, no number) and the captions (what it does to you, one hard number) ----------------
 export const POP = 1.5;
 export const POPS = [
-  [5.4, 'THE SEA IS COMING IN'],              // the wave pours through the open end and across the pitch (4.6 -> 9)
-  [15.0, 'IT’S BREAKING APART'],              // the crack opens into a chasm, a slab of its edge comes loose (15.0 -> 17)
-  [39.1, 'IT TOUCHED DOWN'],                  // the white-hot line on the horizon (39.0 ->)
+  [6.0, 'THE SEA IS COMING IN'],              // the wave pours through the open end and across the pitch (4.6 -> 9)
+  [15.5, 'IT’S BREAKING APART'],              // the crack opens into a chasm and its two sides shift (15.3 ->)
+  [30.0, 'THE ROOF IS GONE'],                 // a quake tears the far stand's roof off (30.0 -> 31.5)
+  [39.0, 'IT TOUCHED DOWN'],                  // the flash and the white-hot line on the horizon (39.0 ->)
 ];
 export function popupAt(v) {
   for (const [t, text] of POPS) {
@@ -159,12 +167,20 @@ export function popupAt(v) {
   return null;
 }
 // (the numbers: physics.mjs / tools: node -e "import('./src/timeline.js').then(m => m.report())")
+// (one text at a time; each says what just happened and why, within half a second of it, in plain words; numbers from physics.mjs)
 export const CAPTIONS = [
-  [7.0, 9.9, 'Its pull on the sea is 10,000 times a normal tide.'],
-  [16.6, 19.6, 'It will hit at 22,000 mph.'],
-  [25.8, 28.6, 'Its light is 2,500 times a full Moon’s.'],
-  [36.6, 38.95, 'Pieces bigger than cities hit first.'],
-  [40.7, 43.0, 'It hits harder than every nuke on Earth, 300 billion times over.'],
+  [7.5, 10.3, 'The Moon pulls the sea in: 10,000 times a normal tide.'],        // tide x10,243 at 0:07.5
+  [10.5, 13.2, 'Its pull lifts the ground half a mile. Things shake loose.'],       // the mast lands 0:10.75; ground +0.64 mi
+  [13.4, 15.45, 'Earth pulls back even harder. The Moon is tearing open.'],              // the crack from 0:13.0 (22 min: it cracks)
+  [17.0, 19.2, 'It keeps speeding up. It will hit at 22,000 mph.'],                     // 22,079 mph at contact
+  [19.5, 21.7, 'A huge quake snaps the power lines. The city goes dark.'],              // the quake 0:19.2, the lights out 19.25-20.5
+  [22.0, 24.2, 'The big screen’s legs snap.'],                             // it flickers 21.8, buckles 22.6
+  [24.4, 26.7, 'The sea is still rising. It is at the seats now.'],
+  [27.0, 29.8, 'It now shines over 2,500 times brighter than a full Moon.'],      // x2,708 at 0:27
+  [31.5, 33.8, 'The ground keeps jumping. It tore the roof off.'],
+  [34.0, 36.7, 'Pieces bigger than cities break off and hit first.'], // lift-off 2.4 min out (0:33.4); land 1-3 s ahead
+  [40.5, 42.4, 'The Moon hit the ground 2,760 miles from you.'],
+  [42.5, 44.6, 'It hit harder than every nuke on Earth, 300 billion times.'],   // 3.4e11 x 2,500 Mt
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
@@ -185,7 +201,7 @@ export function report() {
     console.log(a.toFixed(1), `T=${(m.T / 60).toFixed(2)} min`, `diam ${m.diam.toFixed(1)}`, `tide x${Math.round(m.xTide)}`, `ground ${(0.6 * W / 1.609).toFixed(2)} mi`, `light x${Math.round((m.diam / 0.518) ** 2)}`, '|', text);
   }
   for (const v of [0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 38, 38.9]) { const m = moonAt(v); console.log(`v ${v}: ${counterAt(v).value} ${lineAt(v)} diam ${m.diam.toFixed(1)} el ${m.el.toFixed(1)} bottom ${(m.el - m.diam / 2).toFixed(1)}`); }
-  for (const v of [39.0, 39.6, 40, 41, 42, 43, 44, 45, 45.6, 46, 46.3]) console.log(`v ${v}: ${counterAt(v).label} ${counterAt(v).value} | ${lineAt(v)} | moon el ${moonAt(v).el.toFixed(1)} top ${(moonAt(v).el + moonAt(v).diam / 2).toFixed(1)}`);
+  for (const v of [39.0, 39.5, 39.6, 40, 40.5, 41, 41.5, 42, 42.5, 43, 43.5, 44, 44.5, 45, 45.5, 45.9, 46, 46.3]) console.log(`v ${v}: ${counterAt(v).label} ${counterAt(v).value} | ${lineAt(v)} | wall ${(wallD(v) * 1000).toFixed(0)} m top ${wallTopDeg(v).toFixed(1)} | moon el ${moonAt(v).el.toFixed(1)} top ${(moonAt(v).el + moonAt(v).diam / 2).toFixed(1)}`);
   console.log(`Roche T ${(T_ROCHE / 60).toFixed(1)} min, lift-off T ${(T_LIFT / 60).toFixed(1)} min, blast ${T_BLAST.toFixed(0)} s`);
 }
 

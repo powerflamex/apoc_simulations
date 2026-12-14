@@ -52,6 +52,10 @@ export function makeGlows(scene, max = 6000) {
       n = 0;
       if (cam) { O.copy(cam.position); mat.uniforms.uView.value.multiplyMatrices(cam.matrixWorldInverse, T.makeTranslation(O.x, O.y, O.z)); }
     },
+    // (moon-hits: begin() before the events add theirs, with the origin kept; the view set once the camera is placed)
+    beginKeep() { n = 0; },
+    setView(cam) { mat.uniforms.uView.value.multiplyMatrices(cam.matrixWorldInverse, T.makeTranslation(O.x, O.y, O.z)); },
+    setOrigin(x, y, z) { O.set(x, y, z); },
     add(x, y, z, size, r, g, b) {
       if (n >= max || size <= 0 || r + g + b <= 0.001) return;
       aC.setXYZW(n, x - O.x, y - O.y, z - O.z, size); aK.setXYZ(n, r, g, b); n++;

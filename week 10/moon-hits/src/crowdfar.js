@@ -62,7 +62,7 @@ void main() {
   if (head > 0.5) col = hair > 0.5 ? mix(vec3(0.05, 0.035, 0.025), vec3(0.45, 0.33, 0.18), e * e) : skin;
   if (arm > 0.5 && body < 0.5) col = b < 0.6 ? shirt : skin;
   // light: the floodlights (until the stand's power fails, wave from the left), the Moon from behind, the sky, the fire
-  float flood = mix(0.28, 1.0, uFlood * step(uV, ${'' /* farOut inline */}18.05 + 0.75 * (vW.x + 64.0) / 128.0));
+  float flood = mix(0.28, 1.0, uFlood * step(uV, ${'' /* farOut inline */}19.25 + 0.75 * (vW.x + 64.0) / 128.0));
   float rim = smoothstep(H - 0.3, H, q.y + 0.08) * 0.9;
   vec3 L = vec3(1.0, 0.97, 0.9) * flood * 0.8 + vec3(0.55, 0.62, 0.8) * (uSkyL * 1.4 + 0.08) + vec3(0.8, 0.85, 1.0) * uMoonL * rim * 0.9 + vec3(1.2, 0.5, 0.15) * uFire;
   col *= L;

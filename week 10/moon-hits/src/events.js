@@ -3,15 +3,16 @@
 //   0:04.6 the sea pours through the open end (water.js); the dugouts and ad boards are carried off; things afloat.
 //   0:09 the floodlight mast at the near left corner buckles and falls across the pitch: lamps pop in sparks, it lands in the flood
 //        (a wall of spray), that side goes dark.
-//   0:18 the big quake: the far stand's lights and the city go out in a wave (sparks along its roof).
-//   0:21 a quake breaks the big screen: it flickers, sparks, goes dark, a leg buckles and it falls face down into the flood.
+//   0:19.2 the big quake: blue-white flashes across the city as the power lines snap; the far stand's lights and the city go out.
+//   0:21.8 a quake breaks the big screen: it flickers, sparks, goes dark, its legs snap and it falls face down into the flood.
 //   0:30 a quake tears the far stand's roof off in truss sections (lamps popping, columns buckling); they tumble onto the empty front
 //        rows and the flood (dust, spray).
 //   0:34.6 the mast over your section tips and falls past the lens onto the pitch (spray, sparks).
-//   0:39 contact; 0:41 the wall (a real front standing on the ground, at its distance) comes in and swallows everything in order;
-//        ahead of it a shock ring on the water, spray, seat cushions and paper blown at the lens.
+//   0:39 contact; from 0:40 the wall (billowing dust lit from inside, standing on the ground) comes in and takes the landmarks one at
+//        a time; glowing boulders thrown ahead of it, a shock ring on the water, seat cushions and paper blown at the lens.
+// (the glows, smoke and streaks lists are started in main.js BEFORE this runs: they used to be reset after it, so none of this showed)
 import * as THREE from 'three';
-import { B, V_C, V_WALL, V_FAR, T_END, wallD, smooth, clamp, lerp, keys } from './timeline.js';
+import { B, V_C, V_WALL, V_FAR, T_END, wallD, wallTopDeg, wallTimeAt, smooth, clamp, lerp, keys } from './timeline.js';
 import { MASTS, ROOF, SCREEN, farOut, FAR, NEAR, rowY, nearRowZ, farRowZ, CAM0, EAST, RIGHT, eastDist } from './layout.js';
 import { rng, wobble, DEG } from './util.js';
 import { frontAt, levelAt } from './water.js';
@@ -24,53 +25,93 @@ export function quakeAt(v) {
   return q;
 }
 
-// ---- the wall: a front of rolling rock and dust standing on the ground, fire in its cracks and along its crest. Its pattern is
-// fixed to it (metres on the wall), so its boulders and flames grow on screen as it comes; octaves fade in by pixel size ----
-const wallVert = /* glsl */ `uniform float uH; varying vec3 vW; varying vec2 vL; void main(){ vL = vec2(position.x, position.y * uH); vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+// ---- the wall: a front of billowing dust and rock, lit from inside by fire, standing on the ground. Three layers (front, middle,
+// back) at 1, 1.25 and 1.6 times its distance, each a field of round lumps (three sizes, the small ones fading in by pixel size)
+// rolling up and over; fire glows in the folds between the lumps and along its foot. The lumps are sized to the wall's height, and
+// the wall's top climbs the sky steadily, so on screen they grow ~20x between first sight and arrival ----
+const wallVert = /* glsl */ `uniform vec2 uSz; varying vec2 vL; void main(){ vL = vec2(position.x * uSz.x, position.y * uSz.y - 60.0); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`;
 const wallFrag = /* glsl */ `
 precision highp float;
-uniform float uT; uniform float uH; uniform float uPxM; uniform float uHeat;
-varying vec3 vW; varying vec2 vL;
+uniform float uT; uniform float uTop; uniform float uL; uniform float uPxM; uniform float uHeat; uniform float uLayer; uniform float uBlaze;
+varying vec2 vL;
 uvec2 pcg2(uvec2 v) { v = v * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
   v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u; return v; }
 float hi2(vec2 c, int sd) { ivec2 i = ivec2(floor(c)) + ivec2(sd * 7919, sd * 104729); return float(pcg2(uvec2(i)).x) / 4294967295.0; }
 float vn(vec2 p, int sd) { vec2 i = floor(p), f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
   return mix(mix(hi2(i, sd), hi2(i + vec2(1, 0), sd), u.x), mix(hi2(i + vec2(0, 1), sd), hi2(i + vec2(1, 1), sd), u.x), u.y); }
-mat2 rot2(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
-void main() {
-  // metres on the wall: x along it, y up; the face rolls upward (the debris boils up and over)
-  vec2 P = vec2(vL.x, vL.y - uT * 60.0);
-  float fp = uPxM;                                                    // metres per pixel here
-  float acc = 0.0, wsum = 0.0, crack = 0.0, S = 2400.0, a = 1.0;
-  for (int i = 0; i < 12; i++) {
-    float k = 1.0 - smoothstep(0.6, 2.5, fp * 6.0 / S);              // (an octave shows once it is 6+ pixels)
-    if (k > 0.0) {
-      vec2 q = rot2(float(i) * 1.31) * P / S + float(i) * 3.7;
-      float n = vn(q, 10 + i), n2 = vn(q * 1.9 + 5.0, 30 + i);
-      acc += a * k * (n - 0.5); wsum += a * k;
-      // cracks: the gaps between boulders glow
-      float band = smoothstep(4.0, 9.0, S / fp) * (1.0 - smoothstep(40.0, 90.0, S / fp));
-      crack = max(crack, band * smoothstep(0.035, 0.0, abs(n2 - 0.5)) * smoothstep(0.42, 0.62, vn(q * 0.45 + 11.0, 50 + i)));
-    }
-    S *= 0.5; a *= 0.6;
+// round lumps: p in cells; a smooth union of domes (rounded folds, no hard seams). Returns (height, slope xy, 1)
+vec4 lumps(vec2 p, int sd) {
+  vec2 c0 = floor(p); float S = 0.0; vec2 G = vec2(0.0); float hm = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 c = c0 + vec2(float(i), float(j));
+    vec2 ce = c + 0.2 + 0.6 * vec2(hi2(c, sd), hi2(c, sd + 1));
+    float r = 0.7 + 0.4 * hi2(c, sd + 2);
+    vec2 d = p - ce; float q = 1.0 - dot(d, d) / (r * r);
+    float h = q > 0.0 ? sqrt(q) : -0.6 * sqrt(-q);
+    h += 0.2 * hi2(c, sd + 3);
+    float w = exp(7.0 * h);
+    S += w; G += w * (-(d / (r * r)) / max(abs(h), 0.12)); hm = max(hm, h);
   }
-  float n = 0.5 + acc / max(wsum, 0.2);
-  // its ragged crest
-  float top = uH * (0.86 + 0.14 * vn(vec2(vL.x / 1800.0, uT * 0.2), 3)) + 0.06 * uH * (vn(vec2(vL.x / 500.0, uT * 0.5), 4) - 0.5);
+  float h = log(S) / 7.0;
+  return vec4(clamp(h, -0.3, 1.3), G / S, 1.0);
+}
+// the crest: a row of round tops along x (cells of 1.3 L)
+float crest(float x, int sd) {
+  float c0 = floor(x), best = 0.0;
+  for (int i = -1; i <= 1; i++) { float c = c0 + float(i); float ce = c + 0.2 + 0.6 * hi2(vec2(c, 0.0), sd); float r = 0.55 + 0.4 * hi2(vec2(c, 1.0), sd);
+    float d = x - ce; best = max(best, sqrt(max(r * r - d * d, 0.0)) * (0.6 + 0.7 * hi2(vec2(c, 2.0), sd))); }
+  return best;
+}
+void main() {
+  int sd = 10 + int(uLayer) * 17;
+  float L = uL * (1.0 + 0.35 * uLayer);
+  // the crest: big round tops, slowly boiling up
+  float top = uTop * (1.0 + 0.12 * uLayer) + L * (1.1 * crest(vL.x / (1.3 * L) + uLayer * 3.1, sd) - 0.4)
+            + 0.25 * L * (vn(vec2(vL.x / L * 2.2, uT * 0.5), sd + 5) - 0.5);
   if (vL.y > top) discard;
-  float crestK = smoothstep(top - 0.12 * uH, top, vL.y);
-  // dark rolling rock and dust: boulders lit on top, deep shadow between them, a dull red glow from inside the dust
-  vec3 rock = mix(vec3(0.02, 0.015, 0.012), vec3(0.17, 0.12, 0.09), smoothstep(0.3, 0.78, n));
-  rock *= 0.55 + 0.7 * smoothstep(0.4, 0.85, n);
-  rock += vec3(0.09, 0.025, 0.006) * uHeat * smoothstep(0.55, 0.2, n);
-  vec3 fire = mix(vec3(0.75, 0.12, 0.02), vec3(1.35, 0.55, 0.1), smoothstep(0.3, 0.9, crack));
-  vec3 c = rock + fire * crack * (0.9 + 0.6 * uHeat);
-  // flames along the crest and a glowing foot
-  float fl = smoothstep(0.5, 0.82, vn(vec2(vL.x / 90.0, (vL.y - uT * 140.0) / 120.0), 7));
-  c = mix(c, fire, crestK * fl * 0.85);
-  c += vec3(0.9, 0.3, 0.06) * smoothstep(80.0, 0.0, vL.y) * 0.5 * uHeat;
-  gl_FragColor = vec4(c, 1.0);
+  // three sizes of lumps rolling up and over (the face churns upward)
+  vec2 P = vec2(vL.x, vL.y) / L;
+  vec4 a = lumps(P + vec2(0.0, -uT * 0.22), sd);
+  float px1 = 0.42 * L / uPxM, px2 = 0.18 * L / uPxM;
+  float k2 = smoothstep(4.0, 10.0, px1), k3 = smoothstep(4.0, 10.0, px2);
+  vec4 b = lumps(P / 0.42 + vec2(7.3, -uT * 0.6), sd + 7);
+  vec4 c = lumps(P / 0.18 + vec2(3.1, -uT * 1.3), sd + 11);
+  vec2 g = a.yz + 0.5 * k2 * b.yz + 0.25 * k3 * c.yz;
+  vec3 N = normalize(vec3(-g * 0.55, 1.0));
+  // how deep in a fold (low between the big lumps and between the medium ones on them)
+  float fold = smoothstep(0.55, -0.1, a.x) * 0.8 + smoothstep(0.45, -0.1, b.x) * 0.4 * k2;
+  float ao = clamp(0.25 + 0.75 * smoothstep(-0.2, 0.8, a.x) * (0.6 + 0.4 * smoothstep(-0.2, 0.7, b.x * k2 + (1.0 - k2))), 0.0, 1.0);
+  float hy = clamp(vL.y / max(uTop, 1.0), 0.0, 1.2);
+  float flick = 0.6 + 0.4 * vn(P * 0.6 + vec2(uT * 0.7, -uT * 0.9), sd + 20);
+  float inner = smoothstep(0.3, 0.75, vn(P * 0.32 + vec2(-uT * 0.25, -uT * 0.4), sd + 21));
+  float heat = uHeat * (0.55 + 0.45 * smoothstep(1.1, 0.0, hy));
+  // dark ash and rock, its tops catching the twilight sky a little
+  vec3 dust = mix(vec3(0.018, 0.015, 0.013), vec3(0.05, 0.042, 0.036), c.x * k3 * 0.5 + 0.5 * b.x * k2);
+  vec3 col = dust * ao * (0.5 + 0.9 * max(N.y, 0.0));
+  // the underside of every lump lit orange by the fire below and inside it
+  col += vec3(0.95, 0.32, 0.06) * pow(max(-N.y, 0.0), 1.2) * ao * heat * (0.35 + 0.65 * inner) * 0.9;
+  // fire showing through the folds
+  col += vec3(1.5, 0.5, 0.09) * pow(fold, 2.2) * inner * flick * heat * 1.1;
+  col += vec3(2.6, 1.5, 0.55) * pow(fold, 5.0) * inner * flick * heat;
+  // the foot: a band of fire and glowing rock along the ground
+  float foot = (1.0 - smoothstep(0.0, 0.18 * uTop + 0.6 * L, vL.y)) * (0.55 + 0.45 * vn(vec2(vL.x / L * 1.5, uT * 1.5), sd + 30));
+  col = mix(col, vec3(2.2, 0.85, 0.18) * (0.7 + 0.5 * fold), foot * clamp(uHeat, 0.0, 1.0) * 0.85);
+  // the last metres: it is all fire and glowing rock
+  {
+    // (fire bursting through it: patches of flame between the lumps, white-hot at their cores)
+    float fp = vn(P * 1.3 + vec2(uT * 0.6, -uT * 1.6), sd + 40) * 0.65 + vn(P * 3.1 - vec2(0.0, uT * 2.5), sd + 41) * 0.35;
+    float ex = max(uBlaze - 1.0, 0.0);
+    float fm = smoothstep(0.55 - 0.2 * ex, 0.63 - 0.2 * ex, fp + 0.3 * fold - 0.3 * max(a.x - 0.5, 0.0));
+    vec3 fc = mix(vec3(1.6, 0.42, 0.06), vec3(2.8, 1.6, 0.6), smoothstep(0.65, 0.9, fp + 0.3 * fold));
+    col = mix(col, fc * flick, fm * min(uBlaze, 1.0));
+  }
+  // the back layers darker (deeper in the smoke)
+  col *= uLayer < 0.5 ? 1.0 : (uLayer < 1.5 ? 0.7 : 0.5);
+  gl_FragColor = vec4(col, 1.0);
 }`;
+
+// the pieces of the Moon land beyond the horizon (sky.js draws the same times: 0:38.2-0:38.9)
+export const LANDS = Array.from({ length: 8 }, (_, i) => B.rubble + 4.75 + 0.75 * ((i * 0.37 + 0.1) % 1));
 
 export function makeEvents(scene, sh) {
   const { glows, smoke, stadium: P, camera } = sh;
@@ -102,7 +143,7 @@ export function makeEvents(scene, sh) {
   const BC = [0x1d4f9a, 0xd02020, 0xf0f0ea, 0xf0f0ea, 0xd8b020, 0x2a2a2e];
   for (let i = 0; i < NB; i++) {
     const d0 = 25 + R() * 70, w = (R() - 0.5) * 50;
-    BL.push({ d0, w, y0: 2 + R() * 6, t0: T_END - 1.2 + R() * 0.6, sp: 40 + R() * 50, s: R() < 0.5 ? [0.45, 0.08, 0.4] : [0.3, 0.005, 0.22], spin: R() * 12 });
+    BL.push({ d0, w, y0: 2 + R() * 6, t0: wallTimeAt(d0) - 0.15, sp: 20 + R() * 25, s: R() < 0.5 ? [0.45, 0.08, 0.4] : [0.3, 0.005, 0.22], spin: R() * 12 });
     blown.setColorAt(i, new THREE.Color(BC[Math.floor(R() * BC.length)]));
   }
   // ---- truss pieces and the far stand flung at you ----
@@ -114,12 +155,25 @@ export function makeEvents(scene, sh) {
   for (let i = 0; i < 60; i++) { const sec = i % 3; DB.push({ kind: 'roof', sec, x: ROOF.x0 + (sec + R()) * (ROOF.x1 - ROOF.x0) / 8, y: ROOF.yf - 1 + R() * 3, z: ROOF.zf - R() * 30, s: [0.3 + R() * 0.5, 0.3 + R() * 0.4, 2 + R() * 5], vx: (R() - 0.5) * 6, vy: 2 + R() * 6, vz: 3 + R() * 8, sp: R() * 4, t0: B.roof + 0.35 * sec + R() * 0.3 }); }
   // (b) the far stand thrown when the wall reaches it
   for (let i = 0; i < 60; i++) { DB.push({ kind: 'far', x: -64 + R() * 60, y: 3 + R() * 24, z: FAR.z1 - 3 - R() * 34, s: [0.8 + R() * 3, 0.5 + R() * 2, 0.8 + R() * 3], vx: -EAST[0] * (40 + R() * 60), vy: 8 + R() * 25, vz: -EAST[2] * (40 + R() * 60), sp: R() * 6, t0: V_FAR - 0.1 + R() * 0.2 }); }
-  // ---- the wall ----
-  const wallU = { uT: { value: 0 }, uH: { value: 8000 }, uPxM: { value: 1 }, uHeat: { value: 0 } };
-  const wall = new THREE.Mesh(new THREE.PlaneGeometry(80000, 1, 1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: wallU, vertexShader: wallVert, fragmentShader: wallFrag, side: THREE.DoubleSide }));
-  wall.frustumCulled = false; wall.visible = false; scene.add(wall);
-  // (the plane's local x runs along the wall; it faces you)
-  wall.rotation.y = Math.atan2(-EAST[0], -EAST[2]);
+  // ---- the wall: three layers ----
+  const WALLS = [0, 1, 2].map((k) => {
+    const U = { uT: { value: 0 }, uTop: { value: 1000 }, uL: { value: 300 }, uPxM: { value: 1 }, uHeat: { value: 0 }, uBlaze: { value: 0 }, uLayer: { value: k }, uSz: { value: new THREE.Vector2(1, 1) } };
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 1, 1).translate(0, 0.5, 0), new THREE.ShaderMaterial({ uniforms: U, vertexShader: wallVert, fragmentShader: wallFrag, side: THREE.DoubleSide }));
+    m.frustumCulled = false; m.visible = false; m.renderOrder = 1 + k; scene.add(m);
+    m.rotation.y = Math.atan2(-EAST[0], -EAST[2]);
+    return { m, U, f: [1, 1.25, 1.6][k] };
+  });
+  const wallU = WALLS[0].U;
+  // ---- glowing boulders thrown out of it, landing ahead of it ----
+  const NBO = 90;
+  const boGeo = new THREE.DodecahedronGeometry(1, 0).toNonIndexed();
+  { const n = boGeo.attributes.position.count, col = new Float32Array(n * 3);
+    for (let f = 0; f < n / 3; f++) { const hot = (f * 0.618) % 1 < 0.28; const c = hot ? [3.0, 1.15, 0.25] : [0.09 + 0.08 * ((f * 0.37) % 1), 0.035, 0.015];
+      for (let k = 0; k < 3; k++) col.set(c, (f * 3 + k) * 3); }
+    boGeo.setAttribute('color', new THREE.BufferAttribute(col, 3)); }
+  const boMesh = new THREE.InstancedMesh(boGeo, new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: true }), 90);
+  boMesh.frustumCulled = false; scene.add(boMesh);
+  const BO = Array.from({ length: NBO }, (_, i) => ({ t0: V_WALL - 0.7 + 5.6 * Math.sqrt((i * 0.618034) % 1), life: 0.6 + 0.5 * ((i * 0.4142) % 1), w: ((i * 0.7548777) % 1 - 0.5) * 1.6, h: 0.35 + 0.5 * ((i * 0.5698403) % 1), r: 0.04 + 0.06 * ((i * 0.8191) % 1), ahead: 0.25 + 0.35 * ((i * 0.4302) % 1) }));
   const mastAxis = (M) => new THREE.Vector3().crossVectors(Y, new THREE.Vector3(M.dir[0], 0, M.dir[1]).normalize()).normalize();
   const popLamps = (m, t0, v, av, dur = 0.6) => {
     m.lamps.forEach((l, i) => { const tp = t0 + (i * 0.618 % 1) * dur; const on = v < tp ? 1 : 0; l.mat.color.setScalar(on ? 2.4 * (m.flick || 1) : 0.02); l.on = on;
@@ -134,33 +188,33 @@ export function makeEvents(scene, sh) {
       const qk = quakeAt(v);
       hz.quake = qk; hz.camShake = qk * 1.1; hz.shake = qk;
       const dW = wallD(v), dWm = dW * 1000;
-      L.wallM = v >= V_WALL ? dWm : 1e9;
-      const gone = (x, z) => v >= V_WALL && eastDist(x, z) > dWm;
+      L.wallM = v >= V_WALL - 1.0 ? dWm : 1e9;
+      const gone = (x, z) => v >= V_WALL - 1.0 && eastDist(x, z) > dWm;
       // ---- the Moon's surface events ----
       s.moon = {
         crack: smooth(B.crack, B.crack + 0.9, v),
         split: smooth(B.split, B.split + 1.6, v),
         dust: smooth(B.split, B.split + 0.8, v) * (1 - smooth(B.split + 3, B.split + 7, v)),
         rubble: smooth(B.rubble, B.rubble + 0.5, v),
-        touch: v > V_C ? Math.exp(-(v - V_C) / 0.1) * smooth(V_C, V_C + 0.03, v) : 0,
-        glow: smooth(37.6, V_C - 0.1, v) * 0.35 + smooth(V_C, V_C + 0.4, v) * 0.9 * (1 - 0.6 * smooth(41.5, 43.5, v)),
-        glowW: 6 + 18 * smooth(V_C, V_C + 2.5, v),
-        hit: v > 38.0 && v < V_C ? Math.max(0, Math.sin((v - 38.0) * 23)) ** 6 * smooth(38.0, 38.3, v) : 0,
+        touch: v >= V_C - 1e-6 ? Math.exp(-(v - V_C) / 0.14) : 0,
+        glow: smooth(37.6, V_C - 0.1, v) * 0.35 + (v >= V_C - 1e-6 ? 0.55 + 0.35 * smooth(V_C, V_C + 0.4, v) : 0) * (1 - 0.6 * smooth(41.5, 43.5, v)),
+        glowW: 6 + 18 * smooth(V_C - 0.02, V_C + 2.5, v),
+        hit: LANDS.reduce((m, t) => Math.max(m, v > t ? Math.exp(-(v - t) / 0.18) : 0), 0) * (v < V_C ? 1 : 0),
       };
       // ---- the big screen: the Moon feed from 0:03; at 0:21 it flickers, sparks, goes dark, a leg buckles, it falls face down ----
       {
         const S = P.screen, tf = B.screenFall;
         L.screen = smooth(B.screen, B.screen + 0.15, v);
-        const fl = v > tf && v < tf + 0.7 ? (Math.sin(v * 70) * Math.sin(v * 23) > -0.1 ? 1 : 0.15) : 1;
-        L.screenOn = v < tf + 0.7 ? fl : 0;
-        L.screenGlitch = smooth(tf - 0.1, tf + 0.2, v) * (v < tf + 0.7 ? 1 : 0);
-        const u = clamp((v - tf - 0.8) / 1.2);
+        const fl = v > tf && v < tf + 0.45 ? (Math.sin(v * 70) * Math.sin(v * 23) > -0.1 ? 1 : 0.15) : 1;
+        L.screenOn = v < tf + 0.45 ? fl : 0;
+        L.screenGlitch = smooth(tf - 0.1, tf + 0.2, v) * (v < tf + 0.45 ? 1 : 0);
+        const u = clamp((v - tf - 0.3) / 1.1);
         S.g.rotation.x = 1.45 * u * u;
         S.g.rotation.z = 0.12 * u;
         S.g.position.y = -1.5 * u * u;
         S.pivot.visible = !gone(SCREEN.x, SCREEN.z);
         if (v > tf && v < tf + 1.2) { const k = 1 - (v - tf) / 1.2; for (let i = 0; i < 4; i++) { tmp.set(SCREEN.x + 0.5, SCREEN.legH + (i % 2) * SCREEN.h, SCREEN.z + (i < 2 ? -1 : 1) * SCREEN.w / 2); sparks(tmp.x, tmp.y, tmp.z, 14, k, 2.5, 3, av, i * 0.2); } }
-        const tl = tf + 2.0;
+        const tl = tf + 1.4;
         if (v > tl - 0.05 && v < tl + 4) { const w = v - tl, k = Math.exp(-w / 1.0); const ly = levelAt(v);
           for (let i = 0; i < 18; i++) { const a = (i * 0.618) % 1, b2 = (i * 0.379) % 1; smoke.puff(SCREEN.x + 5 + b2 * 10, ly + 1 + a * (3 + 9 * Math.min(w, 0.7)), SCREEN.z + (a - 0.5) * 22, 2 + w * 3 + b2 * 2, 0.8 * k, 0.95, 0.0, i * 0.53); }
           sparks(SCREEN.x + 6, ly + 1, SCREEN.z, 30, k, 14, 5, av, 0.3); }
@@ -202,13 +256,13 @@ export function makeEvents(scene, sh) {
           on = 1;
         } else {
           // the others: the power fails (the quay one and the far ones at 0:18)
-          popLamps(m, 18.2 + (M.x > 0 ? 0.4 : 0) + (M.z > -100 ? -0.1 : 0.2), v, av, 0.5);
+          popLamps(m, 19.4 + (M.x > 0 ? 0.4 : 0) + (M.z > -100 ? -0.1 : 0.2), v, av, 0.5);
           on = 0;
         }
         m.pivot.visible = !gone(M.x, M.z);
         m.on = on;
       }
-      // ---- the far stand's lamp strip: out in a wave at 0:18 ----
+      // ---- the far stand's lamp strip: out in a wave at 0:19.2 ----
       for (const lp of P.lamps) {
         const tOut = Math.min(farOut(lp.x), B.roof + 0.35 * lp.sec);
         lp.on = v < tOut ? 1 : 0;
@@ -293,7 +347,11 @@ export function makeEvents(scene, sh) {
           if (gone(pos.x, pos.z)) { m4.makeScale(0, 0, 0); debris.setMatrixAt(i, m4); continue; }
           e.set(b.sp * tt, b.sp * tt * 0.6, b.sp * tt * 0.3);
         } else {
-          pos.set(b.x + b.vx * u, b.y + b.vy * u - 4.9 * u * u, b.z + b.vz * u);
+          // lifted apart and carried just ahead of the wall
+          const e0 = eastDist(b.x, b.z), w0 = (b.x - CAM0.x) * RIGHT[0] + (b.z - CAM0.z) * RIGHT[2];
+          const de = Math.min(e0, dWm * (0.72 + 0.22 * ((i * 0.618) % 1)));
+          if (de < 4) { m4.makeScale(0, 0, 0); debris.setMatrixAt(i, m4); continue; }
+          pos.set(CAM0.x + EAST[0] * de + RIGHT[0] * w0 * (0.6 + 0.4 * de / e0), b.y + b.vy * u * 0.6 + 3 * u * u, CAM0.z + EAST[2] * de + RIGHT[2] * w0 * (0.6 + 0.4 * de / e0));
           e.set(b.sp * u, b.sp * u * 0.6, b.sp * u * 0.3);
         }
         q.setFromEuler(e); m4.compose(pos, q, sc.set(b.s[0], b.s[1], b.s[2])); debris.setMatrixAt(i, m4);
@@ -301,24 +359,51 @@ export function makeEvents(scene, sh) {
       debris.instanceMatrix.needsUpdate = true;
       // ---- the wall ----
       {
-        const show = v >= V_WALL - 0.02 && v < T_END + 0.12;
-        wall.visible = show;
-        if (show) {
-          const d = Math.max(dWm, 2.0);
-          const H = 8000 * Math.min(1, 0.5 + 0.5 * smooth(V_WALL, V_WALL + 1.5, v));
-          wall.position.set(CAM0.x + EAST[0] * d, -60, CAM0.z + EAST[2] * d);
-          wall.scale.set(1, H + 60, 1);
-          wallU.uH.value = H + 60; wallU.uT.value = av;
-          wallU.uPxM.value = d * (camera.fov * DEG) / 1920;
-          wallU.uHeat.value = smooth(30000, 300, d);
-          // spray thrown ahead of it over the water, and its foot's dust
-          if (d < 4000) {
-            for (let i = 0; i < 26; i++) { const a = (i * 0.618) % 1, b2 = (i * 0.379) % 1; const dd = d * (0.86 + 0.1 * b2), ww = (a - 0.5) * 2.4 * Math.max(dd, 40);
-              const px = CAM0.x + EAST[0] * dd + RIGHT[0] * ww, pz = CAM0.z + EAST[2] * dd + RIGHT[2] * ww;
-              smoke.puff(px, Math.max(levelAt(v), 0) + 2 + b2 * 0.03 * dd, pz, Math.max(3, 0.012 * dd) * (1 + b2), 0.35, 0.3, 0.0, i * 0.47); }
-          }
+        const show = v >= V_WALL - 1.0 && v < T_END + 0.12;
+        const d = Math.max(dWm, 0.9);
+        const fovR = camera.fov * DEG;
+        const topY = CAM0.y + d * Math.tan(wallTopDeg(v) * DEG);
+        // (lump size: a third of its height, but never more than ~0.4 of its distance, so several always show)
+        const Lb = Math.min((topY + 2) / 3.2, 0.32 * d + 0.12);
+        for (const Wl of WALLS) {
+          Wl.m.visible = show;
+          if (!show) continue;
+          const dd = d * Wl.f, U = Wl.U;
+          const width = 3.2 * dd + 400;
+          Wl.m.position.set(CAM0.x + EAST[0] * dd, -60, CAM0.z + EAST[2] * dd);
+          const hgt = topY * Wl.f * 1.3 + 3 * Lb + 80;
+          Wl.m.scale.set(width, hgt, 1);
+          U.uSz.value.set(width, hgt);
+          U.uTop.value = topY * Wl.f; U.uL.value = Lb * Wl.f; U.uT.value = av;
+          U.uPxM.value = dd * fovR / 1920;
+          U.uHeat.value = 0.55 + 0.45 * smooth(30000, 300, dd);
+          U.uBlaze.value = smooth(9, 1.6, dd) + smooth(1.6, 0.95, dd);
         }
-        L.fireI = show ? clamp(0.25 + 1.6 * smooth(30000, 200, dWm), 0, 2.0) : (v > V_C ? 0.25 * smooth(V_C, V_C + 1.0, v) : 0);
+        // glowing boulders arcing out of its upper face and landing ahead of it, trailing fire
+        for (let i = 0; i < NBO; i++) { m4.makeScale(0, 0, 0); boMesh.setMatrixAt(i, m4); }
+        if (show) for (let i = 0; i < NBO; i++) {
+          const bo = BO[i], u = (v - bo.t0) / bo.life;
+          if (u < 0 || u > 1) continue;
+          const at = (uu) => { const dd = d * (1 - bo.ahead * uu); const y = topY * (bo.h + 0.5 * uu * (1 - uu) * 2 - bo.h * uu * uu);
+            const ww = bo.w * d * 0.4 * (1 + 0.6 * uu);
+            return tmp.set(CAM0.x + EAST[0] * dd + RIGHT[0] * ww, y, CAM0.z + EAST[2] * dd + RIGHT[2] * ww).clone(); };
+          const hd = at(u), tl = at(Math.max(0, u - 0.07));
+          const rad = bo.r * Lb * (1 - 0.3 * u), dist = Math.max(1, hd.distanceTo(camera.position)), px = rad / (dist * fovR / 1920);
+          const k = Math.min(1, u * 8) * (1 - smooth(0.85, 1, u));
+          if (hd.distanceTo(camera.position) < rad * 2 + 0.5) continue;
+          e.set(u * 7 + i, u * 5, u * 3); q.setFromEuler(e);
+          m4.compose(hd, q, sc.set(rad, rad * 0.8, rad * 0.9)); boMesh.setMatrixAt(i, m4);
+          glows.add(hd.x, hd.y, hd.z, rad * 2.2, 0.9 * k, 0.4 * k, 0.1 * k);
+          sh.streaks.add(tl, hd, 1.0, Math.min(5, Math.max(2, px * 0.35)), 1.6 * k, 0.6 * k, 0.15 * k, 4, i * 0.37, u);
+        }
+        boMesh.instanceMatrix.needsUpdate = true;
+        // spray thrown ahead of it over the water, and its foot's dust
+        if (show && d < 4000) {
+          for (let i = 0; i < 26; i++) { const a = (i * 0.618) % 1, b2 = (i * 0.379) % 1; const dd = d * (0.86 + 0.1 * b2), ww = (a - 0.5) * 2.4 * Math.max(dd, 40);
+            const px = CAM0.x + EAST[0] * dd + RIGHT[0] * ww, pz = CAM0.z + EAST[2] * dd + RIGHT[2] * ww;
+            smoke.puff(px, Math.max(levelAt(v), 0) + 2 + b2 * 0.03 * dd, pz, Math.max(1.5, 0.012 * dd) * (1 + b2), 0.35, 0.3, 0.0, i * 0.47); }
+        }
+        L.fireI = show ? clamp(0.25 + 1.1 * smooth(30000, 200, dWm), 0, 1.35) : (v > V_C ? 0.25 * smooth(V_C, V_C + 1.0, v) : 0);
       }
       // ---- seat cushions and paper blown at the lens in the last second ----
       for (let i = 0; i < NB; i++) {

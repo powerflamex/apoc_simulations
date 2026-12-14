@@ -8,9 +8,9 @@
 // then backs to the wall, crouched, faces toward you, and in the last second thrown back toward you. Nobody is ever shown hurt.
 import * as THREE from 'three';
 import { makeCrowd, SKIN, HAIR } from './crowd.js';
-import { CAM0, CAM_ROW, AISLE, rowY, nearRowZ, NEAR, RUN, RISE, EAST, RIGHT } from './layout.js';
+import { CAM0, CAM_ROW, AISLE, rowY, nearRowZ, NEAR, RUN, RISE, EAST, RIGHT, eastDist } from './layout.js';
 import { rng, clamp, smooth, wobble, lerp } from './util.js';
-import { B, V_WALL, T_END } from './timeline.js';
+import { B, V_WALL, T_END, wallTimeAt } from './timeline.js';
 import { frontAt } from './water.js';
 
 const SHIRTS = [0x1d4f9a, 0x1d4f9a, 0x1d4f9a, 0xe8e2d6, 0xd05030, 0xffffff, 0x2a5ab0, 0x1d2230, 0xf0c060, 0x60a0d0, 0x2a8a5a, 0x24384a, 0x7a2a2a, 0xe86a8a];
@@ -166,7 +166,9 @@ export function makePeople(scene) {
           const k2 = ph(V_WALL - 0.2, 0.6);
           yaw = lerp(yaw, YAW_EAST + Math.PI + (p.ph - 0.5) * 0.5, k2); sit = Math.max(sit * (1 - k2), lerp(0, 0.6 + 0.3 * p.down, k2)); pitch = lerp(pitch, 0.4, k2);
           armL = lerp(armL, 1.5, k2); armR = lerp(armR, p.cover ? 1.5 : 0.5, k2); look = lerp(look, -0.1, k2);
-          const k3 = smooth(T_END - 0.45, T_END - 0.05, v);
+          // thrown back toward you just before the wall reaches them (the far ones first, row by row)
+          const tH = p.tHit || (p.tHit = Math.min(T_END, wallTimeAt(Math.max(eastDist(p.x, p.z), 1.0))));
+          const k3 = smooth(tH - 0.45, tH - 0.05, v);
           dx -= EAST[0] * 2.2 * k3 * k3; dz -= EAST[2] * 2.2 * k3 * k3; pitch = lerp(pitch, -0.9, k3); y += 0.6 * k3; }
         if (sh > 0) { roll += sh * 0.05 * Math.sin(v * 14 + p.ph * 30); dx += sh * 0.05 * Math.sin(v * 17 + p.ph * 50); }
         const gx = x + dx, gz = z + dz;
