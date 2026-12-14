@@ -4,12 +4,12 @@
 // water reaches are left (the people climb higher; the sheets are packed tighter above). Lit by the floodlights from the front,
 // the Moon from behind (a rim on heads and shoulders), the sky's light, and at the end the fire.
 import * as THREE from 'three';
-import { ROWS, rowY, farRowZ, FAR, farOut } from './layout.js';
+import { ROWS, rowY, farRowZ, FAR, farOut, EAST, CAM0 } from './layout.js';
 
 export const CU = {
   uT: { value: 0 }, uV: { value: 0 }, uShake: { value: 0 }, uJump: { value: 0 }, uWaterY: { value: -5 }, uFlood: { value: 1 },
   uMoonL: { value: 0 }, uSkyL: { value: 0 }, uFire: { value: 0 }, uTorch: { value: 0 }, uWall: { value: 1e9 }, uAgit: { value: 0 },
-  uRoofGone: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uRoofGone: { value: new THREE.Vector4(0, 0, 0, 0) }, uEmpty: { value: 0 }, uEastC: { value: new THREE.Vector2(EAST[0], EAST[2]) }, uCamC: { value: new THREE.Vector2(CAM0.x, CAM0.z) },
 };
 
 const vert = /* glsl */ `
@@ -17,7 +17,7 @@ attribute float aRow; varying vec3 vW; varying float vRow;
 void main() { vRow = aRow; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const frag = /* glsl */ `
 uniform float uT; uniform float uV; uniform float uShake; uniform float uJump; uniform float uWaterY; uniform float uFlood;
-uniform float uMoonL; uniform float uSkyL; uniform float uFire; uniform float uTorch; uniform float uWall; uniform float uAgit;
+uniform float uMoonL; uniform float uSkyL; uniform float uFire; uniform float uTorch; uniform float uWall; uniform float uAgit; uniform float uEmpty; uniform vec2 uEastC; uniform vec2 uCamC;
 varying vec3 vW; varying float vRow;
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float box(vec2 p, vec2 c, vec2 hs, float aa) { vec2 d = abs(p - c) - hs; return 1.0 - smoothstep(-aa, aa, max(d.x, d.y)); }
@@ -34,7 +34,9 @@ void main() {
   // nobody in a few seats; nobody where the water has come
   float here = step(0.07, a) * step(uWaterY, rowYk + 0.5);
   // the wall of fire takes them
-  if (length(vW.xz) > uWall * 1000.0) discard;
+  if (dot(vW.xz - uCamC, uEastC) > uWall * 1000.0) discard;
+  // (the front rows on the left, under the roof, are empty from 0:24: everyone has climbed higher)
+  if (vRow < uEmpty && vW.x < -8.0) discard;
   float cx = (si + 0.5 - h1(vRow) * 0.5) * slotW - 64.0 + (b - 0.5) * 0.12;
   float t = uT;
   float H = mix(1.6, 1.86, c) * (e < 0.05 ? 0.72 : 1.0);

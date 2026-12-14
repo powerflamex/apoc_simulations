@@ -64,7 +64,7 @@ export async function makeCompositor(glCanvas, stage) {
     if (!node) return;
     const tabular = /tabular-nums/.test(cs.fontVariantNumeric);
     const lining = !tabular && /lining-nums/.test(cs.fontVariantNumeric) && parseInt(cs.fontWeight) >= 700 && cs.fontStyle === 'normal';
-    const family = tabular ? 'CormorantNum' : lining ? 'CormorantL' : 'Cormorant';
+    const family = !/Cormorant/.test(cs.fontFamily) ? cs.fontFamily : tabular ? 'CormorantNum' : lining ? 'CormorantL' : 'Cormorant';
     const size = parseFloat(cs.fontSize) * map.k;
     ctx.font = `${cs.fontStyle} ${cs.fontWeight} ${size / map.k}px ${family}`;
     ctx.letterSpacing = cs.letterSpacing === 'normal' ? '0px' : cs.letterSpacing;

@@ -16,7 +16,7 @@ export const SKY_UNIFORMS = (tex) => ({
   uMC: { value: new THREE.Vector3(0, 10000, -15000) }, uMRot: { value: new THREE.Matrix3() }, uMI: { value: 1 },
   uColorMap: { value: tex.color }, uRelief: { value: tex.relief },
   uCrack: { value: 0 }, uSplit: { value: 0 }, uDust: { value: 0 }, uRubble: { value: 0 }, uTouch: { value: 0 }, uGlow: { value: 0 }, uGlowW: { value: 10 },
-  uSkyL: { value: 0 }, uCityGlow: { value: 1 }, uMoonAz: { value: 0 }, uMoonEl: { value: 30 }, uMoonA: { value: 6 }, uFlash: { value: 0 },
+  uSkyL: { value: 0 }, uCityGlow: { value: 1 }, uMoonAz: { value: 0 }, uMoonEl: { value: 30 }, uMoonA: { value: 6 }, uFlash: { value: 0 }, uRubT: { value: -1 }, uHit: { value: 0 }, uLineEl: { value: 0.6 },
 });
 
 export const SKY_GLSL = /* glsl */ `
@@ -24,7 +24,7 @@ uniform vec3 uSun; uniform float uT; uniform float uPx;
 uniform vec3 uMC; uniform mat3 uMRot; uniform float uMI;
 uniform sampler2D uColorMap; uniform sampler2D uRelief;
 uniform float uCrack; uniform float uSplit; uniform float uDust; uniform float uRubble; uniform float uTouch; uniform float uGlow; uniform float uGlowW;
-uniform float uSkyL; uniform float uCityGlow; uniform float uMoonAz; uniform float uMoonEl; uniform float uMoonA; uniform float uFlash;
+uniform float uSkyL; uniform float uCityGlow; uniform float uMoonAz; uniform float uMoonEl; uniform float uMoonA; uniform float uFlash; uniform float uRubT; uniform float uHit; uniform float uLineEl;
 const float RM = 1737.4, RE = 6371.0, PI = 3.14159265;
 // integer hashes (no float-hash stripes at large coordinates)
 uvec2 pcg2(uvec2 v) { v = v * 1664525u + 1013904223u; v.x += v.y * 1664525u; v.y += v.x * 1664525u; v ^= v >> 16u;
@@ -184,19 +184,6 @@ vec3 skyCol(vec3 v, float lo, out float hitD) {
         mc = mix(mc, vec3(0.55, 0.52, 0.48) * 1.6 * uMI, dd * 0.7);
       }
     }
-    // --- rock lifting off its lower face (0:33 on): specks streaming down across it toward the horizon, glowing low down ---
-    if (uRubble > 0.0) {
-      float yy = el - uMoonEl;
-      float low = smoothstep(uMoonA * 0.45, -uMoonA * 0.2, yy);
-      if (low > 0.0) {
-        vec2 sp = vec2(az * 1.6, el * 1.6 + uT * 4.0);
-        vec2 ci = floor(sp), f = fract(sp) - 0.5;
-        float h = hi2(ci, 91);
-        float sk = step(1.0 - 0.22 * uRubble * low, h) * smoothstep(0.34, 0.1, length(f * vec2(1.0, 0.35)));
-        float hot = smoothstep(9.0, 4.0, el);
-        mc = mix(mc, mix(vec3(0.05, 0.045, 0.04), vec3(2.6, 1.2, 0.4), hot), sk * 0.9);
-      }
-    }
     // --- the glow under it after contact (and before: the rock burning into the air) lights its lower face from below ---
     if (uGlow > 0.0) {
       float g = uGlow * exp(-max(el - 2.0, 0.0) / (3.0 + uGlowW * 0.2)) * exp(-pow(az - uMoonAz, 2.0) / (2.0 * uGlowW * uGlowW));
@@ -208,11 +195,72 @@ vec3 skyCol(vec3 v, float lo, out float hitD) {
     mc = mc * tr + c * (1.0 - tr) * 0.4;
     c = mix(c, mc, cov);
   }
+  // ---- slabs of its crust peeling off its edges low down (from 0:33: its near-side rock lifts off 2.4 min out), each seen leaving,
+  //      tumbling down toward the horizon with smaller rocks trailing; they glow as they reach the air low over the horizon ----
+  if (uRubT > 0.0) {
+    for (int i = 0; i < 8; i++) {
+      float fi = float(i);
+      float t = uRubT - fi * 0.55 - 0.3 * fract(fi * 0.618);
+      if (t < -0.6) continue;
+      // where it tears loose: on the lower face, just above the skyline, spread across it
+      float side = mod(fi, 2.0) < 0.5 ? -1.0 : 1.0;
+      vec2 p0 = vec2(uMoonAz + side * (2.0 + 13.0 * fract(fi * 0.37 + 0.2)), 13.0 + 6.0 * fract(fi * 0.53 + 0.1));
+      float sz = 1.3 + 1.4 * fract(fi * 0.731);                            // degrees (a slab 80-160 km across)
+      // the scar it leaves: a dark pit with a lit rim, opening as it lifts
+      vec2 d0 = vec2(az, el) - p0;
+      float scar = (1.0 - smoothstep(sz * 0.75, sz * 0.95, length(d0 * vec2(1.0, 1.3)))) * smoothstep(-0.6, 0.2, t);
+      c = mix(c, c * 0.25 + vec3(0.05), scar * 0.8);
+      if (t < 0.0) {
+        // about to go: a bright crack round its outline
+        float ring = smoothstep(0.12, 0.0, abs(length(d0 * vec2(1.0, 1.3)) - sz * 0.9)) * smoothstep(-0.6, 0.0, t);
+        c += vec3(1.4, 0.6, 0.2) * ring * 0.8;
+        continue;
+      }
+      vec2 dir = normalize(vec2(side * 0.35, -1.0));
+      vec2 pc = p0 + dir * (1.0 * t + 2.4 * t * t);
+      float grow = 1.0 + 0.15 * t;
+      vec2 dq = vec2(az, el) - pc;
+      float hot = smoothstep(9.0, 4.0, pc.y);
+      float ang = atan(dq.y, dq.x);
+      // (an angular outline: 7 facets with random corner radii, turning slowly as it tumbles)
+      float fa = (ang + t * 0.6 * side) / 6.2832 * 7.0 + 7.0;
+      float i0 = floor(fa), fr = fract(fa);
+      float rr = sz * grow * mix(0.6 + 0.4 * hi2(vec2(mod(i0, 7.0), fi), 74), 0.6 + 0.4 * hi2(vec2(mod(i0 + 1.0, 7.0), fi), 74), fr);
+      float r = length(dq * vec2(1.0, 1.3));
+      float body = 1.0 - smoothstep(rr * 0.9, rr, r);
+      float edge = smoothstep(rr * 0.7, rr * 0.95, r) * body;
+      // a solid rock: lit on its top and the side toward you, its underside in shadow, a dark rim so it stands off the face
+      float lit = smoothstep(-rr * 0.9, rr * 0.7, dq.y + 0.25 * dq.x * side);
+      vec3 rc = mix(vec3(0.03, 0.028, 0.026), vec3(0.55, 0.53, 0.5), lit * lit) * (0.6 + 0.4 * vn(dq / sz * 4.0 + fi, 71));
+      rc *= 1.0 - 0.8 * edge;
+      rc = mix(rc, vec3(2.6, 1.3, 0.45), hot * (0.4 + 0.6 * edge));
+      c = mix(c, rc * (0.85 + 0.25 * uSkyL), body);
+      // smaller rocks and dust trailing behind it, back up to the scar
+      vec2 back = -dir;
+      float along = dot(dq, back), across = dot(dq, vec2(-back.y, back.x));
+      float lenT = length(pc - p0);
+      if (along > 0.0 && along < lenT + sz) {
+        vec2 cell = vec2(along / (sz * 0.45), across / (sz * 0.45));
+        vec2 ci = floor(cell), f = fract(cell) - 0.5;
+        float h = hi2(ci + fi * 13.0, 72);
+        float spk = step(0.8, h) * smoothstep(0.32, 0.12, length(f)) * smoothstep(1.8, 0.3, abs(across) / sz);
+        c = mix(c, mix(vec3(0.12, 0.11, 0.1), vec3(2.2, 1.0, 0.3), hot), spk * 0.9);
+        float dust = exp(-pow(across / (sz * 0.8), 2.0)) * smoothstep(lenT + sz, 0.0, along) * 0.45;
+        c = mix(c, vec3(0.62, 0.6, 0.56) + vec3(1.2, 0.5, 0.15) * hot, dust);
+      }
+    }
+  }
+  // the first pieces hitting, beyond the horizon (0:38-0:39): flashes on the horizon under it
+  if (uHit > 0.0) {
+    float e3 = max(el, -1.0);
+    float sk = exp(-pow((az - uMoonAz - 6.0) / 14.0, 2.0)) + 0.7 * exp(-pow((az - uMoonAz + 9.0) / 10.0, 2.0));
+    c += vec3(2.0, 1.4, 0.8) * uHit * sk * exp(-e3 / 3.0) * 1.2;
+  }
   // ---- contact (0:39): the white-hot line along the horizon under it, spreading; the glow climbs the sky ----
   if (uGlow > 0.0 || uTouch > 0.0) {
     float e2 = max(el, -2.0);
     float sideK = exp(-pow(az - uMoonAz, 2.0) / (2.0 * uGlowW * uGlowW));
-    float line = exp(-pow((e2 - 4.6) / 1.6, 2.0)) * sideK;
+    float line = exp(-pow((e2 - uLineEl) / 0.9, 2.0)) * sideK;
     c += vec3(2.2, 1.5, 0.9) * line * uGlow * 1.4;
     c += vec3(1.4, 0.55, 0.15) * exp(-max(e2 - 3.0, 0.0) / 4.0) * sideK * uGlow * 0.22;
     c += vec3(1.6, 1.45, 1.25) * uTouch * (0.3 + 1.5 * exp(-max(e2, 0.0) / 8.0));

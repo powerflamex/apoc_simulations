@@ -44,9 +44,9 @@ const saw = (ph) => 2 * (ph - Math.floor(ph + 0.5));
 const env = (dt, att, dec) => (dt < 0 ? 0 : Math.min(dt / att, 1) * Math.exp(-dt / dec));
 
 // ---- the events (video seconds) ----
-const QUAKES = [[B.quake1, 0.6], [B.mast1, 0.8], [B.quake3, 1.0], [B.roof - 0.1, 0.9], [B.mast2 - 0.7, 0.7], [V_C, 1.4]];
+const QUAKES = [[B.quake1, 0.6], [B.mast1, 0.75], [B.quake3, 1.0], [B.screenFall, 0.7], [B.roof - 0.1, 0.9], [B.mast2 - 1.4, 0.6], [V_C, 1.4]];
 // crashes: [time, strength, length]
-const CRASH = [[B.mast1 + 1.3, 1.0, 1.0], [B.screenFall + 1.45, 0.8, 0.8], [B.roof + 1.0, 0.8, 1.2], [B.roof + 1.5, 0.7, 1.2], [B.roof + 2.1, 0.8, 1.4], [B.mast2 + 0.75, 1.0, 1.0]];
+const CRASH = [[B.mast1 + 1.75, 1.0, 1.0], [B.screenFall + 2.0, 0.8, 0.8], [B.roof + 1.5, 0.8, 1.2], [B.roof + 1.85, 0.7, 1.2], [B.roof + 2.2, 0.8, 1.4], [B.mast2 + 0.6, 1.0, 1.0], [38.1, 0.5, 1.2], [38.5, 0.6, 1.2]];
 const POPS = (() => { const r = rng(616); return Array.from({ length: 14 }, (_, i) => ({ t: B.quake3 + 0.05 + i * 0.06 + r() * 0.08, k: 0.3 + 0.7 * r(), pan: r() * 1.6 - 0.8 })); })();
 const WHOOSH = (() => { const r = rng(515); return Array.from({ length: 22 }, () => ({ t: B.rubble + 0.5 + Math.pow(r(), 0.8) * 5.5, k: 0.25 + 0.75 * r(), pan: r() * 1.6 - 0.8 })); })();
 

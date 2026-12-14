@@ -27,14 +27,13 @@ export function makeOverlay() {
     const c = counterAt(v);
     text(label, c.label); text(value, c.value);
     // the counter's label grows a little smaller when it gets long (THE FIRE REACHES YOU IN)
-    label.style.fontSize = c.label.length > 16 ? '32px' : '36px';
+    label.style.fontSize = c.label.length > 16 ? '31px' : '36px';
     const ln = lineAt(v);
     text(line, ln);
     line.style.opacity = ((s.lineK || 0) * (1 - hide) * (ln ? 1 : 0)).toFixed(3);
     const pp = popupAt(v);
     if (pp) {
       text(popup, pp.text);
-      popup.style.fontSize = `${Math.min(124, 720 / (0.58 * pp.text.length)).toFixed(1)}px`;
       popup.style.opacity = (pp.alpha * (1 - hide)).toFixed(3);
       popup.style.transform = `translateY(${pp.rise.toFixed(2)}px)`;
       popup.style.top = s.popTop != null ? `${s.popTop.toFixed(0)}px` : '';

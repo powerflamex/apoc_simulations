@@ -4381,49 +4381,43 @@ bored gold faces, coins on the ground).
 
 ## Next Short. What if the Moon crashed into Earth? — `week 10/moon-hits/out/moon-hits_v4_1080x1920_60fps_tiktok.mp4`
 
-46.8 s, loops (built Dec 12 from the owner's brief, the third after Mars and Jupiter; beat list, physics table and every change to
-the brief in `week 10/moon-hits/BEATS.md`). One spot the whole video: the top of an aisle in the upper rows of a packed harbour-side
-stadium at night, during a game, filming across the pitch at the far stand (its roof, two floodlight masts, the big screen on the
-roof, the city's towers behind it). The open end on the left faces the harbour.
-Counter: MOON HITS IN 30:00 racing to 00:00 at contact (a time-lapse); then THE BLAST HITS YOU IN 06:18 racing to 00:00.000 at the
-white. Under it: THE MOON IS n MILES AWAY, then THE BLAST IS n MILES (feet) AWAY.
+46.6 s, loops (built Dec 12 from the owner's brief, the third after Mars and Jupiter; fix pass Dec 13 on the owner's notes: new seat
+close to the crowd, real floodlight towers / screen / roof that break into pieces, Moon slabs tearing off, a 3D wall; beat list,
+physics table and every change to the brief in `week 10/moon-hits/BEATS.md`). One spot the whole video: you sit in row 8 of a packed
+harbour-side stadium at night, the people in the rows below you standing and filming in the lower third; across the pitch the far
+stand under its trussed roof, the open end with the quay and the harbour, the big screen on two legs, two lattice floodlight towers,
+the city's towers behind. Counter: MOON HITS IN 30:00 racing to 00:00 at contact, then the same counter THE BLAST REACHES YOU IN
+06:08 to 00:00 (whole seconds). Under it: THE MOON IS n MILES AWAY, then THE BLAST IS n MILES (feet) AWAY.
 In order:
-0:00 the Moon high over the far stand, 23x its normal width, both edges in frame; floodlights, the match on the big screen, the
-city lit behind the roof; a scream; title. 0:03 the big screen cuts to the Moon; the first quake (players go down). 0:04 the camera
-tilts to the pitch: the sea pours in through the open end in a white wall of spray and races across the pitch; the players climb
-into the far stand. Popup THE SEA IS COMING IN (0:05.2), caption (0:06.8); the dugouts and ad boards float away. 0:09 a quake brings
-the mast behind the far stand's left end down onto its roof. Caption (0:09.9). 0:12 a crack runs across the Moon's face; 0:15 it
-splits (a chasm opens, its sides shift, dust); popup IT'S BREAKING APART, caption (0:16.6). 0:18 the big quake: the far stand's lights
-and then the city go out; torches. 0:20.5 the big screen tears off the roof and falls into the stand. 0:22-0:26 the sky turns
-twilight blue in its light; the camera tilts down to the flood at the lower rows and people coming up the aisle past you. Caption
-(0:25.8). 0:26 its lower edge goes behind the roof, the towers black against it, long shadows along its top edge. 0:30 a quake brings
-the far stand's roof down section by section. 0:33 rock streams off its lower face, glowing low down. 0:35-0:36.6 the floodlight mast at
-the near corner falls across the picture into the flood. 0:39 contact: a flash, a white-hot line along the horizon, it glows orange
-from below; popup IT TOUCHED DOWN; it sinks behind the horizon; caption (0:40.8). 0:41-0:46 a wall of molten rock and fire rises over
-the horizon, towers over the city, takes its towers (0:44.5), flings the far stand at you (0:45.6), fills the frame; 0:46.4 white;
-the loop cuts inside it to frame 0.
+0:00 the Moon half the frame wide just over the far stand's roof, the match on the big screen, a scream; title. 0:03 the stand
+jolts: drinks and a phone fly; the screen cuts to the Moon. 0:04.6 the sea pours over the quay through the open end in a white wave
+and across the pitch; popup THE SEA IS COMING IN, caption (0:07). 0:09 the floodlight tower at the near corner buckles and falls
+across the pitch, lamps popping, into the flood. 0:12 a crack runs across the Moon; 0:15 it splits; popup IT'S BREAKING APART,
+caption (0:16.6). 0:18 the big quake: the far stand and the city go dark. 0:21 a quake breaks the big screen; it falls into the
+flood. 0:23.4 people come up the aisle beside you. 0:24-0:28 its light turns night to twilight blue; caption (0:25.8). 0:30 a quake
+tears the far stand's roof off in truss sections. 0:33 slabs tear off its lower face, each seen leaving, and drop toward the horizon,
+glowing. 0:34.6 the floodlight tower over your section falls past the lens into the flood. 0:36.6 caption (pieces hit first); flashes
+beyond the horizon. 0:39 contact: a white-hot line along the horizon, it sinks; popup IT TOUCHED DOWN; caption (0:40.7). 0:41 a dark
+wall of rock and dust with fire in its cracks, taller than the skyline, comes in: the city's towers lit orange and gone (0:44.5), a
+shock ring across the water, the far stand thrown at you (0:45.6), cushions and paper at the lens, the people in front thrown back;
+it fills the frame, white (0:46.0); the white clears to frame 0.
 
 The numbers (`week 10/moon-hits/physics.mjs`, top of `src/timeline.js`): the Moon falls from rest straight toward the Earth's centre
-(4.8 days); the point under it is 40 degrees round the Earth from you (2,764 mi straight ahead). 30 min out its centre is 21,300 km from
-the Earth's, its nearest point 9,431 mi from you, 11.8 degrees wide (23x normal) and 36 degrees up; it hits at 22,079 mph. Its tide:
-5,900x normal at 30 min, 10,000x at 21 min, 107,000x at contact. It starts to crack at the fluid Roche limit (18,365 km, 22 min out);
-rock lifts off its near side only below 9,484 km (2.4 min out). It lifts the ground under you a mile at 12 min (solid-Earth tide).
-Its light: 500x a full Moon on frame 0, 2,500x at 6 min. Energy 3.5 x 10^30 J, ~340 billion times the world's ~2,500 megatons of
-nuclear weapons (240-420 billion for the range of estimates). Its blast reaches you ~6.3 min after contact (rough).
-Corrections to the brief: 21,300 km (not 24,000) at 30 min; it comes DOWN the sky as it grows (it falls toward a point beyond the
-horizon), so frame 0 has it high over the far stand and it comes down onto the roof; its pull on the sea is 10,000x (not 4,000x) a
-normal tide at the caption's moment; "pieces bigger than cities hit first" is out (nothing leaves it until 2.4 min out, and that rock
-lands seconds ahead of it, 2,760 mi away), replaced by its pull lifting the ground a mile; no fireballs hit the stadium before
-contact (the screen and the roof come down in quakes); "straight at you" -> "it lands 2,760 miles from you"; a full Moon shows no
-shadows, so they appear along its top edge only as it comes down the sky.
-Honest notes: the Earth's own turn is ignored; the sea can't build a 10,000x tide in minutes, it is drawn rushing in; after contact the
-Moon is drawn sinking out of sight in seconds (really it would flatten and spread) and the blast wall's height and speed are rough;
-the glow deep in its cracks is a guess; people and short events run at watching speed while the counter races; no one is shown hurt
-(the players climb out before the water reaches them).
+(4.8 days); the point under it is 40 degrees round the Earth from you (2,764 mi straight ahead). 30 min out its centre is 21,300 km
+from the Earth's, its nearest point 9,431 mi from you, 11.8 degrees wide (23x normal); it hits at 22,079 mph. Its tide: 5,900x normal
+at 30 min, 10,000x at 21 min, 107,000x at contact. It starts to crack at the fluid Roche limit (18,365 km, 22 min out); rock lifts off
+its near side only below 9,484 km (2.4 min out) and lands 1-3 s ahead of it. Its light: 2,500x a full Moon at 6 min. Energy 3.5 x
+10^30 J, ~340 billion times the world's ~2,500 megatons of nuclear weapons. Its blast reaches you ~6.3 min after contact (rough).
+Honest notes: the Moon is drawn up to 1.8x its true width and up to 12 degrees lower in the sky early on (1.25x by contact) so it
+reads on a phone; the counter and miles are true. Nothing from it lands near you before contact: the screen and the roof come down in
+the quakes its pull sets off, and its slabs only come off 2.4 min out (they hit 2,760 mi away, seconds before it). The sea can't build
+a 10,000x tide in minutes; it is drawn rushing in. After contact the Moon is drawn sinking out of sight in seconds (really it would
+flatten and spread), the wall's height and speed are rough, and its last 3 seconds are drawn out over 5. The Earth's own turn is
+ignored; people and short events run at watching speed while the counter races; no one is shown hurt.
 Upload questionnaire: "None of the above" (nobody is shown hurt).
-Cover: `week 10/moon-hits/out/moon-hits_v4_cover.png` (`node render.mjs --cover 34.5`: the Moon wider than the frame, cracked, rock
-streaming off its lower face, the city black against it, the far stand's fallen roof and the flood with debris below; "WHAT IF / the Moon /
-crashed into Earth?" over the sky above it).
+Cover: `week 10/moon-hits/out/moon-hits_v4_cover.png` (`node render.mjs --cover 35.0`: the Moon wider than the frame over the city,
+slabs tearing off its lower face, the far stand's torn roof, the flood and the crowd in front of you; "WHAT IF / the Moon / crashed into
+Earth?" over the sky above it).
 
 **YouTube title** (54 characters, the emoji counted as 2):
 
@@ -4435,10 +4429,9 @@ What if the Moon crashed into Earth? 🌕 #whatif #space
 
 ```
 The Moon is 30 minutes away and falling at 13,000 mph. It will hit at 22,000.
-Its pull on the sea is 10,000x a normal tide: the sea comes over the land.
-Earth's pull cracks it open, then splits it apart.
-It lifts the ground under you a mile: every fault snaps.
-Its light turns night into day.
+Its pull on the sea is 10,000x a normal tide: the sea pours into the stadium.
+Earth's pull cracks it open, then tears slabs off it bigger than cities.
+They hit first.
 It touches down 2,760 miles away, harder than every nuke on Earth, 300 billion times over.
 Six minutes later the blast reaches you.
 
