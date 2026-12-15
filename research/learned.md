@@ -1529,3 +1529,26 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - moon-hits (render Dec 12 12:20) checked in frames: no-go (camera far from everyone, crowd a texture of dots, one still shot for
   0:00-0:16, flat sea over the bottom third, no pieces break off, flat orange sky at the end). Fix prompt given; not rebuilt by Dec 13.
 - The owner did not post on Dec 13.
+
+## Dec 14 read (7 PM): the Keis re-upload, the rescue Short's first 9 h, the last 30 Shorts side by side
+
+- Jupiter rescue (Dec 14 10 AM, id 5bVwKHgmiGU, opening changed to Mateo's "Help! The Keis are chasing me!"): 438 at 1 h, 2,261 at
+  3 h, 4,179 at 6 h, 7,006 at 9 h (typical 7.8K-14.3K), 1,174 in the last 60 min. Stayed 71.0%. Jupiter 2011 had 19.9K at 9 h.
+- Keis re-upload with the new opening (Dec 13 6:31 PM, id tg-IjOg3DnY; the first upload stays public): 20,433 at 24 h, then stopped
+  (typical 25.9K-56.2K). The first upload made 25,022 at 24 h. Stayed 68.8% (first 52.3%), but the curve is far lower: 82.6% at
+  0:10 (first 104.4), 48.3% at 0:30 (first 65.3), 38.5% at the end (first 53.1). Stayed x 0:30 = 33% against 34%: the same share
+  of the people shown the video reached 0:30. A better frame 0 moved the swipe from before the video into its first 10 s. The
+  re-upload I recommended did not help: the opening was not the problem, the idea (Keis in a city plaza) was.
+- Jupiter 2011: 260,879 at 82 h, 75.3% stayed, 71.6% at 0:30. Stopped spinning 76,867 at 105 h. Jupiter crashed 89,861 at 129 h.
+- Channel, Shorts per day: Dec 12 207,902 views / 102,933 engaged / CA$14.07; Dec 13 at least 81,388 / 38,275 / CA$7.97.
+- The last 30 Shorts by views (content list): Nov 17-25, 11 Shorts, average 289K (trillions 156K-740K, planet pickers 154K-368K).
+  Nov 26 - Dec 10, 15 Shorts, average 70K. The "other planets" pickers never went under 150K (stand 166K, weather 368K, gravity
+  154K, swapped places 176K on Nov 28, when the trillions around it made 62K-92K). Trillions: 422, 345, 740, 228, 156, 264, then
+  62 (magnetic), 83 (jump), 92 (hours); none since Nov 29. Planet crashes 86K-96K. Ladders on one street: tsunamis 75K, baseball
+  39K, disasters 27K. No planet picker has been posted since Nov 28.
+- YouTube, this week: the Jupiter 2011 meme still makes hits but smaller (1.1M at 2 days, 432K at 5 days, 162K and 132K at 1
+  day); everyone spells it "Keys". Spin-off "incidents" (Mars 2007, Saturn 2016) are under 16K. The what-if niche is at ~1K per
+  Short; OutwardAnimates 5K-25K. "What actually rains on each planet": 20M, 11M, 2.7M (3-5 months) and 304K in one day this week.
+- moon-hits, third render (Dec 13 23:45) checked in frames: go. The wall is a billowing cloud with glowing boulders that takes the
+  towers, then the stand; the blast counter falls evenly; a line explains every event. Small: the wall is on you ~1.5 s before
+  the counter reaches 0.
