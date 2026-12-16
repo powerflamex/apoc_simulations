@@ -18,7 +18,7 @@
   html, body { margin: 0; padding: 0; background: #000; overflow: hidden; }
   #stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; transform-origin: 0 0; }
   #stage canvas.gl { position: absolute; inset: 0; width: 1080px; height: 1920px; display: block; }
-  .clean #counter, .clean #caption, .clean #title, .clean #cover, .clean #line, .clean #popup, .clean #roster, .clean #tag { display: none !important; }
+  .clean #counter, .clean #caption, .clean #title, .clean #cover, .clean #line, .clean #popup, .clean #roster, .clean #tag, .clean .tagc { display: none !important; }
   .serif { font-family: 'Cormorant', Georgia, serif; color: #f4efe6; }
 
   #counter { position: absolute; left: 0; right: 0; top: 232px; text-align: center;
@@ -57,7 +57,7 @@
   #roster .band.esc { background: rgba(22, 150, 52, 0.94); top: 86px; font-size: 20px; padding: 7px 0; }
   #roster .band.kei { background: rgba(214, 160, 20, 0.96); top: 86px; font-size: 26px; padding: 6px 0; color: #201400; }
   #roster canvas + canvas { z-index: 0; }
-  #tag { position: absolute; left: 0; top: 0; text-align: center; opacity: 0; white-space: nowrap;
+  #tag, .tagc { position: absolute; left: 0; top: 0; text-align: center; opacity: 0; white-space: nowrap;
     font: 900 46px 'Arial Black', Arial, sans-serif; color: #fff; letter-spacing: .03em;
     text-shadow: 0 0 3px #000, 0 0 4px #000, 0 0 10px #000, 0 2px 6px #000; }
   #flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; }

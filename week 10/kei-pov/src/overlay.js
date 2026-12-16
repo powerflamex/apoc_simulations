@@ -2,12 +2,14 @@
 // gold popups and the captions (never both at once), the roster down the left edge (black-and-white portraits that turn gold
 // with the Kei face and a gold KEI band when caught; CaseOh's says ESCAPING in green) and the name tag over whoever you are
 // after.
-import { counterAt, lineAt, popupAt, captionAt, CREW } from './timeline.js';
+import { counterAt, lineAt, popupAt, captionAt, CREW, TAGS } from './timeline.js';
 import { smooth, clamp } from './util.js';
 
 export function makeOverlay(portraits) {
   const $ = (id) => document.getElementById(id);
-  const title = $('title'), cover = $('cover'), line = $('line'), caption = $('caption'), popup = $('popup'), counter = $('counter'), tag = $('tag');
+  const title = $('title'), cover = $('cover'), line = $('line'), caption = $('caption'), popup = $('popup'), counter = $('counter'), tag0 = $('tag');
+  // one name tag per crew member (two can show at once: Kreek and Mateo down the corridor past him)
+  const TAG = {}; for (const C of CREW) { const t = tag0.cloneNode(); t.id = 'tag_' + C.id; t.className = 'tagc'; t.textContent = C.name; tag0.after(t); TAG[C.id] = t; }
   const label = counter.querySelector('.label'), value = counter.querySelector('.value');
   const roster = $('roster');
   const band = (cls, a) => { const d = document.createElement('div'); d.className = `band ${cls}`; d.textContent = a; return d; };
@@ -28,7 +30,7 @@ export function makeOverlay(portraits) {
   return function update(v, s, project) {
     if (window.__cover) {
       cover.style.opacity = '1';
-      for (const el of [title, line, counter, caption, popup, roster, tag]) el.style.opacity = '0';
+      for (const el of [title, line, counter, caption, popup, roster, ...Object.values(TAG)]) el.style.opacity = '0';
       return;
     }
     const hide = s.hide || 0;
@@ -59,20 +61,20 @@ export function makeOverlay(portraits) {
     } else caption.style.opacity = '0';
     title.style.opacity = ((s.title || 0) * (1 - hide)).toFixed(3);
     // the name tag over whoever you are after
-    let shown = 0;
     for (const C of CREW) {
-      const [a, b] = C.danger;
-      if (v < a || v >= b) continue;
-      const p = project(C.id);
-      if (!p) continue;
+      const tag = TAG[C.id];
+      let shown = 0;
+      const win = (TAGS[C.id] || []).find(([a, b]) => v >= a && v < b);
+      const p = win ? project(C.id) : null;
+      if (!p) { tag.style.opacity = '0'; continue; }
+      const [a, b] = win;
       const k = Math.min(clamp((v - a) / 0.2), clamp((b - v) / 0.2));
-      text(tag, C.name);
       const w = tag.offsetWidth || 200;
-      const x = clamp(p.x - w / 2, 180, 890 - w), y = clamp(p.y - 64, 470, 1240);
+      const x = clamp(p.x - w / 2, 180, 890 - w), y = clamp(p.y - 64, (s.title || 0) > 0.05 ? 880 : 470, 1240);
       tag.style.left = `${x.toFixed(1)}px`; tag.style.top = `${y.toFixed(1)}px`;
       const busy = Math.max((s.title || 0) * (y < 850 && y + 60 > 520 ? 1 : 0), popupAt(v) && y < 720 && y + 60 > 520 ? 1 : 0);
       shown = k * (1 - hide) * (1 - busy) * (captionAt(v) && y < 760 ? 0 : 1);
+      tag.style.opacity = shown.toFixed(3);
     }
-    tag.style.opacity = shown.toFixed(3);
   };
 }

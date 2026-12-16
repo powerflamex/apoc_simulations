@@ -152,11 +152,11 @@ export function makeKeiMaterial(extra = {}) {
 // after). Some have jobs: RING round Speed, GLASS pressed on Kreek's window (then in through it), LOCK round Joe's locker,
 // MATEO round Mateo at the end. CaseOh's shots burst them one by one. COMP: your companions, the gold faces riding at the
 // edges of the frame (camera space slots; when one is shot, the next slides in).
-const N_SW = 240, N_PK = 72, N_CP = 8;
+const N_SW = 240, N_PK = 72, N_CP = 9;
 const I_SW = 0, I_PK = N_SW, I_CP = N_SW + N_PK;
 export const N_KEIS = I_CP + N_CP;
 const roofY = (x) => 3.2 + 2.3 * Math.sqrt(Math.max(0, 1 - (x / 4) ** 2));
-const JOB = { ring: [0, 10], glass: [10, 18], lock: [18, 28], mateo: [28, 34] };
+const JOB = { ring: [0, 10], glass: [10, 18], lock: [18, 28] };
 const inJob = (k, j) => k >= JOB[j][0] && k < JOB[j][1];
 
 // the edge slots: NDC x, y and depth (m)
@@ -164,8 +164,8 @@ const SLOTS = { L: [-1.0, -0.4, 1.9], R: [1.0, 0.06, 2.2], T: [0.97, 0.72, 2.7] 
 // who rides in each slot: [comp, slot, in, out, how it leaves]
 const COMP = [
   [0, 'L', -9, B.shot1, 'shot'], [1, 'R', -9, B.hit, 'spin'], [2, 'T', -9, 26.4, 'shot'],
-  [3, 'L', 15.2, 29.6, 'shot'], [4, 'R', 5.85, 23.0, 'shot'], [5, 'T', 27.0, 99, null],
-  [6, 'L', 30.3, 99, null], [7, 'R', 23.7, 32.5, 'shot'],
+  [3, 'L', 15.2, 29.6, 'shot'], [4, 'R', 5.85, 23.0, 'shot'], [5, 'T', 27.0, B.aimed[2], 'shot'],
+  [6, 'L', 30.3, B.aimed[0], 'shot'], [7, 'R', 23.7, 32.5, 'shot'], [8, 'R', 33.3, B.aimed[1], 'shot'],
 ];
 // (a companion's shot lands on the nearest shot time)
 for (const c of COMP) if (c[4] === 'shot') { let bj = 0; SHOT_T.forEach((t, j) => { if (Math.abs(t - c[3]) < Math.abs(SHOT_T[bj] - c[3])) bj = j; }); c[3] = SHOT_T[bj]; c.push(bj); }
@@ -175,11 +175,11 @@ const V3 = (o) => new THREE.Vector3(o.x, o.y, o.z);
 
 // the point you are after at v (your line to it is kept clear)
 function focusAt(v) {
-  if (v < B.whipEnd) return new THREE.Vector3(mateoX(v), 1.7, mateoZ(v));
+  if (v < 3.8) return new THREE.Vector3(mateoX(v), 1.4, mateoZ(v));
   if (v < 7.45) return new THREE.Vector3(SPEED0.x, 1.65, SPEED0.z);
-  if (v < 8.3) return new THREE.Vector3(1.1, 1.4, -41.4);
+  if (v < 8.3) return new THREE.Vector3(0.3, 1.4, -41.5);
   if (v < 13.0) return new THREE.Vector3(KREEK_WIN.x, 1.75, KREEK_WIN.z);
-  if (v < 15.5) return new THREE.Vector3(0, 1.5, 1.5);
+  if (v < 15.5) return new THREE.Vector3(mateoX(v), 1.45, mateoZ(v));
   if (v < 20.6) return new THREE.Vector3(JOE0.x, SLOT_Y, LOCKERS.front);
   if (v < B.stumble) return new THREE.Vector3(mateoX(v), 1.4, mateoZ(v));
   if (v < 36.3) return new THREE.Vector3(-0.7, 1.2, -1.6);
@@ -216,7 +216,6 @@ export function makeKeis(scene) {
   const INSIDE = [[1.6, 1.4, -41.2], [3.55, 1.5, -41.1], [1.75, 2.6, -40.6], [3.4, 2.7, -40.4], [2.0, 1.9, -39.9], [3.1, 1.95, -39.8], [2.5, 2.95, -40.2], [2.6, 1.2, -40.0]];
   // (the first ones press round the slot, beside your face: slivers of gold profiles at both edges of the close-up)
   const LOCK = [[-2.6, 1.5, -38.0], [-0.85, 1.55, -38.05], [-1.68, 2.12, -37.64], [-2.25, 2.25, -37.75], [-1.1, 2.3, -37.8], [-2.9, 1.5, -38.1], [-0.55, 1.45, -38.2], [-3.3, 2.4, -38.3], [-0.5, 2.6, -38.4], [-1.7, 3.3, -38.3]];
-  const MAT = Array.from({ length: 6 }, (_, k) => { const a = (-70 + k * 28) * Math.PI / 180; return [-0.7 + 1.05 * Math.sin(a), 1.25 + 0.35 * (k % 3), -1.6 + 1.05 * Math.cos(a) + 0.2]; });
 
   // the pack member's free position at v (round you, out of your line to whoever you are after)
   const tmpA = new THREE.Vector3(), tmpB = new THREE.Vector3();
@@ -224,6 +223,8 @@ export function makeKeis(scene) {
     const m = PK[k];
     const az = camZ(Math.max(0, v - m.lag));
     let x = m.x + 0.18 * Math.sin(v * 0.6 + m.ph), y = m.y + 0.1 * Math.sin(v * 1.5 + m.ph), z = az + m.oz;
+    // (from 34.2 the last of the pack falls back behind you and up out of sight)
+    const back = sst(34.2 + (k % 7) * 0.08, 35.4 + (k % 7) * 0.08, v); z -= (m.oz + 4.0) * back; y += 1.2 * back;
     // (on the run they spread down the corridor between you and the hatch, thinner ahead)
     z = Math.min(z, 0.6);
     y = Math.min(y, roofY(x) - 0.72);
@@ -274,7 +275,7 @@ export function makeKeis(scene) {
       const sector = j % 3;
       let best = -1, bs = 1e9;
       for (let k = 0; k < N_PK; k++) {
-        if (used.has(k) || inJob(k, 'mateo')) continue;
+        if (used.has(k)) continue;
         if ((inJob(k, 'ring') && t < 7.9) || (inJob(k, 'glass') && t > 8.2 && t < 13.9) || (inJob(k, 'lock') && t > 15.3 && t < 21.3)) continue;
         packFree(k, t, tmpB);
         const dist = tmpB.distanceTo(V3(p.p));
@@ -335,11 +336,6 @@ export function makeKeis(scene) {
         const op = sst(B.door - 0.1, B.door + 0.25, v); tgt.x += Math.sign(g[0] - JOE_DOOR.cx || 1) * 0.75 * op; tgt.z -= 0.35 * op; if (q === 2) tgt.y += 0.6 * op;
         w = sst(15.4 + q * 0.06, 16.1 + q * 0.06, v) * (1 - sst(20.5, 21.2, v));
         if (w > 0) { pos.lerp(tgt, w); look = lk.set(JOE_DOOR.cx, SLOT_Y, LOCKERS.front); if (v > B.door + 0.2) look = crew ? crew.joeHead : look; faceOff = 0; }
-      } else if (inJob(k, 'mateo') && v > 34.2 && v < 37.6) {
-        const q = k - JOB.mateo[0], g = MAT[q];
-        tgt.set(g[0], g[1] + 0.05 * Math.sin(v * 2 + q), g[2]);
-        w = sst(34.4 + q * 0.07, 35.3 + q * 0.07, v) * (1 - sst(36.6, 37.5, v));
-        if (w > 0) { pos.lerp(tgt, w); if (w > 0.5) look = crew ? crew.mateoHead : look; faceOff = 0.2 * Math.sin(q); }
       }
     } else {
       // ---- the companions at the edges of the frame ----
@@ -350,7 +346,7 @@ export function makeKeis(scene) {
       // (in a close-up they move out to the sides, off the frame, rather than fill it)
       const dEff = Math.max(0.3, Math.min(d0, 0.78 * cp.f));
       // (how far out of the frame: none at its own depth, all the way out once it would be closer than half of it)
-      const out1 = 1 - clamp((dEff / d0 - 0.5) / 0.4);
+      const out1 = Math.max(1 - clamp((dEff / d0 - 0.5) / 0.4), sst(2.3, 2.5, v) * (1 - sst(3.4, 3.75, v)));
       let xn = x0, yn = y0, d = dEff;
       // sliding in from off the frame
       const inK = tIn < 0 ? 1 : sst(tIn, tIn + 0.6, v);

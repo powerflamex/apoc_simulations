@@ -33,9 +33,9 @@ export const CASEOH0 = { x: 0.05, z: 1.95 };
 
 // ---------------- the beats ----------------
 export const B = {
-  whip: 2.85, whipEnd: 3.45,   // you spin round as Mateo ducks under you
-  duck: 3.15,
-  speedIn: 3.6,                // Speed steps into your path
+  slide: 2.3, under: 2.86,     // Mateo drops onto his knees and slides under you; you tilt down after him and turn round
+  getUp: 3.12, whipEnd: 3.35,  // he scrambles up and sprints off down the corridor (a full second in the clear)
+  speedIn: 3.8,                // Speed hops into your path
   punch: 4.95, hit: 5.08,      // the glove reaches the lens
   ring0: 5.45, ring1: 7.2,     // Keis ring him
   touch1: 7.0,                 // you touch Speed
@@ -53,13 +53,18 @@ export const B = {
   door: 19.42,
   touch3: 19.95,               // Joe
   run: 20.7,
-  volley0: 21.35, volley1: 33.85,
-  reload: 34.0,
-  stumble: 34.5,
+  volley0: 21.35, volley1: 35.35,
+  lookBack: 26.3,              // Mateo looks back over his shoulder at you
+  skid: 30.4,                  // he skids on the first coins
+  stumble: 34.5,               // the real slip, on the coins 3 m from the hatch
   touch4: 35.75,               // Mateo
-  gunUp0: 39.0, gunUp1: 40.4,
-  rush: 43.8,
-  doorShut0: 38.4,
+  aimed: [37.15, 37.85, 38.55],// the last three Keis with you: left, right, above
+  click: 39.18,                // click, click: empty
+  reload: 39.5,                // "Reloading!"
+  eject: 39.85, belt: 40.35, pull: 40.85, drop: 41.38, catchCell: 41.6, slap: 42.38,
+  lights: [42.85, 43.0, 43.15, 43.3],
+  snap: 43.4,                  // the gun snaps up at the lens
+  doorShut0: 39.6,
 };
 export const RISE = 0.35;      // a caught one starts to float up this long after the touch
 export const RISE_H = { speed: 3.9, kreek: 1.2, joe: 3.3, mateo: 3.9 };
@@ -82,12 +87,12 @@ export { path, heading };
 
 // Mateo: out of the airlock at 0:00 running at you, under you at 3.15, then down the corridor ahead of you (slow through the
 // crowd, faster once you are on his tail), the stumble 3 m from the hatch
-export const MATEO_RUN = [[0, 0.0, -54.5], [2.3, 0.0, -51.5], [B.duck, 0.05, -49.35], [3.6, -0.4, -48.2], [4.2, -1.0, -46.8],
-  [5.0, -1.05, -45.6], [8.0, -0.55, -41.5], [13.0, -0.3, -34.5], [21.0, -0.75, -24.0], [B.stumble, -0.7, -1.6]];
+export const MATEO_RUN = [[0, 0.0, -54.5], [2.3, 0.0, -51.5], [2.6, 0.18, -50.65], [B.under, 0.3, -49.68], [B.getUp, 0.28, -49.12], [B.whipEnd, 0.15, -48.75],
+  [3.8, -0.15, -47.35], [4.3, -0.95, -45.95], [5.0, -1.05, -45.1], [8.0, -0.55, -41.5], [13.0, -0.3, -34.5], [21.0, -0.75, -24.0], [B.stumble, -0.7, -1.6]];
 export const mateoZ = (v) => path(MATEO_RUN, Math.min(v, B.stumble)).z;
-export const mateoX = (v) => path(MATEO_RUN, Math.min(v, B.stumble)).x + 0.12 * Math.sin(v * 1.3) * (1 - smooth(B.stumble - 0.8, B.stumble, v)) * smooth(3.6, 4.5, v);
+export const mateoX = (v) => path(MATEO_RUN, Math.min(v, B.stumble)).x + 0.12 * Math.sin(v * 1.3) * (1 - smooth(B.stumble - 0.8, B.stumble, v)) * smooth(4.0, 4.8, v);
 // Speed: steps into your path from the left (+x)
-export const SPEED_IN = [[B.speedIn, 1.35, -46.95], [4.15, SPEED0.x, SPEED0.z]];
+export const SPEED_IN = [[B.speedIn, 1.35, -46.95], [4.32, SPEED0.x, SPEED0.z]];
 // Kreek: in front of his booth, then in through the side door and over to the window (his face behind the glass)
 export const KREEK_RUN = [[B.kreekRun, 0.7, -43.0], [8.03, 0.95, -41.45], [8.19, 1.55, -41.35], [8.62, 2.48, -41.55]];
 export const KREEK_WIN = { x: 2.48, z: -41.55 };
@@ -110,36 +115,32 @@ function mixPose(a, b, k) {
 }
 // faces (eye-level points) of the crew, for aiming
 const mateoFace = (v) => V(mateoX(v), 1.72, mateoZ(v));
-export const camZRun = (v) => keys([[B.run, -38.6], [24.0, -32.4], [30.0, -17.5], [B.reload, -7.2], [35.3, -3.15]], v);
+export const camZRun = (v) => keys([[B.run, -38.6], [24.0, -32.4], [30.0, -17.5], [34.0, -7.2], [35.3, -3.15]], v);
 
 // the shots in order: each is [start time, blend time, pose function]
 const CAM = [
-  // 0:00 backing away in front of Mateo (2 m), his face and raised arms in the middle, the swarm pouring out behind him
+  // 0:00 backing away in front of Mateo (1.65 m), his face and raised arms in the middle, the swarm pouring out behind him;
+  // from 2.3 he drops onto his knees and slides under you: you tilt down after him (the aim stays on his body, so you turn
+  // round with him in the frame), he scrambles up and sprints off down the middle of the corridor
   [0, 0, (v) => {
     const mz = mateoZ(v);
-    const cz = v < 2.3 ? mz + 1.65 : lerp(-49.85, -49.32, smooth(2.3, 2.85, v));
-    const p = V(0.0, 1.66, cz);
+    const cz = v < 2.3 ? mz + 1.65 : lerp(-49.85, -49.78, smooth(2.3, 2.7, v));
+    const p = V(0.0, lerp(1.66, 1.74, smooth(2.3, 2.8, v)), cz);
     const f = mateoFace(v);
-    // (he comes nearer from 2.3 and ducks: the aim follows his face down)
-    const look = V(f.x * 0.6, lerp(1.84, 1.25, smooth(2.45, 3.0, v)), Math.min(f.z, cz - 0.6));
-    return pose(p, look, lerp(60, 66, smooth(2.2, 2.9, v)));
+    const face = V(f.x * 0.6, 1.84, Math.min(f.z, cz - 0.6));
+    // his body as he slides (kneeling: chest ~1.0 m), then his back as he runs off (shoulders, a little past him)
+    const yb = keys([[2.3, 1.55], [2.6, 1.15], [B.under, 1.0], [B.getUp, 1.05], [B.whipEnd, 1.3], [3.75, 1.5]], v);
+    const body = V(mateoX(v), yb, mateoZ(v) + 2.2 * smooth(B.getUp, 3.75, v));
+    const look = v < 2.3 ? face : lerpV(face, body, smooth(2.3, 2.55, v));
+    return pose(p, look, keys([[2.2, 60], [2.6, 66], [B.getUp, 70], [3.6, 60]], v));
   }],
-  // the whip: you spin round (following him to the -x side) as he ducks under you; far ahead CaseOh stands lit in the hatch
-  [B.whip, 0.12, (v) => {
-    const u = smooth(B.whip, B.whipEnd, v);
-    const yaw = Math.PI * (1 - u);          // pi (looking -z) -> 0 (looking +z), turning through -x
-    const pitch = -0.32 * Math.sin(Math.PI * u);
-    const p = V(0.0, 1.66, -49.32 + 0.25 * u);
-    const d = V(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    return { p, d: norm(d), fov: lerp(64, 56, u), roll: -0.12 * Math.sin(Math.PI * u), f: 3 };
-  }],
-  // Speed steps into your path; you drift at him (his face 0.9 m away at the punch)
-  [B.whipEnd, 0.35, (v) => {
-    const z = keys([[B.whipEnd, -49.07], [4.2, -48.3], [B.punch, -47.55]], v);
-    const sx = lerp(0.05, 0.35, smooth(4.3, B.punch, v));
-    const look = V(lerp(0.0, lerp(SPEED0.x, 0.35, smooth(4.3, B.punch, v)), smooth(3.6, 4.3, v)), lerp(1.45, lerp(1.62, 1.52, smooth(4.3, B.punch, v)), smooth(3.6, 4.4, v)), lerp(-30, SPEED0.z, smooth(3.5, 4.3, v)));
+  // Speed hops into your path (only once Mateo has had a second in the clear); you drift at him (the punch)
+  [3.72, 0.4, (v) => {
+    const z = keys([[3.72, -49.78], [4.4, -48.4], [B.punch, -47.55]], v);
+    const sx = lerp(0.05, 0.35, smooth(4.4, B.punch, v));
+    const look = V(lerp(0.0, lerp(SPEED0.x, 0.35, smooth(4.4, B.punch, v)), smooth(3.8, 4.4, v)), lerp(1.45, lerp(1.62, 1.52, smooth(4.4, B.punch, v)), smooth(3.8, 4.5, v)), lerp(-30, SPEED0.z, smooth(3.75, 4.4, v)));
     const py = lerp(1.6, 1.41, smooth(4.6, B.punch, v));
-    return pose(V(sx, py, z), V(look.x, lerp(look.y, 1.41, smooth(4.6, B.punch, v)), look.z), lerp(56, 60, smooth(3.6, 4.8, v)));
+    return pose(V(sx, py, z), V(look.x, lerp(look.y, 1.41, smooth(4.6, B.punch, v)), look.z), lerp(56, 60, smooth(3.8, 4.8, v)));
   }],
   // the ring: pulled back a little to see them circle him; then in through the gap to his face
   [B.hit + 0.5, 0.6, (v) => {
@@ -156,7 +157,7 @@ const CAM = [
   // Kreek darts into his booth (left) and slams the door
   [7.6, 0.38, (v) => {
     const p = V(lerp(0.1, 0.45, smooth(7.6, 8.4, v)), 1.72, lerp(-47.3, -45.6, smooth(7.6, 8.45, v)));
-    return pose(p, V(lerp(0.75, 1.25, smooth(7.8, 8.2, v)), 1.35, lerp(-42.8, -41.5, smooth(7.8, 8.15, v))), 54);
+    return pose(p, V(lerp(0.3, 0.55, smooth(7.8, 8.2, v)), 1.35, lerp(-42.8, -41.5, smooth(7.8, 8.15, v))), 56);
   }],
   // to the booth's window: his face behind the glass; the Keis press on it round you
   [8.4, 0.5, (v) => {
@@ -189,21 +190,25 @@ const CAM = [
     // aim between Mateo and the hatch (both in the frame), lower as he nears
     const m = mateoFace(Math.min(v, B.stumble));
     const look = lerpV(V(m.x, m.y - 0.25, m.z), V(0.0, 1.5, 1.9), 0.4);
-    return pose(p, look, keys([[21.5, 44], [30, 46], [B.reload, 50]], v));
+    return pose(p, look, keys([[21.5, 44], [30, 46], [34.0, 50]], v));
   }],
   // the stumble: you reach him on his knees (he has turned round to you)
-  [B.reload + 0.4, 0.9, (v) => {
-    const z = keys([[34.6, -5.6], [35.3, -3.15], [B.touch4, -2.42], [36.3, -2.4]], v);
+  [34.4, 0.9, (v) => {
+    const z = keys([[34.6, -5.6], [35.3, -3.15], [B.touch4, -2.25], [36.3, -2.25]], v);
     const look = V(-0.7, keys([[34.6, 1.25], [B.touch4, 1.17]], v), -1.6);
     return pose(V(lerp(-0.6, -0.42, smooth(34.6, 35.6, v)), keys([[34.6, 1.62], [B.touch4, 1.2]], v), z), look, keys([[34.6, 52], [B.touch4, 56]], v));
   }],
   // Mateo floats up; then only CaseOh is left, in the hatch, the door sliding shut; the blaster comes up at the lens; you rush it
   [36.3, 0.35, (v) => pose(V(-0.42, 1.2 + 0.3 * smooth(36.3, 37.2, v), -2.4 - 1.1 * smooth(36.25, 36.9, v)), V(-0.75, 1.17 + Math.min(riseOf('mateo', v), 1.2), -1.6), 58)],
-  [37.25, 0.8, (v) => {
-    const z = keys([[38.0, -3.0], [B.gunUp1, -2.8], [B.rush, -1.7], [44.8, -0.6], [T_SHOT, 0.2]], v);
-    const y = keys([[38.0, 1.66], [B.rush, 1.6], [44.8, 1.45], [T_SHOT, 1.38]], v);
-    const look = V(0.06, keys([[38.0, 1.62], [B.gunUp1, 1.55], [B.rush, 1.5], [44.8, 1.38], [T_SHOT, 1.33]], v), 1.6);
-    return pose(V(0.05, y, z), look, keys([[38.0, 50], [B.gunUp1, 48], [B.rush, 46], [44.8, 48], [T_SHOT, 54]], v));
+  [36.55, 0.4, (v) => {
+    const z = keys([[36.95, -2.75], [B.click - 0.06, -2.75], [B.click + 0.12, -1.35], [B.belt - 0.03, -1.35], [B.belt + 0.15, -0.75],
+      [B.slap - 0.1, -0.75], [B.slap + 0.07, -0.25], [B.snap, -0.25], [T_SHOT, 0.3]], v);
+    const y = keys([[36.95, 1.58], [B.click + 0.12, 1.6], [B.snap, 1.6], [T_SHOT, 1.45]], v);
+    const ly = keys([[36.95, 1.25], [B.click + 0.12, 1.74], [B.belt + 0.15, 1.68], [B.slap + 0.07, 1.7]], v);
+    let look = V(0.07, ly, 1.85);
+    // (from the snap: straight down the barrel)
+    look = lerpV(look, V(0.12, 1.42, 0.7), smooth(B.snap, B.snap + 0.25, v));
+    return pose(V(0.05, y, z), look, keys([[36.95, 52], [B.click + 0.12, 50], [B.belt + 0.15, 48], [B.snap, 47], [T_SHOT, 52]], v));
   }],
 ];
 export function camPose(v) {
@@ -221,23 +226,32 @@ export const CREW = [
   { id: 'speed', name: 'SPEED', danger: [3.6, 7.3], caught: B.touch1 },
   { id: 'kreek', name: 'KREEK', danger: [7.6, 12.2], caught: B.touch2 },
   { id: 'joe', name: 'JOE', danger: [15.6, 20.3], caught: B.touch3 },
-  { id: 'mateo', name: 'MATEO', danger: [21.4, 36.1], caught: B.touch4 },
+  { id: 'mateo', name: 'MATEO', danger: [20.7, 35.0], caught: B.touch4 },
   { id: 'caseoh', name: 'CASEOH', danger: [-1, -1], caught: -1 },
 ];
+// the name tags: when each one's tag may show (Mateo's whenever you look down the corridor after him)
+export const TAGS = { speed: [[3.8, 7.3]], kreek: [[7.6, 12.2]], joe: [[15.6, 20.3]], mateo: [[3.25, 3.95], [7.45, 8.5], [12.9, 15.45], [20.7, 35.0]] };
 export const caughtCount = (v) => CREW.filter((c) => c.caught > 0 && v >= c.caught + 0.35).length;
 
 // ---------------- CaseOh's shots (each bursts one Kei near you into gold coins) ----------------
 // impact times; keis.js picks the Kei for each (a nearer one each time, alternating left / right / above)
 export const SHOT_T = (() => {
-  const o = [B.shot1, 15.05];
+  const o = [B.shot1, 15.05, ...B.aimed];
   let t = B.volley0, i = 0;
   while (t < B.volley1) { o.push(t); t += [0.24, 0.2, 0.3, 0.22, 0.17, 0.26][i % 6]; i++; }
-  return o;
+  return o.sort((a, b) => a - b);
 })();
 // the gun is up (aimed at the corridor) while he fires; tips down to reload; comes up at you from 39.0
-export function gunUp(v) {
-  return Math.max(smooth(13.6, 14.1, v) * (1 - smooth(B.reload, B.reload + 0.25, v)), smooth(B.gunUp0, B.gunUp1, v));
-}
+export function gunUp(v) { return smooth(13.6, 14.1, v); }
+// the spent cell he drops out of the gun: it bounces toward the lens (positions sampled; the bounce times are for the sound)
+export const CELL = (() => {
+  const S = [], bounces = []; let p = [0.24, 1.55, 1.3], u = [-0.12, 1.3, -2.4]; const dt = 1 / 240;
+  for (let t = 0; t < 2.2; t += dt) {
+    S.push(p.slice()); u[1] -= 9.8 * dt; p = [p[0] + u[0] * dt, p[1] + u[1] * dt, p[2] + u[2] * dt];
+    if (p[1] < 0.04 && u[1] < 0) { p[1] = 0.04; if (-u[1] > 0.6) bounces.push([B.eject + t, -u[1]]); u = [u[0] * 0.8, -u[1] * 0.45, u[2] * 0.75]; if (Math.abs(u[1]) < 0.3) u[1] = 0; }
+  }
+  return { S, dt, bounces, at(v) { const i = clamp(Math.round((v - B.eject) / dt), 0, S.length - 1); return S[i]; } };
+})();
 
 // ---------------- the white at the end ----------------
 export const whiteAt = (v) => smooth(T_SHOT + 0.22, T_END, v);
@@ -254,7 +268,7 @@ export const lineAt = (v) => `CREW CAUGHT: ${caughtCount(v)} of 4`;
 export const POPS = [
   [8.75, 11.05, 'HELLO? HELLO?'],
   [16.85, 19.2, 'YOU CAN SEE HIM'],
-  [B.reload, 35.25, 'RELOADING!'],
+  [B.reload, 40.75, 'RELOADING!'],
 ];
 export function popupAt(v) {
   for (const [a, b, text] of POPS) {
@@ -268,7 +282,7 @@ export function popupAt(v) {
 export const CAPTIONS = [
   [12.35, 15.3, 'Everyone a Kei touches becomes a Kei.'],
   [21.4, 24.9, 'Every shot turns one of you into coins.'],
-  [36.9, 39.6, 'You caught all four.'],
+  [36.35, 38.95, 'You caught all four.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;

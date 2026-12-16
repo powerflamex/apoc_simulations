@@ -132,7 +132,7 @@ function update(v) {
   youL.position.copy(camera.position).add(new THREE.Vector3(0, 0.6, 0)); youL.intensity = 2.2 * smooth(0.5, 1.6, c.f);
 
   keis.frame(v, s, crew, camera);
-  fx.frame(v);
+  fx.frame(v, camera.position);
   base.frame(v, s);
   gun.frame(v, crew.P.caseoh, camera.position);
 
@@ -161,7 +161,7 @@ function project(id) {
   const P = crew.P[id];
   if (!P.root.visible) return null;
   tmpV.copy(crew.headPos[id]);
-  if (tmpV.distanceTo(camera.position) < 2.4) return null;
+  if (tmpV.distanceTo(camera.position) < (id === 'mateo' && crew.P.mateo.root.position.z > camera.position.z ? 1.0 : 2.4)) return null;
   tmpV.project(camera);
   if (tmpV.z > 1 || tmpV.x < -1.1 || tmpV.x > 1.1 || tmpV.y < -1.1 || tmpV.y > 1.1) return null;
   return { x: (tmpV.x * 0.5 + 0.5) * W, y: (1 - (tmpV.y * 0.5 + 0.5)) * H_PX };

@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { VIDEO_DURATION, T_END, T_SHOT, B, SHOT_T, CREW } from './src/timeline.js';
+import { VIDEO_DURATION, T_END, T_SHOT, B, SHOT_T, CREW, CELL } from './src/timeline.js';
 import { rng, smooth, clamp, keys } from './src/util.js';
 
 const SR = 48000, TAU = Math.PI * 2;
@@ -41,7 +41,7 @@ function readWav(file) {
 // the voice lines: [file, video start (s), gain, pan, (use only the first n seconds, fading out)]
 // (mateo_help2: "Help! The Keis are chasing me! Keis! Keis! Keis!"; speed_no: "No! No!"; speed_scream: his yell as the gold
 // takes him; kreek2: two "Hello?"s; joe: "He can't see me" x3; mateo_algo: "O algo! O algo!"; caseoh_gun: "I got a gun!" (at
-// the first shots, and again as the blaster comes up at you); caseoh_reload: "Reloading!")
+// the first shots); mateo_yell: as he slips on the coins; caseoh_reload: "Reloading!" (only after the empty clicks at the end))
 export const VOICE = [
   ['mateo_help2', -0.12, 1.0, 0.0],
   ['speed_no', 3.98, 1.0, 0.1],
@@ -53,11 +53,12 @@ export const VOICE = [
   ['mateo_algo', 21.45, 1.0, 0.0],
   ['caseoh_yell', 24.0, 0.75, 0.0],
   ['caseoh_reload', B.reload, 1.0, 0.0],
-  ['mateo_yell', 35.5, 0.85, 0.0],
-  ['caseoh_gun', 40.5, 1.05, 0.0],
+  ['mateo_yell', B.stumble + 0.08, 0.85, 0.0],
 ];
 // the clip's own gunfire, sliced for each burst: [src start, src end, video start, gain]
-const GUNFIRE = [[2.6, 3.25, 14.0, 0.55], [0.0, 5.69, 21.0, 0.6], [0.0, 5.69, 26.69, 0.62], [0.8, 2.3, 32.38, 0.62]];
+// (the last three, at the Keis round you, are single short slices)
+const GUNFIRE = [[2.6, 3.25, 14.0, 0.55], [0.0, 5.69, 21.0, 0.6], [0.0, 5.69, 26.69, 0.62], [0.8, 2.3, 32.38, 0.62], [3.4, 4.85, 33.88, 0.6],
+  ...B.aimed.map((t, i) => [0.04 + i * 0.6, 0.26 + i * 0.6, t - 0.04, 0.8])];
 
 export function makeSoundtrack(outFile) {
   const LEAD = 0.6, T0 = -LEAD;
@@ -89,7 +90,7 @@ export function makeSoundtrack(outFile) {
   const CL = [];
   const addClink = (t, g, pan, f = 2400 + R0() * 2600) => CL.push({ t, f, g, pan });
   // the swarm round you: dense while you fly in it, thinning as CaseOh shoots it down, a handful at the end
-  const dens = (v) => keys([[0, 0.9], [B.whipEnd, 1.0], [B.volley0, 1.0], [B.volley1, 0.28], [T_SHOT, 0.3]], v);
+  const dens = (v) => keys([[0, 0.9], [B.whipEnd, 1.0], [B.volley0, 1.0], [B.volley1, 0.28], [B.aimed[2], 0.22], [B.aimed[2] + 0.1, 0.03], [T_SHOT, 0.03]], v);
   for (let t = -LEAD; t < VIDEO_DURATION; ) {
     const d = dens(Math.max(0, Math.min(t, T_END)));
     const rate = 12 + 70 * d;
@@ -109,10 +110,11 @@ export function makeSoundtrack(outFile) {
   // Kreek's hand slapping the glass (the peaks of his slap, 1.6 a second)
   const SLAPS = []; for (let n = 0; n < 40; n++) { const t = (0.25 + n) / 1.6; if (t > B.hello + 0.05 && t < B.tap - 0.05) SLAPS.push(t); }
   // thuds: [t, gain, fc]
-  const THUDS = [[B.hit, 1.0, 70], [B.slam, 0.7, 120], [B.door + 0.28, 0.45, 160], [B.stumble + 0.42, 0.55, 95], [T_SHOT, 1.1, 50]];
+  const THUDS = [[B.hit, 1.0, 70], [B.slam, 0.7, 120], [B.door + 0.28, 0.45, 160], [B.stumble + 0.5, 0.55, 95], [B.catchCell, 0.35, 140], [T_SHOT, 1.1, 50],
+    ...[0, 1, 2].map((k) => [B.belt + 0.12 + k * 0.17, 0.22, 180])];
   // whooshes: [t, dur, gain]
-  const WH = [[B.whip, 0.6, 0.45], [B.hit, 0.5, 0.35], [8.35, 0.55, 0.35], [B.burst, 0.5, 0.35], [B.backOut, 0.7, 0.3], [B.toLockers, 0.9, 0.4],
-    [B.door + 0.05, 0.4, 0.3], [B.run - 0.1, 0.8, 0.35], [34.3, 0.8, 0.4], [B.rush, 1.6, 0.4], ...CREW.filter((c) => c.caught > 0).map((c) => [c.caught - 0.35, 0.4, 0.3])];
+  const WH = [[B.under - 0.3, 0.7, 0.45], [B.hit, 0.5, 0.35], [8.35, 0.55, 0.35], [B.burst, 0.5, 0.35], [B.backOut, 0.7, 0.3], [B.toLockers, 0.9, 0.4],
+    [B.door + 0.05, 0.4, 0.3], [B.run - 0.1, 0.8, 0.35], [34.3, 0.8, 0.4], [B.click, 0.25, 0.3], [B.belt, 0.25, 0.3], [B.slap - 0.1, 0.25, 0.3], [B.snap, 0.35, 0.45], ...CREW.filter((c) => c.caught > 0).map((c) => [c.caught - 0.35, 0.4, 0.3])];
   // the touches: a gold shing
   const SHING = CREW.filter((c) => c.caught > 0).map((c) => c.caught);
   const clinkPh = new Float64Array(CL.length * 4);
@@ -172,13 +174,18 @@ export function makeSoundtrack(outFile) {
       const s = (Math.sin(TAU * 1568 * dt) * 0.5 + Math.sin(TAU * 2093 * dt) * 0.4 + Math.sin(TAU * 2637 * dt) * 0.3 + Math.sin(TAU * 3136 * dt * (1 + 0.02 * dt)) * 0.25) * env(dt, 0.004, 0.45) * 0.24;
       l += s; r += s; wet += s * 0.8; } }
     // --- the reload: two clicks and a slap ---
-    for (const [t, g] of [[B.reload + 0.15, 0.55], [B.reload + 0.32, 0.65], [B.reload + 0.5, 0.45], [B.gunUp1 - 0.2, 0.5]]) { const dt = v - t; if (dt >= 0 && dt < 0.08) { const s = white() * env(dt, 0.0008, 0.008) * g + Math.sin(TAU * 1600 * dt) * env(dt, 0.001, 0.015) * g * 0.5; l += s; r += s; } }
+    // --- the empty gun: click, click; the slap of the fresh cell going in ---
+    for (const [t, g] of [[B.click, 0.75], [B.click + 0.2, 0.8], [B.slap, 1.0]]) { const dt = v - t; if (dt >= 0 && dt < 0.12) { const s = white() * env(dt, 0.0008, t === B.slap ? 0.02 : 0.008) * g + Math.sin(TAU * (t === B.slap ? 900 : 1600) * dt) * env(dt, 0.001, t === B.slap ? 0.05 : 0.015) * g * 0.6; l += s; r += s; wet += s * 0.3; } }
+    // --- the spent cell hitting the floor (a hollow metal clatter at each bounce) ---
+    for (const [t, sp] of CELL.bounces) { const dt = v - t; if (dt >= 0 && dt < 0.4) { const g = Math.min(1, sp / 4) * 0.5; const s = (Math.sin(TAU * 1250 * dt) * 0.5 + Math.sin(TAU * 2710 * dt) * 0.35 + Math.sin(TAU * 4180 * dt) * 0.2) * env(dt, 0.001, 0.07) * g + white() * env(dt, 0.0005, 0.006) * g * 0.6; l += s * 0.9; r += s * 1.1; wet += s * 0.4; } }
+    // --- the lights coming back on: a rising beep each ---
+    B.lights.forEach((t, i) => { const dt = v - t; if (dt >= 0 && dt < 0.15) { const s = Math.sin(TAU * (880 * Math.pow(1.26, i)) * dt) * env(dt, 0.004, 0.06) * 0.22; l += s; r += s; wet += s * 0.3; } });
     // --- the pod door's motor (from 38.4) and the blaster charging before the last shot ---
     if (v > B.doorShut0 && v < T_SHOT + 0.05) {
       const k = smooth(B.doorShut0, B.doorShut0 + 0.3, v) * (1 - smooth(T_SHOT - 0.02, T_SHOT + 0.04, v));
       phM += (95 + 8 * Math.sin(v * 3)) / SR;
       const s = (Math.sin(TAU * phM) * 0.6 + Math.sin(TAU * phM * 2.02) * 0.3) * 0.05 * k * duck; l += s; r += s;
-      const ch = smooth(B.rush - 0.6, T_SHOT, v);
+      const ch = smooth(B.lights[0], T_SHOT, v);
       if (ch > 0) { phC += (300 + 1500 * ch * ch) / SR; const c = (Math.sin(TAU * phC) + 0.4 * Math.sin(TAU * phC * 1.5)) * 0.09 * ch * k; l += c; r += c; wet += c * 0.3; }
     }
     // --- the last shot: a deep boom under the clip's blast ---

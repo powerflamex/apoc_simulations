@@ -4523,6 +4523,10 @@ window. Everyone you touch turns gold, gets the Kei face and floats up. CaseOh s
 shot turns a Kei into gold coins), and at the end he shoots you. Counter THE POD LEAVES IN 0:46 -> 0:00 at the last shot,
 CREW CAUGHT: 0 of 4 -> 4 of 4, the roster tiles turn gold (KEI), CaseOh's stays green (ESCAPING). Same voice clips and gunfire
 as jupiter-rescue. Beat list: `week 10/kei-pov/BEATS.md`. 46.4 s, loops on the white.
+Dec 15 fix pass: Mateo slides under you on his knees at 0:02 and sprints off (seen the whole way, his name tag on him in
+every later look down the corridor); he slips on the coins by the hatch and you catch him in the open; the end is now a
+race: CaseOh shoots your last three Keis, his gun clicks empty ("Reloading!" moved here), and you rush him through the
+whole reload as the pod door closes.
 
 **YouTube title (73 chars)**
 What if you were a Kei on the Jupiter 2011 mission? 🔑 #jupiter2011 #keis

@@ -3,7 +3,7 @@
 // you burst into coins (they spray out from the lens).
 import * as THREE from 'three';
 import { rng, smooth, clamp, lerp } from './util.js';
-import { B, SHOT_T, BOOTH, T_SHOT, camPose } from './timeline.js';
+import { B, SHOT_T, BOOTH, T_SHOT, camPose, mateoX } from './timeline.js';
 
 const GRAV = 6.0;            // (the moon's 1.6 m/s^2 looks like slow motion; a livelier fall reads better)
 
@@ -37,6 +37,19 @@ export function makeFX(scene, keis) {
       C.push({ t0, p0, v0, tl, land, spin: new THREE.Vector3(r() * 20, r() * 20, r() * 20), rest: new THREE.Euler((r() - 0.5) * 0.15, r() * 6, (r() - 0.5) * 0.15) });
     }
   }
+  // ---- the floor near the hatch fills with coins as the run goes on (the Keis he shoots there rain down on it) ----
+  const fall = (t0, p0, v0, k, flat) => {
+    const a = -0.5 * GRAV, b = v0.y, c = p0.y - 0.008;
+    const tl = (-b - Math.sqrt(b * b - 4 * a * c)) / (2 * a);
+    const land = p0.clone().addScaledVector(v0, tl); land.y = 0.008 + (k % 3) * 0.011; land.x = clamp(land.x, -3.6, 3.6);
+    C.push({ t0, p0, v0, tl, land, spin: new THREE.Vector3(r() * 20, r() * 20, r() * 20), rest: new THREE.Euler((r() - 0.5) * flat, r() * 6, (r() - 0.5) * flat) });
+  };
+  for (let k = 0; k < 560; k++) {
+    const z = 0.9 - 11.5 * Math.pow(r(), 1.5), x = (r() * 2 - 1) * 2.7;
+    fall(B.volley0 + 0.2 + r() * 11.5, new THREE.Vector3(x + (r() - 0.5) * 0.4, 2.0 + r() * 1.6, z + 0.4), new THREE.Vector3((r() - 0.5) * 0.8, 0.2 + r() * 0.8, -0.4 - r() * 0.4), k, 0.2);
+  }
+  // Mateo's slip: his feet kick the coins up
+  for (let k = 0; k < 40; k++) fall(B.stumble + r() * 0.25, new THREE.Vector3(mateoX(B.stumble) + (r() - 0.5) * 0.5, 0.05, -1.45 + r() * 0.3), new THREE.Vector3((r() - 0.5) * 2.2, 1.0 + r() * 2.0, -0.6 - r() * 1.8), k, 0.4);
   // ---- the last shot: you burst into coins, sprayed out from the lens ----
   {
     const cp = camPose(T_SHOT), cam = new THREE.Vector3(cp.p.x, cp.p.y, cp.p.z), F = new THREE.Vector3(cp.d.x, cp.d.y, cp.d.z).normalize();
@@ -74,7 +87,7 @@ export function makeFX(scene, keis) {
   const dm = new THREE.Object3D();
 
   return {
-    frame(v) {
+    frame(v, camPos) {
       for (let i = 0; i < NC; i++) {
         const c = C[i];
         const u = v - c.t0;
@@ -91,8 +104,10 @@ export function makeFX(scene, keis) {
       for (let k = BURSTS.length - 1; k >= 0 && n < NB; k--) {
         const [t, x, y, z, s] = BURSTS[k]; const u = v - t;
         if (u < 0) continue; if (u > 0.3) break;
-        const m = bursts[n++]; m.position.set(x, y, z); m.scale.setScalar((0.35 + u * 3.5) * s); m.material.opacity = 0.42 * (1 - smooth(0.02, 0.22, u));
-        if (n === 1) { shotL.position.set(x, y, z); shotL.intensity = 14 * (1 - smooth(0.0, 0.25, u)); }
+        // (a burst right beside you would wash the whole frame out: smaller and fainter up close)
+        const near = camPos ? smooth(0.8, 3.2, Math.hypot(x - camPos.x, y - camPos.y, z - camPos.z)) : 1;
+        const m = bursts[n++]; m.position.set(x, y, z); m.scale.setScalar((0.35 + u * 3.5 * (0.35 + 0.65 * near)) * s); m.material.opacity = 0.42 * (0.3 + 0.7 * near) * (1 - smooth(0.02, 0.22, u));
+        if (n === 1) { shotL.position.set(x, y, z); shotL.intensity = 14 * (0.25 + 0.75 * near) * (1 - smooth(0.0, 0.25, u)); }
       }
       for (let k = n; k < NB; k++) bursts[k].material.opacity = 0;
       // glass

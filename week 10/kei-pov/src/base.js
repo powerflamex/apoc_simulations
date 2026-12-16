@@ -413,8 +413,9 @@ export function makeBase(scene) {
       // the pod: the door slams shut over the hatch; then the whole pod launches
       const dd = pod.userData.door;
       // (the pod's door starts to slide shut over the hatch at the end)
-      const sh = 0.42 * smooth(B.doorShut0, T_SHOT, v);
-      dd.position.set(lerp(HATCH.x + 1.95, HATCH.x, sh), HATCH.y, HATCH.z - 0.12 - 0.02);
+      // (from your right, the gap narrowing as he reloads; it stops short of his gun)
+      const sh = 0.12 * smooth(36.6, B.doorShut0, v) + 0.88 * clamp((v - B.doorShut0) / (T_SHOT - B.doorShut0));
+      dd.position.set(lerp(HATCH.x - 1.95, HATCH.x - 0.8, sh), HATCH.y, HATCH.z - 0.12 - 0.02);
       const [p1, p2, pa] = pod.userData.lights;
       pa.intensity = 0; p1.intensity = 1.6; p2.intensity = 1.3;
     },

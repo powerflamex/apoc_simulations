@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { smooth, clamp, lerp, wobble, keys } from './util.js';
-import { B, RISE, RISE_H, riseOf, driftOf, SPEED0, SPEED_IN, KREEK_RUN, KREEK_WIN, JOE0, CASEOH0, CREW, path, heading, mateoZ, mateoX, camPose } from './timeline.js';
+import { B, RISE, RISE_H, riseOf, driftOf, T_SHOT, SPEED0, SPEED_IN, KREEK_RUN, KREEK_WIN, JOE0, CASEOH0, CREW, path, heading, mateoZ, mateoX, camPose } from './timeline.js';
 import { buildKeiHead } from './keis.js';
 
 const sm = smooth;
@@ -38,10 +38,10 @@ let PATCH = null, FLAG = null;
 function eyesAndBrows(g, o) {
   const { ey = 0.13, ex = 0.042, ez = 0.1, er = 0.017, brow = 0x2a1a10, bw = 0.045, lid = 0, skin } = o;
   for (const s of [-1, 1]) {
-    const e = new THREE.Mesh(new THREE.SphereGeometry(er, 12, 8), EYEW); e.position.set(s * ex, ey, ez); e.scale.set(1.25, 0.8, 0.6); g.add(e);
-    const p = new THREE.Mesh(new THREE.SphereGeometry(er * 0.55, 10, 6), PUPIL); p.position.set(s * ex, ey - 0.001, ez + er * 0.45); p.scale.set(1, 1, 0.5); g.add(p);
+    const e = new THREE.Mesh(new THREE.SphereGeometry(er, 12, 8), EYEW); e.position.set(s * ex, ey, ez); e.scale.set(1.25, 0.8, 0.6); e.userData.eye = 1; g.add(e);
+    const p = new THREE.Mesh(new THREE.SphereGeometry(er * 0.55, 10, 6), PUPIL); p.position.set(s * ex, ey - 0.001, ez + er * 0.45); p.scale.set(1, 1, 0.5); p.userData.pupil = 1; g.add(p);
     if (lid) { const l = new THREE.Mesh(new THREE.SphereGeometry(er * 1.12, 12, 6, 0, 6.283, 0, 1.4), std(skin, 0.6)); l.position.set(s * ex, ey + 0.002, ez - 0.002); l.scale.set(1.3, 0.9 * lid, 0.75); g.add(l); }
-    const b = new THREE.Mesh(new RoundedBoxGeometry(bw, 0.011, 0.014, 2, 0.004), std(brow, 0.8)); b.position.set(s * ex, ey + 0.032, ez + 0.006); b.rotation.z = s * -0.12; g.add(b);
+    const b = new THREE.Mesh(new RoundedBoxGeometry(bw, 0.011, 0.014, 2, 0.004), std(brow, 0.8)); b.position.set(s * ex, ey + 0.032, ez + 0.006); b.rotation.z = s * -0.12; b.userData.brow = s; g.add(b);
   }
 }
 function earsNose(g, skin, o = {}) {
@@ -440,17 +440,27 @@ export function makeCrew(scene, keiMat) {
     { const F = P.mateo;
       let x = mateoX(v), z = mateoZ(v), yaw = 0.05 * Math.sin(v * 2);
       let q = run(v * 9.4, v < 3.3 ? 0.9 : 0.6, 1);
-      // ducking under you
-      const dk = smooth(2.55, 2.85, v) * (1 - smooth(3.3, 3.6, v));
-      q = mixP(q, { ...q, lean: 0.75, pelvisY: -0.3, head: [0.5, 0, 0], arms: [[-2.8, 0, 0.6, 1.6], [-2.8, 0, -0.6, 1.6]] }, dk);
+      // the knee slide under you: down onto his knees, leaning back, arms up, sliding on; then he scrambles up and sprints
+      const KN = { lean: -0.32, pelvisY: -0.47, head: [-0.35, 0.15 * Math.sin(v * 9), 0], arms: [[-2.75 + 0.15 * Math.sin(v * 11), 0, 0.55, 0.4], [-2.75 - 0.15 * Math.sin(v * 11), 0, -0.55, 0.4]], legs: [[-1.45, 0.16, 2.45], [-1.4, -0.16, 2.45]] };
+      const sl = smooth(B.slide, B.slide + 0.22, v) * (1 - smooth(B.getUp - 0.05, B.whipEnd, v));
+      q = mixP(q, KN, sl);
+      const UP = { lean: 0.6, pelvisY: -0.3, head: [0.1, 0, 0], arms: [[-0.5, 0, 0.5, 1.2], [0.3, 0, -0.5, 1.2]], legs: [[-1.3, 0.1, 1.6], [-0.2, -0.1, 0.9]] };
+      q = mixP(q, UP, smooth(B.getUp - 0.08, B.getUp + 0.08, v) * (1 - smooth(B.whipEnd - 0.05, B.whipEnd + 0.15, v)));
+      // on the run: one look back over his shoulder at you
+      { const k = smooth(B.lookBack, B.lookBack + 0.25, v) * (1 - smooth(B.lookBack + 0.85, B.lookBack + 1.1, v));
+        if (k > 0) q = { ...q, chestTwist: 0.55 * k, head: [0.05, 1.9 * k, 0] }; }
+      // he skids on the first coins (feet go out, arms windmill) and keeps going
+      { const k = smooth(B.skid, B.skid + 0.12, v) * (1 - smooth(B.skid + 0.45, B.skid + 0.7, v));
+        if (k > 0) q = mixP(q, { lean: -0.35, pelvisY: -0.12, head: [-0.2, 0.3, 0], arms: [[-2.4 + 0.9 * Math.sin(v * 22), 0, 1.2, 0.3], [-2.4 - 0.9 * Math.sin(v * 22), 0, -1.2, 0.3]], legs: [[-0.9, 0.25, 0.15], [0.35, -0.2, 0.3]] }, k); }
       if (v >= B.stumble) {
-        // trips onto his knees (facing the hatch), then turns round on them to face you, arms up
-        const k = smooth(B.stumble, B.stumble + 0.4, v);
-        const trip = { lean: 0.9, pelvisY: -0.4, head: [-0.2, 0, 0], arms: [[-1.4, 0, 0.3, 0.3], [-1.4, 0, -0.3, 0.3]], legs: [[-1.2, 0.1, 2.0], [-0.6, -0.1, 1.2]] };
-        const knees = { lean: 0.15 + 0.05 * Math.sin(v * 3), pelvisY: -0.45, head: [-0.25, 0.3 * Math.sin(v * 2.4), 0],
+        // the slip: his feet shoot forward on the coins, he goes down onto his knees, then turns round on them to face you, arms up
+        const k = smooth(B.stumble, B.stumble + 0.25, v);
+        const slip = { lean: -0.5, pelvisY: -0.2, head: [-0.4, 0, 0], arms: [[-2.6 + 0.6 * Math.sin(v * 20), 0, 1.1, 0.3], [-2.6 - 0.6 * Math.sin(v * 20), 0, -1.1, 0.3]], legs: [[-1.2, 0.2, 0.1], [-0.4, -0.2, 0.2]] };
+        const knees = { lean: 0.1 + 0.05 * Math.sin(v * 3), pelvisY: -0.47, head: [-0.2, 0.2 * Math.sin(v * 2.4), 0],
           arms: [[-2.3 + 0.2 * Math.sin(v * 7), 0, 0.7, 1.3], [-2.3 - 0.2 * Math.sin(v * 7), 0, -0.7, 1.3]], legs: [[-1.4, 0.15, 2.4], [-1.4, -0.15, 2.4]] };
-        q = mixP(mixP(q, trip, k), knees, smooth(B.stumble + 0.4, B.stumble + 0.85, v));
-        yaw = ang(0, Math.PI + 0.15, smooth(B.stumble + 0.45, 35.45, v));
+        q = mixP(mixP(q, slip, k), knees, smooth(B.stumble + 0.3, B.stumble + 0.65, v));
+        yaw = ang(0, Math.PI + 0.15, smooth(B.stumble + 0.5, 35.4, v));
+        z += 0.35 * smooth(B.stumble, B.stumble + 0.5, v);       // (he slides on a little)
       }
       const C = caught('mateo', F, v, q);
       F.pose(C.q); place(F, x + C.dx, z, yaw + C.yawAdd, C.dy);
@@ -461,8 +471,20 @@ export function makeCrew(scene, keiMat) {
     }
     // ---------------- CaseOh: in the pod's hatch, the blaster in his hands (gun.js) ----------------
     { const F = P.caseoh;
-      const q = { lean: 0.04, pelvisY: -0.02, legs: [[-0.12, 0.12, 0.1], [0.1, -0.12, 0.05]], head: [0.12, 0.08 * Math.sin(v * 0.7), 0] };
+      const fear = keys([[B.click + 0.05, 0], [B.click + 0.2, 0.55], [B.belt, 0.7], [B.catchCell, 0.85], [B.slap, 1.0]], v) * (1 - smooth(T_SHOT - 0.1, T_SHOT, v) * 0.3);
+      // (between the reload steps he looks up at you; during them, down at his hands)
+      const down = v > B.eject - 0.1 && v < B.lights[0] ? Math.max(smooth(B.eject - 0.1, B.eject + 0.05, v) * (1 - smooth(B.eject + 0.3, B.eject + 0.45, v)),
+        smooth(B.belt + 0.05, B.belt + 0.2, v) * (1 - smooth(B.pull + 0.35, B.pull + 0.45, v)), smooth(B.drop, B.drop + 0.1, v) * (1 - smooth(B.catchCell + 0.05, B.catchCell + 0.2, v)),
+        smooth(B.slap - 0.2, B.slap - 0.1, v) * (1 - smooth(B.slap + 0.1, B.slap + 0.25, v))) : 0;
+      const q = { lean: 0.04 - 0.08 * fear, pelvisY: -0.02, legs: [[-0.12, 0.12, 0.1], [0.1, -0.12, 0.05]],
+        head: [lerp(-0.05, 0.6, down) + 0.08 * fear * Math.sin(v * 31), 0.08 * Math.sin(v * 0.7) + 0.1 * fear * Math.sin(v * 23), 0] };
       F.pose(q); place(F, CASEOH0.x, CASEOH0.z, Math.PI);
+      const wide = fear * (1 - down * 0.6);
+      for (const o of F.head.children) {
+        if (o.userData.eye) o.scale.set(1.25 * (1 + 0.6 * wide), 0.8 * (1 + 1.7 * wide), 0.6 + 0.2 * wide);
+        if (o.userData.pupil) { o.scale.set(1 - 0.3 * wide, 1 - 0.3 * wide, 0.5); o.position.z = 0.12 + 0.016 * 0.45 + 0.004 * wide; }
+        if (o.userData.brow) { o.position.y = 0.15 + 0.032 + 0.034 * wide; o.rotation.z = o.userData.brow * (-0.12 + 0.35 * wide); }
+      }
       F.root.visible = true;
     }
     for (const k in P) { const F = P[k]; F.head.getWorldPosition(tmp); headPos[k] = tmp.clone().add(new THREE.Vector3(0, 0.42, 0)); }
