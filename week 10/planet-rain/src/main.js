@@ -105,7 +105,7 @@ function placeCamera(v, cf, snap) {
     const yawA = -Math.atan2(dx, -dz), pitA = Math.atan2(dy, Math.hypot(dx, dz));
     // (lean out and up a little, so the two beside you drop out of the shot)
     // (only for low beats: looking up at something high, rising would put the roof in the way)
-    const low = Math.atan2(ay - y, Math.hypot(ax - x, az - z)) < 0.06 ? 1 : 0;
+    const low = Math.atan2(ay - y, Math.hypot(ax - x, az - z)) < 0.14 ? 1 : 0;   // (the tower is ~0.16 rad up; the awnings ~0.11)
     y += 0.4 * w * low; z -= 0.35 * w;
     const pitB = Math.atan2(ay - y, Math.hypot(ax - x, az - z));
     yaw += (yawA - yaw) * w; pitch += (pitB - pitch) * w;
@@ -150,7 +150,7 @@ function update(v, cover = -1) {
   finish.uniforms.uAb.value = s.snap * 0.7;
   finish.uniforms.uTitle.value = window.__cover ? 1.15 : s.title;
   finish.uniforms.uPick.value = window.__cover ? 0 : (1 - s.flash);
-  finish.uniforms.uPickY.value = 0.717 + (0.889 - 0.717) * (1 - s.title);
+  finish.uniforms.uPickY.value = 0.7 + (0.872 - 0.7) * (1 - s.title);
   overlay(v, s);
   return s;
 }

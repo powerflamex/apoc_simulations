@@ -6,7 +6,7 @@ import { STOPS, lineAt, tempAt, fmtF, captionAt } from './timeline.js';
 import { smooth } from './util.js';
 
 const PW = 1080, PH = 100;
-const SLOT_X = (i) => 140 + i * 165;
+const SLOT_X = (i) => 540 + (i - 2) * 160;      // centred on the frame
 const ICON_R = [19, 18, 22, 21, 19];
 const CY = 34;
 export const SLIDE = 330;            // the bar, counter and line move up this far when the title goes
@@ -117,7 +117,7 @@ export function makeOverlay() {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0,0,0,1)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1;
     ctx.fillStyle = '#ffe2a0';
-    const nx = Math.min(805, Math.max(100, SLOT_X(ci)));
+    const nx = Math.min(812, Math.max(150, SLOT_X(ci)));
     ctx.fillText(STOPS[ci].name, nx, 85);
     ctx.fillText(STOPS[ci].name, nx, 85);
     ctx.restore();
