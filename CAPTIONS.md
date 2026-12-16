@@ -4482,6 +4482,38 @@ questionnaire: "None of the above" (no swearing; nobody is shown hurt).
 Cover: `week 10/jupiter-rescue/out/jupiter-rescue_v4_cover.png` (`node render.mjs --cover 45.2`: Joe in the pod with the bored gold Kei
 face, the porthole and the yellow hatch rim behind him; the title text moved up to clear his face).
 
+## Next Short. What if Earth had other planets' rain? — `week 10/planet-rain/out/planet-rain_v4_1080x1920_60fps_tiktok.mp4`
+
+Follows planet-weather (its wipe and its bar of worlds), built Dec 15 from the owner's brief. One spot: you under a glass bus
+shelter on a busy shopping street, two people just in front of you. Five worlds' rain, ~9 s each; the street resets at each
+wipe, your shelter's roof keeps its damage: Venus acid (umbrellas eaten to bare ribs, taxi paint runs, awnings to rags, the
+roof pitted), Titan methane (huge slow drops, frost, cold fog that the food cart's flame lights into a flash fire), Neptune
+diamonds (white-hot stones, shop windows burst, people dive under the bus, a spider-web crack above you), WASP-76b iron (the
+street on fire, a glowing hole burnt through your roof), HD 189733b glass (a glittering storm tips the bus, carries off the
+cart and taxi, rips the roof off, white). Counter THE RAIN'S TEMPERATURE: 167, −290, 8,500, 2,700, 1,800°F. Beat list and
+sources: `week 10/planet-rain/BEATS.md` (changed from the brief: 4,500 mph not 5,400 (NASA), 2,700°F iron, 8,500°F
+diamonds so nobody grabs them, "eats metal" dropped). 46.2 s, loops on the white.
+
+**YouTube title (57 chars)**
+What if Earth had other planets' rain? 🌧️ #whatif #space
+
+**YouTube description**
+What if the rain from other worlds fell on your street?
+Venus: acid at 167°F that eats cloth and paint.
+Titan: liquid gas at −290°F. One spark lights it.
+Neptune: deep inside, it may rain diamonds at 8,500°F.
+WASP-76b: melted iron at 2,700°F.
+HD 189733b: glass, blown sideways at 4,500 mph.
+
+Which rain could you survive? 👇
+
+#whatif #space #planets #rain #science
+
+Ad questionnaire: "None of the above" (no swearing; nobody is shown hurt: people run, dive and are lost in the glitter).
+
+Cover: `week 10/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`: Neptune's white-hot stones hammering
+the street, people running for the bus, holed umbrellas; "What if Earth had Neptune's rain?").
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
