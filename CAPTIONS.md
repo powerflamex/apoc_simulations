@@ -4511,8 +4511,9 @@ Which rain could you survive? 👇
 
 Ad questionnaire: "None of the above" (no swearing; nobody is shown hurt: people run, dive and are lost in the glitter).
 
-Cover: `week 10/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`: Neptune's white-hot stones hammering
-the street, people running for the bus, holed umbrellas; "What if Earth had Neptune's rain?").
+Cover: `week 10/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`, remade Dec 16 after the fix pass:
+the volley, the taxi punched full of holes with its windscreen bursting, people running for the bus with their arms over their
+heads, holed umbrellas; "What if Earth had Neptune's rain?"). Fix pass Dec 16: same title, description and numbers.
 
 ## Next Short. What if you were a Kei on the Jupiter 2011 mission? — `week 10/kei-pov/out/kei-pov_v4_1080x1920_60fps_tiktok.mp4`
 

@@ -8,10 +8,11 @@ import { makeBus } from './bus.js';
 import { makeFleet } from './cars.js';
 import { makeUmbrellas } from './umbrella.js';
 import { TAXI, CART, BUS, CARS, LANE } from './layout.js';
-import { B, LAND, stormD } from './timeline.js';
+import { B, LAND, stormD, STOPS } from './timeline.js';
+const STOPS_LAND = Object.fromEntries(STOPS.map((s) => [s.key, s.land]));
 import { smooth, clamp, lerp } from './util.js';
 
-export const TU = { uPaint: { value: 0 }, uFrost: { value: 0 }, uCrack: { value: 0 }, uDents: { value: 0 }, uChar: { value: 0 }, uT: { value: 0 } };
+export const TU = { uWsGone: { value: 0 }, uPaint: { value: 0 }, uFrost: { value: 0 }, uCrack: { value: 0 }, uDents: { value: 0 }, uChar: { value: 0 }, uT: { value: 0 } };
 
 const NOISE = /* glsl */ `
 float th(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -26,8 +27,10 @@ function taxiPatch(mat, part) {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vOP; varying vec3 vON;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvOP = position; vON = normal;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vOP; varying vec3 vON; uniform float uPaint, uFrost, uCrack, uDents, uChar, uT;
+      varying vec3 vOP; varying vec3 vON; uniform float uPaint, uFrost, uCrack, uDents, uChar, uT, uWsGone;
       ${NOISE}`)
+      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        ${part === 1 ? 'if (uWsGone > 0.0 && vOP.z < -0.25 && tn(vOP * 14.0) < uWsGone * 1.2 - 0.1) discard;' : ''}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
       {
         vec3 P = vOP; vec3 Nn = normalize(vON);
@@ -36,9 +39,13 @@ function taxiPatch(mat, part) {
         // the acid runs the yellow paint off in streaks from the top down, grey primer and bare metal under it
         float col = tn(vec3(P.x * 3.0, P.z * 9.0, 0.0)) * 0.6 + tn(vec3(P.x * 11.0, P.z * 23.0, 4.0)) * 0.4;
         float run = smoothstep(0.0, 0.12, uPaint * 1.6 - (1.0 - top) * 1.1 - col * 0.6 + 0.1 * tn(P * vec3(2.0, 18.0, 2.0)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.42, 0.42, 0.4), vec3(0.6, 0.58, 0.52), tn(P * 30.0)), run);
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.24, 0.245, 0.25), vec3(0.36, 0.35, 0.33), tn(P * 30.0)), run);
         float drip = smoothstep(0.92, 1.0, tn(vec3(P.x * 2.0 + P.z * 14.0, P.y * 1.5, 1.0))) * smoothstep(0.0, 0.3, uPaint);
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.75, 0.6, 0.1), drip * (1.0 - run) * 0.7);
+        // blisters: dark-ringed bubbles in the paint ahead of the runs
+        vec3 bc = floor(P * 22.0); float bh = th(bc);
+        float bl = step(bh, uPaint * 0.5) * (1.0 - smoothstep(0.18, 0.32, length(fract(P * 22.0) - 0.5)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.5, 0.36, 0.05), bl * (1.0 - run) * 0.8);
         ` : ''}
         // frost stars where the big drops land (Titan)
         float fc = tn(P * 3.3 + 7.0);
@@ -111,8 +118,8 @@ function makeTaxi() {
   { const c = sc.getContext('2d'); c.fillStyle = '#fff6c0'; c.fillRect(0, 0, 256, 64); c.fillStyle = '#1a1a1a'; c.font = 'bold 50px Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TAXI', 128, 34); }
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace;
   const signM = new THREE.MeshStandardMaterial({ color: 0xffffff, map: st, emissive: 0xffffff, emissiveMap: st, emissiveIntensity: 0.9, roughness: 0.4 });
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.2).translate(0, 1.6, 0.3), [darkM, darkM, darkM, darkM, signM, signM]);
-  g.add(sign);
+  const sign = new THREE.Group(); sign.position.set(0, 1.5, 0.3); g.add(sign);
+  sign.add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.2, 0.2).translate(0, 0.1, 0), [darkM, darkM, darkM, darkM, signM, signM]));
   // wheels, bumpers, lights (front at -z in the model; the group is turned to face you)
   const wl = [];
   for (const sx of [-1, 1]) for (const sz of [wf, wr]) wl.push(new THREE.CylinderGeometry(0.33, 0.33, 0.24, 16).rotateZ(Math.PI / 2).translate(sx * (wid / 2 - 0.12), 0.33, sz).toNonIndexed());
@@ -121,7 +128,7 @@ function makeTaxi() {
   const headM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff0d8, emissiveIntensity: 2.5 });
   g.add(new THREE.Mesh(mergeGeometries([-1, 1].map((sx) => new THREE.BoxGeometry(0.36, 0.13, 0.05).translate(sx * (wid / 2 - 0.3), 0.72, -h - 0.09).toNonIndexed())), headM));
   g.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
-  return { group: g, headM, signM };
+  return { group: g, headM, signM, sign };
 }
 
 function makeCart() {
@@ -193,85 +200,98 @@ export function makeProps(scene, parts) {
     fleet.commit();
   }
 
+  const busGlass0 = bus.glassM.color.clone();
   return {
     taxi, cart, bus,
     update(key, t, v) {
       TU.uT.value = t;
-      // ---- taxi ----
-      TU.uPaint.value = key === 'venus' ? smooth(-0.4, 5.5, v) : 0;
-      TU.uFrost.value = key === 'titan' ? smooth(0.4, 2.5, t) * 0.7 + smooth(2.5, 5.5, t) * 0.3 : 0;
-      TU.uCrack.value = key === 'titan' ? smooth(B.titanCatch - LAND.titan + 0.2, B.titanCatch - LAND.titan + 0.9, t) : 0;
-      TU.uDents.value = key === 'neptune' ? smooth(0.2, 2.8, t) * 0.4 + smooth(3.0, 3.8, t) * 0.6 : 0;
-      TU.uChar.value = key === 'iron' ? smooth(B.ironTaxi - LAND.iron - 0.3, B.ironTaxi - LAND.iron + 2.5, t) : 0;
+      const L = (b) => b - STOPS_LAND[key];
+      // ---- the taxi: three-quarter on to you at the kerb ----
+      TU.uPaint.value = key === 'venus' ? 0.24 + 0.76 * smooth(-0.5, 7.2, v) : 0;
+      TU.uFrost.value = key === 'titan' ? smooth(0.5, 2.4, t) * 0.75 + smooth(2.4, 5.5, t) * 0.25 : 0;
+      TU.uCrack.value = key === 'titan' ? smooth(0.6, 1.6, t) : 0;
+      TU.uDents.value = key === 'neptune' ? smooth(0.2, 2.8, t) * 0.4 + smooth(L(B.nepVolley), L(B.nepVolley) + 0.8, t) * 0.6 : 0;
+      TU.uWsGone.value = key === 'neptune' ? smooth(L(B.nepVolley) + 0.35, L(B.nepVolley) + 0.55, t) : 0;
+      TU.uChar.value = key === 'iron' ? smooth(L(B.ironTaxi) - 0.3, L(B.ironTaxi) + 2.5, t) : key === 'titan' ? smooth(L(B.titanFire) + 0.4, L(B.titanFire) + 2.6, t) * 0.7 : 0;
       taxi.signM.emissiveIntensity = key === 'iron' ? 0.2 : 0.9;
-      taxi.headM.emissiveIntensity = key === 'iron' || key === 'titan' ? 3 : 1.2;
-      let tx = TAXI.x, ty = 0, tz = TAXI.z, tyaw = Math.PI, trx = 0, trz = 0;
-      if (key === 'neptune') {
-        // the roof caves in under the volley: it sinks on its springs
-        const k = smooth(B.nepVolley - LAND.neptune, B.nepVolley - LAND.neptune + 0.25, t);
-        ty = -0.08 * k; trx = 0.03 * k;
-      }
+      taxi.headM.emissiveIntensity = key === 'iron' || key === 'titan' ? 3 : 1.6;
+      // Venus: the roof sign sags as its mounting is eaten
+      const sg = key === 'venus' ? smooth(2.0, 5.5, v) : 0;
+      taxi.sign.rotation.set(0.25 * sg, 0, -0.55 * sg); taxi.sign.position.y = 1.5 - 0.08 * sg;
+      let tx = TAXI.x, ty = 0, tz = TAXI.z, tyaw = TAXI.yaw, trx = 0, trz = 0;
+      if (key === 'neptune') { const k = smooth(L(B.nepVolley), L(B.nepVolley) + 0.25, t); ty = -0.07 * k; trx = 0.03 * k; }
+      if (key === 'iron') { const k = smooth(L(B.ironTaxi) + 1.0, L(B.ironTaxi) + 3.5, t); ty = -0.2 * k; trz = 0.05 * k; trx = -0.03 * k; }
       if (key === 'glass') {
-        // picked up and carried off: up, over to the right, tumbling (out of the frame in ~1 s)
-        const tc = t - (B.glassCarry - LAND.glass);
-        const rock = Math.max(0, Math.min(1, (t - (B.glassCarry - LAND.glass) + 1.6) / 1.6));
-        trz = 0.06 * Math.sin(t * 17) * rock;
-        if (tc > 0) { tz += 7 * tc * tc + 2 * tc; ty += 3.5 * tc * tc + 1.2 * tc; tx += 4 * tc * tc; trz += 2.4 * tc; trx = -1.5 * tc; tyaw += 1.2 * tc; }
+        // it slides, then lifts and tumbles away over the road (never toward the lens)
+        const tc = t - (L(B.glassCarry) + 0.3);
+        trz = 0.05 * Math.sin(t * 17) * smooth(L(B.glassCarry) - 1.6, L(B.glassCarry), t);
+        if (tc > 0) { const lf = Math.max(0, tc - 0.45); tz += 5 * tc * tc + 1.5 * tc; tx += 3.2 * tc * tc; ty += 3 * lf * lf + 0.8 * lf; trz += 2.2 * lf; trx = -1.2 * lf; tyaw += 0.9 * tc; }
       }
       taxi.group.position.set(tx, ty, tz);
       taxi.group.rotation.set(trx, tyaw, trz, 'YXZ');
       // ---- the cart ----
       let cx = CART.x, cy = 0.12, cz = CART.z, cyaw = CART.yaw, crx = 0, crz = 0;
+      if (key === 'iron') {
+        // its gas bottle goes up: the cart jumps and comes down burnt
+        const tg = t - L(B.ironGas);
+        if (tg > 0) { const k = Math.max(0, 1.4 * tg - 4.9 * tg * tg); cy += k; crz = 0.25 * Math.min(1, tg * 3); cyaw += 0.3 * Math.min(1, tg * 2); }
+      }
       if (key === 'glass') {
-        const tc = t - (B.glassCarry - LAND.glass) - 0.25;
-        crz = 0.05 * Math.sin(t * 19) * smooth(5, 7.5, t);
-        if (tc > 0) { cz += 8 * tc * tc + 2 * tc; cy += 4 * tc * tc + 1.5 * tc; cx -= 3.5 * tc * tc; crz -= 2.8 * tc; crx = -2 * tc; }
+        // it tumbles along the pavement and past the lens on your left
+        const tc = t - L(B.glassCarry);
+        crz = 0.05 * Math.sin(t * 19) * smooth(L(B.glassCarry) - 2.5, L(B.glassCarry), t);
+        if (tc > 0) { cz += 9 * tc + 3 * tc * tc; cx -= 0.95 * tc; cy += Math.abs(Math.sin(Math.min(tc, 1.4) * 4.2)) * 0.9 * Math.exp(-tc); crx = 5.5 * tc; crz += 2 * tc; }
       }
       cart.group.position.set(cx, cy, cz);
       cart.group.rotation.set(crx, cyaw, crz);
-      // the gas flame: on in every world until the glass storm blows it out; it flares when the fog lights (Titan)
-      const flameOn = key !== 'glass' || t < 1.4;
-      const flare = key === 'titan' ? smooth(B.titanFire - LAND.titan - 0.15, B.titanFire - LAND.titan, t) * (1 - smooth(B.titanFire - LAND.titan + 1.5, B.titanFire - LAND.titan + 2.5, t)) : 0;
+      // the gas flame: on until the glass storm blows it out or the bottle goes; it flares when the fog lights (Titan)
+      const flameOn = !(key === 'glass' && t > 1.4) && !(key === 'iron' && t > L(B.ironGas));
+      const flare = key === 'titan' ? smooth(L(B.titanFire) - 0.15, L(B.titanFire), t) * (1 - smooth(L(B.titanFire) + 1.5, L(B.titanFire) + 2.5, t)) : 0;
       cart.flames.forEach((f, k) => {
         const fl = 0.75 + 0.35 * Math.sin(v * 23 + k * 2.3) * Math.sin(v * 13.7 + k);
         f.scale.set(1, flameOn ? fl * (1 + 3 * flare) : 0, 1);
       });
       cart.blue.visible = flameOn;
-      // a little heat shimmer / glow over the burner
       cart.group.updateMatrixWorld(true);
       if (flameOn) {
         const p = new THREE.Vector3(0.05, 1.3, 0.45).applyMatrix4(cart.group.matrixWorld);
-        parts.puff(p.x, p.y, p.z, 0.22, 1.0, 0.45, 0.12, 0.55, 1, 0.3);
-        for (let k = 0; k < 2; k++) { const ph = (v * 1.3 + k * 0.5) % 1; parts.puff(p.x, p.y + 0.1 + ph * 0.9, p.z, 0.12 + ph * 0.3, 0.6, 0.6, 0.62, 0.18 * (1 - ph), 0, k * 0.3); }
+        parts.puff(p.x, p.y, p.z, 0.2, 1.0, 0.45, 0.12, 0.55, 1, 0.3);
       }
-      // the canopy (a big umbrella on the cart's pole), damaged like the others
-      const cd = [key === 'venus' ? clamp(0.15 + 0.85 * smooth(-0.5, 6.0, v), 0, 0.97) : 0, key === 'titan' ? smooth(1.0, 3.5, t) : 0,
-        key === 'neptune' ? smooth(0.3, 3.5, t) : 0, key === 'iron' ? smooth(0.6, 3.0, t) : 0];
+      // its cloth canopy, damaged like the umbrellas
+      const cd = [key === 'venus' ? clamp(0.2 + 0.75 * smooth(-0.5, 6.0, v), 0, 0.95) : 0, key === 'titan' ? smooth(1.0, 3.5, t) : 0,
+        key === 'neptune' ? smooth(0.3, 3.5, t) : 0, key === 'iron' ? Math.max(smooth(0.8, 3.0, t) * 0.5, smooth(L(B.ironGas), L(B.ironGas) + 0.8, t)) : 0];
       const cp = new THREE.Vector3(-0.3, 2.28, 0.0).applyMatrix4(cart.group.matrixWorld);
       E.set(0.04 + crx, cyaw, crz); Q.setFromEuler(E);
       M.compose(cp, Q, S2);
-      canopy.set(0, M, cd, !(key === 'glass' && t > B.glassCarry - LAND.glass - 1.2));
+      canopy.set(0, M, cd, !(key === 'glass' && t > L(B.glassCarry) - 0.8));
       canopy.commit();
-      // ---- the bus: facing you, stopped; shoved over by the storm ----
+      // ---- the bus: facing you, 20 m back; its windows blow out (iron); shoved sideways and rolled (glass) ----
       let bx = BUS.x, by = 3.15, bz = BUS.z, byaw = Math.PI, brz = 0, bry = 0;
+      const blown = key === 'iron' && t > L(B.ironBus);
+      bus.glassM.color.copy(blown ? new THREE.Color(0x040302) : busGlass0);
+      bus.glassM.emissive.set(blown ? 0xff7a30 : 0xffc890);
+      bus.glassM.emissiveIntensity = blown ? 0.25 + 0.1 * Math.sin(t * 13) : key === 'iron' ? 0.25 : 0.05;
       if (key === 'glass') {
-        const tb = t - (B.glassBus - LAND.glass);
-        const rock = smooth(-1.5, 0, tb) * (tb < 0 ? 1 : 0);
-        brz = 0.04 * Math.sin(t * 9) * rock;
+        const tb = t - L(B.glassBus);
+        brz = 0.04 * Math.sin(t * 9) * smooth(-1.5, 0, tb) * (tb < 0 ? 1 : 0);
         if (tb > 0) {
           const k = smooth(0, 1.0, tb);
           bry = 0.5 * k; bz += 3.5 * k + 1.5 * tb;
           const roll = Math.min(Math.PI / 2, 0.4 * tb + 2.6 * tb * tb);
-          // tip over onto its right side (away from you): pivot about the right-hand bottom edge
           const W = 1.275, x2 = -W * Math.cos(roll) + 3.15 * Math.sin(roll), y2 = W * Math.sin(roll) + 3.15 * Math.cos(roll);
-          bx = BUS.x + W + x2; by = y2;
+          bx = BUS.x + W + x2 + 2.5 * k; by = y2;
           brz = roll;
         }
       }
       bus.group.position.set(bx, by, bz);
       bus.group.rotation.set(0, byaw + bry, brz, 'YXZ');
-      bus.glassM.emissiveIntensity = key === 'iron' ? 0.25 : 0.05;
       placeCars(key, t, v);
+    },
+    // headlight spots (for the reflections): world positions
+    lights() {
+      taxi.group.updateMatrixWorld(true); bus.group.updateMatrixWorld(true);
+      return [new THREE.Vector3(-0.62, 0.72, -2.4).applyMatrix4(taxi.group.matrixWorld), new THREE.Vector3(0.62, 0.72, -2.4).applyMatrix4(taxi.group.matrixWorld),
+        new THREE.Vector3(-0.95, -2.6, -6.2).applyMatrix4(bus.group.matrixWorld), new THREE.Vector3(0.95, -2.6, -6.2).applyMatrix4(bus.group.matrixWorld)];
     },
   };
 }

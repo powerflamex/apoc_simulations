@@ -176,6 +176,16 @@ export function makeSoundtrack(outFile) {
       for (const e of active('pop', POP, v, 0.06)) { const a = env(v - e.t, 0.002, 0.012) * e.k * 0.9 * w3; pL += a * (1 - e.pan); pR += a * (1 + e.pan); }
       const ppn = f('pp').run(white(), 1800, 0.5).bp;
       l += ppn * pL; r += ppn * pR;
+      // the bus's windows blowing out (a crack and a spray of glass), the cart's gas bottle going up (a boom)
+      for (const [tb, k0, f0] of [[B.ironBus, 0.8, 70], [B.ironGas, 1.3, 48]]) {
+        const d = v - tb;
+        if (d > -0.01 && d < 2.5) {
+          const e = env(d + 0.01, 0.004, 0.45);
+          ph[6 + (f0 === 70 ? 0 : 1)] += (f0 + 30 * Math.exp(-d * 5)) / SR;
+          const bm = Math.sin(TAU * ph[6 + (f0 === 70 ? 0 : 1)]) * e * 0.6 * k0 + f(f0 === 70 ? 'bwb' : 'gsb').run(white(), f0 === 70 ? 3500 : 600, 0.5).bp * env(d, 0.003, f0 === 70 ? 0.3 : 0.6) * 0.8 * k0;
+          l += bm * w3; r += bm * w3; wet += bm * 0.3 * w3;
+        }
+      }
       const dt = v - B.ironTaxi;
       if (dt > 0 && dt < 3) { const s = f('tx').run(white(), 400, 0.9).bp * env(dt, 0.15, 1.2) * 0.7 * w3; l += s * 0.8; r += s * 1.2; }
       const dr = v - B.ironRoof;

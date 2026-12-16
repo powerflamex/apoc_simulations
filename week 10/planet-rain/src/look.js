@@ -11,12 +11,14 @@ export const LU = {
   uCloud: { value: 0.5 }, uCloudCol: { value: new THREE.Color() }, uNight: { value: 0 }, uWet: { value: 1 },
 };
 const c = (h) => new THREE.Color(h);
+// (fix pass: the sky keeps the world's colour, but the light on the street is near-white so the red bus, the yellow taxi,
+// the signs and skin keep their own colours; thin fog)
 export const LOOKS = {
-  venus: { top: c(0xb8933a), hor: c(0xf0d48a), cloud: c(0xe6c070), sun: c(0xffe7a8), sunK: 1.25, sky: c(0xd8c088), gnd: c(0x6a5a30), fog: c(0xd9bf7a), fogD: 0.0075, exp: 1.0, night: 0 },
-  titan: { top: c(0x6a3c16), hor: c(0xc0844a), cloud: c(0xa8703a), sun: c(0xffc890), sunK: 0.8, sky: c(0xb07a48), gnd: c(0x4a3424), fog: c(0xb88050), fogD: 0.011, exp: 1.18, night: 0 },
-  neptune: { top: c(0x0a2266), hor: c(0x5a88dc), cloud: c(0x2a4a9a), sun: c(0xdde8ff), sunK: 1.25, sky: c(0x6a88c8), gnd: c(0x2a3044), fog: c(0x4a70c0), fogD: 0.0045, exp: 1.0, night: 0 },
-  iron: { top: c(0x140406), hor: c(0x6a1c08), cloud: c(0x3a1008), sun: c(0xff9a50), sunK: 0.35, sky: c(0x5a2a20), gnd: c(0xe06020), fog: c(0x4a1608), fogD: 0.008, exp: 1.5, night: 1 },
-  glass: { top: c(0x0a2a8a), hor: c(0x6aa8ff), cloud: c(0x2a5ac8), sun: c(0xeaf2ff), sunK: 1.4, sky: c(0x7aa0e8), gnd: c(0x34405a), fog: c(0x7aa8f0), fogD: 0.004, exp: 1.0, night: 0 },
+  venus: { top: c(0xb08a38), hor: c(0xe8cc84), cloud: c(0xd8b468), sun: c(0xfff2d4), sunK: 1.15, sky: c(0xc4beb0), gnd: c(0x5a5650), fog: c(0xd4c290), fogD: 0.0042, exp: 1.0, night: 0 },
+  titan: { top: c(0x6a3e1c), hor: c(0xc89058), cloud: c(0xa87444), sun: c(0xffe0c0), sunK: 0.95, sky: c(0xb4aa9c), gnd: c(0x4a4440), fog: c(0xbc9a78), fogD: 0.006, exp: 1.12, night: 0 },
+  neptune: { top: c(0x0c2a70), hor: c(0x5a88d8), cloud: c(0x2a4a9a), sun: c(0xf0f4ff), sunK: 1.2, sky: c(0xa8b4cc), gnd: c(0x44464e), fog: c(0x7090c8), fogD: 0.0035, exp: 1.0, night: 0 },
+  iron: { top: c(0x160406), hor: c(0x5a1a08), cloud: c(0x3a1008), sun: c(0xfff0e0), sunK: 0.5, sky: c(0x6a6260), gnd: c(0x8a5a40), fog: c(0x2a1008), fogD: 0.0045, exp: 1.25, night: 1 },
+  glass: { top: c(0x0a2a8a), hor: c(0x6aa8ff), cloud: c(0x2a5ac8), sun: c(0xf4f8ff), sunK: 1.3, sky: c(0xb0bccc), gnd: c(0x484c56), fog: c(0x90acdc), fogD: 0.003, exp: 1.0, night: 0 },
 };
 
 export function setLook(key, t, lights) {
@@ -32,7 +34,7 @@ export function setLook(key, t, lights) {
     // the street burns: an orange glow from below that grows as more drops land
     const k = 0.6 + 0.4 * smooth(0, 4, t);
     LU.uHemiGnd.value.copy(L.gnd).multiplyScalar(k);
-    LU.uSkyGlow.value.setRGB(0.55, 0.16, 0.04).multiplyScalar(k);
+    LU.uSkyGlow.value.setRGB(0.4, 0.12, 0.03).multiplyScalar(k);
     LU.uSunDir.value.set(0.2, 0.25, -0.95).normalize();     // the orange light comes off the burning street ahead
   }
   if (key === 'glass') {

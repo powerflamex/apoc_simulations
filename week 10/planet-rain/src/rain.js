@@ -3,6 +3,7 @@
 // to the ground, then again); mode 1: blown along the street at you (the glass storm).
 import * as THREE from 'three';
 import { LU } from './look.js';
+import { SHELTER } from './layout.js';
 
 const V = /* glsl */ `
 attribute vec4 aR;
@@ -85,12 +86,13 @@ void main() {
 }`;
 
 // presets per world: count, depths, velocity (m/s), streak exposure (s), width (m), colour, alpha, glow
+// (fix pass: thin, see-through, mostly behind the close things; the drops you notice are drops.js and what they do)
 const PRESETS = {
-  venus: { n: 9000, dmin: 0.8, dmax: 60, vel: [0.6, -8.5, 0.9], expo: 0.035, w: 0.005, col: [1.25, 1.15, 0.7], a: 0.75, glow: 0 },
-  titan: { n: 1400, dmin: 1.0, dmax: 55, vel: [0.15, -1.6, 0.2], expo: 0.018, w: 0.011, col: [0.85, 0.75, 0.55], a: 0.85, glow: 0, grow: 0.6 },
-  neptune: { n: 1300, dmin: 1.2, dmax: 60, vel: [0.5, -16, 0.8], expo: 0.006, w: 0.014, col: [2.4, 2.4, 2.6], a: 1.0, glow: 2, grow: 1.2 },
-  iron: { n: 1100, dmin: 1.0, dmax: 70, vel: [0.3, -9, 0.4], expo: 0.022, w: 0.01, col: [2.6, 0.9, 0.16], a: 0.9, glow: 1, grow: 0.7 },
-  glass: { n: 6000, dmin: 0.8, dmax: 120, vel: [-1.5, -2.5, 34], expo: 0.016, w: 0.005, col: [1.3, 1.6, 2.1], a: 0.85, glow: 2, grow: 0.5 },
+  venus: { n: 4200, dmin: 3.0, dmax: 60, vel: [0.6, -8.5, 0.9], expo: 0.03, w: 0.0022, col: [1.2, 1.1, 0.55], a: 0.32, glow: 0 },
+  titan: { n: 10, dmin: 3.0, dmax: 55, vel: [0.15, -1.6, 0.2], expo: 0.018, w: 0.001, col: [0.85, 0.75, 0.55], a: 0.0, glow: 0 },
+  neptune: { n: 700, dmin: 4.0, dmax: 60, vel: [0.5, -17, 0.8], expo: 0.008, w: 0.004, col: [2.0, 2.0, 2.3], a: 0.6, glow: 2 },
+  iron: { n: 600, dmin: 3.0, dmax: 70, vel: [0.3, -9, 0.4], expo: 0.014, w: 0.007, col: [2.8, 1.0, 0.2], a: 0.85, glow: 1, grow: 0.5 },
+  glass: { n: 2600, dmin: 2.5, dmax: 120, vel: [-1.5, -2.5, 34], expo: 0.012, w: 0.0025, col: [1.2, 1.45, 1.9], a: 0.45, glow: 2 },
 };
 
 export function makeRain(scene) {
@@ -111,7 +113,7 @@ export function makeRain(scene) {
       uT: { value: 0 }, uDmin: { value: P.dmin }, uDmax: { value: P.dmax }, uExpo: { value: P.expo }, uW: { value: P.w }, uMode: { value: key === 'glass' ? 1 : 0 },
       uDens: { value: 1 }, uTanX: { value: 0.35 }, uTanY: { value: 0.6 }, uStormD: { value: 1e4 }, uAhead: { value: 1 }, uWGrow: { value: P.grow || 0 }, uGround: { value: 0 },
       uCam: { value: new THREE.Vector3() }, uFwd: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3() }, uUp: { value: new THREE.Vector3() },
-      uVel: { value: new THREE.Vector3(...P.vel) }, uRoof: { value: new THREE.Vector4(-0.85, 1.35, -1.95, 0.9) }, uRoofY: { value: 2.6 }, uRes: { value: new THREE.Vector2(1080, 1920) },
+      uVel: { value: new THREE.Vector3(...P.vel) }, uRoof: { value: new THREE.Vector4(SHELTER.x0, SHELTER.x1, SHELTER.z1, SHELTER.z0) }, uRoofY: { value: SHELTER.y }, uRes: { value: new THREE.Vector2(1080, 1920) },
       uCol: { value: new THREE.Vector3(...P.col) }, uAlpha: { value: P.a }, uGlow: { value: P.glow }, uFogCol: LU.uFogCol, uFogD: LU.uFogD, uHemiSky: LU.uHemiSky,
     };
     const m = new THREE.ShaderMaterial({ uniforms: u, vertexShader: V, fragmentShader: F, transparent: true, depthWrite: false, side: THREE.DoubleSide });

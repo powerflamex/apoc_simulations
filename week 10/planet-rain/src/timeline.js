@@ -24,20 +24,22 @@ export const B = {
   scream: 0.25,
   venusRibs: 3.0,          // the nearest umbrella falls to bare ribs
   venusRun: 3.2,           // people run for the doorways
-  venusPits: 6.6,          // the acid pits your roof (camera looks up)
+  venusPits: 6.9,          // the acid pits your roof (camera looks up at the end of the world)
   titanFirst: LAND.titan + 0.45,
   titanCatch: LAND.titan + 3.0,
   titanFog: LAND.titan + 3.6,
   titanFire: LAND.titan + 6.0,
   nepFirst: LAND.neptune + 0.3,
   nepVolley: LAND.neptune + 3.0,
-  nepCrack: LAND.neptune + 6.0,
+  nepCrack: LAND.neptune + 6.6,
   ironFirst: LAND.iron + 0.35,
   ironTaxi: LAND.iron + 3.0,
-  ironRoof: LAND.iron + 6.0,
-  glassTower: LAND.glass + 3.0,
+  ironBus: LAND.iron + 3.8,          // the bus's windows blow out
+  ironGas: LAND.iron + 5.3,          // the cart's gas bottle goes up
+  ironRoof: LAND.iron + 6.6,
+  glassTower: LAND.glass + 2.0,
   glassShops: LAND.glass + 4.6,
-  glassBus: LAND.glass + 6.2,
+  glassBus: LAND.glass + 5.25,
   glassCarry: LAND.glass + 7.6,
   glassRoof: LAND.glass + 8.8,
 };
@@ -52,7 +54,7 @@ export function stormD(v) {
   const t = v - LAND.glass;
   if (t < 0) return 400;
   // far and fast at first (it is seen eating the tower), then it slows a little through the shops and reaches you
-  const K = [[0, 330], [2.4, 262], [4.6, 140], [6.2, 30], [7.6, 13], [8.8, 3.0], [9.6, -0.5], [11, -6]];
+  const K = [[0, 340], [2.6, 262], [4.6, 140], [6.2, 30], [7.6, 13], [8.8, 3.0], [9.6, -0.5], [11, -6]];
   for (let k = 0; k < K.length - 1; k++) if (t <= K[k + 1][0]) return lerp(K[k][1], K[k + 1][1], (t - K[k][0]) / (K[k + 1][0] - K[k][0]));
   return -6;
 }

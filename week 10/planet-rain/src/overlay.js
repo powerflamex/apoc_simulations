@@ -5,10 +5,11 @@
 import { STOPS, lineAt, tempAt, fmtF, captionAt } from './timeline.js';
 import { smooth } from './util.js';
 
-const PW = 1080, PH = 184;
-const SLOT_X = (i) => 150 + i * 195;
-const ICON_R = [24, 22, 28, 27, 24];
-const CY = 72;
+const PW = 1080, PH = 100;
+const SLOT_X = (i) => 140 + i * 165;
+const ICON_R = [19, 18, 22, 21, 19];
+const CY = 34;
+export const SLIDE = 330;            // the bar, counter and line move up this far when the title goes
 
 function icon(ctx, i, x, y, r) {
   const key = STOPS[i].key;
@@ -82,47 +83,44 @@ export function makeOverlay() {
     ctx.clearRect(0, 0, PW, PH);
     const cur = s.cursor;
     const cx = SLOT_X(cur);
-    const ty = 164;
+    // a thin track through the worlds, lit up to the cursor; a finish ring round the last one
     ctx.lineCap = 'round';
-    ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 6;
-    ctx.strokeStyle = 'rgba(255,246,230,0.35)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(SLOT_X(0), ty); ctx.lineTo(SLOT_X(N - 1), ty); ctx.stroke();
+    ctx.shadowColor = 'rgba(0,0,0,0.85)'; ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(255,246,230,0.4)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(SLOT_X(0), CY); ctx.lineTo(SLOT_X(N - 1), CY); ctx.stroke();
     ctx.strokeStyle = 'rgba(255,217,138,0.95)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(SLOT_X(0), ty); ctx.lineTo(cx, ty); ctx.stroke();
-    STOPS.forEach((p, i) => {
-      ctx.fillStyle = i <= cur + 0.02 ? 'rgba(255,217,138,1)' : 'rgba(255,246,230,0.6)';
-      ctx.beginPath(); ctx.arc(SLOT_X(i), ty, i <= cur + 0.02 ? 6 : 4.5, 0, 7); ctx.fill();
-    });
-    ctx.strokeStyle = cur > N - 1.02 ? 'rgba(255,217,138,1)' : 'rgba(255,246,230,0.8)'; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(SLOT_X(N - 1), ty, 11, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(SLOT_X(0), CY); ctx.lineTo(cx, CY); ctx.stroke();
+    ctx.strokeStyle = cur > N - 1.02 ? 'rgba(255,217,138,1)' : 'rgba(255,246,230,0.85)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(SLOT_X(N - 1), CY, ICON_R[N - 1] + 7, 0, 7); ctx.stroke();
     ctx.shadowBlur = 0;
-    // the cursor: a dark glassy tile with a bright edge (it swells a little as it snaps on)
+    // the cursor: a dark glassy tile round the current world
     const k = 1 + 0.07 * s.snap;
-    const bw = 178 * k, bh = 142 * k, bx = cx - bw / 2, by = CY + 4 - bh / 2;
-    ctx.fillStyle = 'rgba(10, 12, 18, 0.55)';
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 22); ctx.fill();
-    ctx.strokeStyle = `rgba(255, 236, 196, ${(0.75 + 0.25 * s.snap).toFixed(3)})`; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 22); ctx.stroke();
+    const bw = 78 * k, bh = 66 * k;
+    ctx.fillStyle = 'rgba(10, 12, 18, 0.6)';
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, CY - bh / 2, bw, bh, 16); ctx.fill();
+    ctx.strokeStyle = `rgba(255, 236, 196, ${(0.8 + 0.2 * s.snap).toFixed(3)})`; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.roundRect(cx - bw / 2, CY - bh / 2, bw, bh, 16); ctx.stroke();
     STOPS.forEach((p, i) => {
       const mid = 1 - smooth(0.0, 0.6, Math.abs(i - cur));
-      const x = SLOT_X(i), r = ICON_R[i] * (0.92 + 0.16 * mid) * (1 + 0.06 * s.snap * mid);
+      const x = SLOT_X(i), r = ICON_R[i] * (0.9 + 0.2 * mid) * (1 + 0.06 * s.snap * mid);
       ctx.save();
-      ctx.globalAlpha = 0.62 + 0.38 * mid;
-      if (mid > 0.01) {
-        const g = ctx.createRadialGradient(x, CY - 10, r * 0.6, x, CY - 10, r * 2.1);
-        g.addColorStop(0, `rgba(255,236,196,${(0.35 * mid).toFixed(3)})`); g.addColorStop(1, 'rgba(255,236,196,0)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, CY - 10, r * 2.1, 0, 7); ctx.fill();
-      }
-      icon(ctx, i, x, CY - 10, r);
-      ctx.font = `700 ${(23 + 3 * mid).toFixed(1)}px Cormorant`;
-      ctx.letterSpacing = '1.6px';
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,1)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1;
-      const sh = Math.round(190 + 65 * mid);
-      ctx.fillStyle = mid > 0.5 ? '#ffe2a0' : `rgb(${sh + 4},${sh},${Math.round(sh * 0.94)})`;
-      ctx.fillText(p.name, x + 0.8, 130);
+      ctx.globalAlpha = 0.7 + 0.3 * mid;
+      icon(ctx, i, x, CY, r);
       ctx.restore();
     });
+    // only the current world's name, under its icon
+    const ci = Math.round(cur), a = 1 - Math.min(1, Math.abs(cur - ci) * 3);
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.font = '700 30px Cormorant';
+    ctx.letterSpacing = '2px';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(0,0,0,1)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 1;
+    ctx.fillStyle = '#ffe2a0';
+    const nx = Math.min(805, Math.max(100, SLOT_X(ci)));
+    ctx.fillText(STOPS[ci].name, nx, 85);
+    ctx.fillText(STOPS[ci].name, nx, 85);
+    ctx.restore();
   }
 
   let lastValue = '';
@@ -134,6 +132,10 @@ export function makeOverlay() {
     }
     const hide = s.flash || 0;
     drawPicker(s);
+    // once the title has gone, the bar, the counter and its line slide up out of the picture
+    const up = -SLIDE * (1 - (s.title || 0));
+    picker.style.transform = `translateY(${up.toFixed(2)}px)`;
+    counter.style.transform = `translateY(${up.toFixed(2)}px)`;
     picker.style.opacity = (1 - hide).toFixed(3);
     counter.style.opacity = (1 - hide).toFixed(3);
     const val = fmtF(tempAt(v));
@@ -142,7 +144,7 @@ export function makeOverlay() {
     if (ln) {
       if (line.textContent !== ln.text) line.textContent = ln.text;
       line.style.opacity = (ln.alpha * (1 - hide)).toFixed(3);
-      line.style.transform = `translateY(${ln.rise.toFixed(2)}px)`;
+      line.style.transform = `translateY(${(ln.rise + up).toFixed(2)}px)`;
     } else line.style.opacity = '0';
     const cp = captionAt(v);
     if (cp) {

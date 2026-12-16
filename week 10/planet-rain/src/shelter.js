@@ -13,8 +13,8 @@ import { GLSL_COMMON } from './street.js';
 
 export const RU = { uPits: { value: 0 }, uCrack: { value: 0 }, uBurn: { value: 0 }, uWetK: { value: 1 }, uLT: { value: 0 }, uKind: { value: 0 } };
 // where the crack starts (right above the lens) and where the iron burns through
-export const CRACK_C = new THREE.Vector2(CAM.x + 0.05, -1.05);
-export const BURN_C = new THREE.Vector2(0.78, -0.8);
+export const CRACK_C = new THREE.Vector2(1.6, -2.35);
+export const BURN_C = new THREE.Vector2(0.95, -2.45);
 
 const GLASS_F = /* glsl */ `
 ${GLSL_COMMON}
@@ -110,16 +110,7 @@ export function makeShelter(scene) {
   const alu = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.35, metalness: 0.75 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x3a3e44, roughness: 0.5, metalness: 0.5 });
   const Y = S.y, pw = 0.085;
-  const posts = [[S.x0 + 0.05, S.z0 - 0.05], [S.x0 + 0.05, S.z1 + 0.05], [S.x1 - 0.05, S.z0 - 0.05]];
-  for (const [x, z] of posts) { const m = new THREE.Mesh(new THREE.BoxGeometry(pw, Y - 0.12, pw).translate(x, 0.12 + (Y - 0.12) / 2, z), alu); g.add(m); }
-  // the front-right post: in two parts so the iron can burn it through (the top part rides with the roof)
-  const PX = S.post.x, PZ = S.post.z, CUT = 1.35;
-  const postLo = new THREE.Mesh(new THREE.BoxGeometry(pw, CUT - 0.12, pw).translate(PX, 0.12 + (CUT - 0.12) / 2, PZ), alu);
-  g.add(postLo);
-  // the burning band on the post (glows, then the gap)
-  const glowM = new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 1.1, 0.25), transparent: true, opacity: 0 });
-  const postGlow = new THREE.Mesh(new THREE.BoxGeometry(pw * 1.08, 0.36, pw * 1.08).translate(PX, CUT, PZ), glowM);
-  g.add(postGlow);
+  for (const [x, z] of S.posts) g.add(new THREE.Mesh(new THREE.BoxGeometry(pw, Y - 0.12, pw).translate(x, 0.12 + (Y - 0.12) / 2, z), alu));
   // the roof: its own group, pivoting on its back-left corner (it sags, then is torn away)
   const pivot = new THREE.Group();
   pivot.position.set(S.x0, Y, S.z0);
@@ -127,15 +118,11 @@ export function makeShelter(scene) {
   const roof = new THREE.Group();
   roof.position.set(-S.x0, -Y, -S.z0);
   pivot.add(roof);
-  const postHi = new THREE.Mesh(new THREE.BoxGeometry(pw, Y - CUT, pw).translate(PX, CUT + (Y - CUT) / 2, PZ), alu);
-  roof.add(postHi);
   const W = S.x1 - S.x0, D = S.z0 - S.z1;
+  // (frameless glass: only a slim edge profile along the front and back, no beams across the picture)
   const beams = [
-    new THREE.BoxGeometry(W + 0.1, 0.12, 0.1).translate((S.x0 + S.x1) / 2, Y + 0.02, S.z1),
-    new THREE.BoxGeometry(W + 0.1, 0.12, 0.1).translate((S.x0 + S.x1) / 2, Y + 0.02, S.z0),
-    new THREE.BoxGeometry(0.1, 0.12, D).translate(S.x0, Y + 0.02, (S.z0 + S.z1) / 2),
-    new THREE.BoxGeometry(0.1, 0.12, D).translate(S.x1, Y + 0.02, (S.z0 + S.z1) / 2),
-    new THREE.BoxGeometry(0.05, 0.06, D).translate((S.x0 + S.x1) / 2, Y + 0.05, (S.z0 + S.z1) / 2),
+    new THREE.BoxGeometry(W + 0.04, 0.05, 0.05).translate((S.x0 + S.x1) / 2, Y + 0.03, S.z1),
+    new THREE.BoxGeometry(W + 0.04, 0.08, 0.08).translate((S.x0 + S.x1) / 2, Y + 0.03, S.z0),
   ];
   for (const b of beams) roof.add(new THREE.Mesh(b, alu));
   // a lit bus-stop sign on top at the front-right corner
@@ -164,14 +151,10 @@ export function makeShelter(scene) {
       RU.uCrack.value = Math.pow(smooth(B.nepCrack, B.nepCrack + 0.5, v), 0.6);
       RU.uBurn.value = smooth(B.ironRoof, B.ironRoof + 1.6, v);
       RU.uWetK.value = kind === 3 ? 0.2 : 1;
-      // the post burns through: glows from ironRoof + 0.3, gone at + 1.1; the roof sags from there
-      const pg = smooth(B.ironRoof + 0.2, B.ironRoof + 0.8, v);
-      const cut = v > B.ironRoof + 1.1;
-      glowM.opacity = cut ? 0 : pg;
-      postGlow.scale.set(1, cut ? 0 : 1, 1);
+      // the iron has burnt through: the front of the roof sags
       const sag = smooth(B.ironRoof + 1.1, B.ironRoof + 2.3, v) + 0.12 * Math.max(0, Math.sin((v - B.ironRoof - 1.1) * 9)) * Math.exp(-Math.max(0, v - B.ironRoof - 1.1) * 2) * (v > B.ironRoof + 1.1 ? 1 : 0);
       // front-right corner drops ~0.35 m: about the back edge (x axis) and the left edge (z axis)
-      let rx = -0.13 * sag, rz = -0.12 * sag, py = 0, pz = 0, ry = 0;
+      let rx = -0.07 * sag, rz = -0.08 * sag, py = 0, pz = 0, ry = 0;
       // the storm: the front edge lifts, then it's ripped off up and back over your head
       const tt = v - B.glassRoof;
       if (tt > -0.6) {
@@ -182,7 +165,6 @@ export function makeShelter(scene) {
       }
       pivot.rotation.set(rx, ry, rz);
       pivot.position.set(S.x0, Y + py, S.z0 + pz);
-      postHi.visible = true;
       return { roofGone: tt > 0.3 };
     },
     // a point on the roof (roof-local x, z) in world space, after update

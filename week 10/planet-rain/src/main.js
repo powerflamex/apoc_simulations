@@ -14,6 +14,7 @@ const W = 1080, H_ = 1920;
 const params = new URLSearchParams(location.search);
 const RENDER_MODE = params.has('render');
 window.__cover = params.has('cover');
+window.__norain = params.has('norain');   // (checking: the same frames with the rain switched off)
 const RES = Math.min(1, Math.max(0.25, Number(params.get('res') || 1)));
 const RW = Math.round(W * RES), RH = Math.round(H_ * RES);
 
@@ -71,10 +72,10 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(RW / 2, RH / 2), 0.4, 0.45, 
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 const finish = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.22 }, uTitle: { value: 0 }, uPick: { value: 0 }, uAb: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uVig: { value: 0.22 }, uTitle: { value: 0 }, uPick: { value: 0 }, uPickY: { value: 0.72 }, uAb: { value: 0 } },
   vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uVig; uniform float uTitle; uniform float uPick; uniform float uAb;
+    uniform sampler2D tDiffuse; uniform float uVig; uniform float uTitle; uniform float uPick; uniform float uPickY; uniform float uAb;
     varying vec2 vUv;
     void main() {
       vec2 c = vUv - 0.5;
@@ -83,8 +84,8 @@ const finish = new ShaderPass({
       col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.12);
       col *= 1.0 - uVig * dot(c * vec2(1.0, 0.75), c * vec2(1.0, 0.75)) * 2.4;
       // a soft darkening behind the title and behind the bar + counter, so the words read on any sky
-      col *= 1.0 - uTitle * 0.38 * exp(-pow((vUv.y - 0.89) / 0.07, 2.0));
-      col *= 1.0 - uPick * 0.32 * exp(-pow((vUv.y - 0.67) / 0.1, 2.0));
+      col *= 1.0 - uTitle * 0.38 * exp(-pow((vUv.y - 0.855) / 0.06, 2.0));
+      col *= 1.0 - uPick * 0.3 * exp(-pow((vUv.y - uPickY) / 0.085, 2.0));
       gl_FragColor = vec4(col, 1.0);
     }`,
 });
@@ -96,6 +97,20 @@ function placeCamera(v, cf, snap) {
   const sh = window.__cover ? 0 : (cf ? cf.shake : 0) + snap * 0.5;
   let x = CAM.x + wobble(v * 0.4, 2) * 0.01, y = CAM.y + wobble(v * 0.33, 3) * 0.008, z = CAM.z;
   let pitch = (CAM.pitch + (cf ? cf.look : 0) + wobble(v * 0.3, 7) * 0.2) * DEG, yaw = (-CAM.yaw + wobble(v * 0.27, 5) * 0.2) * DEG, roll = wobble(v * 0.21, 9) * 0.22 * DEG;
+  let fov = CAM.fov;
+  // a push-in: turn toward the beat and zoom (a longer lens), then come back
+  if (cf && cf.aim && !window.__cover) {
+    const [ax, ay, az] = cf.aim.p, w = cf.aim.w;
+    const dx = ax - x, dy = ay - y, dz = az - z;
+    const yawA = -Math.atan2(dx, -dz), pitA = Math.atan2(dy, Math.hypot(dx, dz));
+    // (lean out and up a little, so the two beside you drop out of the shot)
+    // (only for low beats: looking up at something high, rising would put the roof in the way)
+    const low = Math.atan2(ay - y, Math.hypot(ax - x, az - z)) < 0.06 ? 1 : 0;
+    y += 0.4 * w * low; z -= 0.35 * w;
+    const pitB = Math.atan2(ay - y, Math.hypot(ax - x, az - z));
+    yaw += (yawA - yaw) * w; pitch += (pitB - pitch) * w;
+    fov = CAM.fov / (1 + 1.6 * cf.zoom);
+  }
   if (sh > 0) {
     x += wobble(v * 13, 1) * 0.012 * sh; y += wobble(v * 11, 4) * 0.012 * sh;
     pitch += wobble(v * 17, 6) * 0.45 * DEG * sh; roll += wobble(v * 9, 8) * 0.6 * DEG * sh; yaw += wobble(v * 15, 2) * 0.3 * DEG * sh;
@@ -103,7 +118,7 @@ function placeCamera(v, cf, snap) {
   pitch -= snap * 0.8 * DEG;
   camera.position.set(x, y, z);
   camera.rotation.set(pitch, yaw, roll);
-  camera.fov = CAM.fov * (1 - 0.025 * snap);
+  camera.fov = fov * (1 - 0.025 * snap);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
@@ -135,6 +150,7 @@ function update(v, cover = -1) {
   finish.uniforms.uAb.value = s.snap * 0.7;
   finish.uniforms.uTitle.value = window.__cover ? 1.15 : s.title;
   finish.uniforms.uPick.value = window.__cover ? 0 : (1 - s.flash);
+  finish.uniforms.uPickY.value = 0.717 + (0.889 - 0.717) * (1 - s.title);
   overlay(v, s);
   return s;
 }
@@ -155,7 +171,8 @@ async function boot() {
   await document.fonts.load('700 40px Cormorant');
   await document.fonts.ready;
   if (!params.has('dom')) comp = await makeCompositor(renderer.domElement, stage);
-  for (const t of [44, 40, 36, 34.9, 33, 30, 27, 26.1, 23.5, 21, 17.3, 15, 12, 8.5, 6.8, 3, 0]) renderFrame(t);   // compile everything once
+  for (const t of [44, 40, 36, 34.9, 33, 31, 30, 27, 26.1, 23.5, 21, 17.3, 15, 12, 8.5, 6.8, 3, 0]) renderFrame(t);
+  window.__check = (t) => { renderFrame(t); return world.people.check(); };   // compile everything once
   window.renderFrame = renderFrame;
   window.__comp = comp;
   window.__dbg = { scene, camera, renderer, composer, world, state, comp: () => comp };

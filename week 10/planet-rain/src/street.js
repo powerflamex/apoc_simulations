@@ -10,7 +10,10 @@ import { SHOPS, TOWER, LAMPS, KERB, ROAD1, FRONT_L, FRONT_R, LANE } from './layo
 export const SU = {
   uKind: { value: 0 }, uLT: { value: 0 }, uAcid: { value: 0 }, uBurn: { value: 0 }, uStormD: { value: 1e4 }, uBurst: { value: -1 },
   uTowerStrip: { value: 0 }, uFaces: { value: 0 }, uFrostN: { value: 0 }, uChipN: { value: 0 }, uIronN: { value: 0 }, uGlitN: { value: 0 },
-  uFireRoad: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uFireRoad: { value: new THREE.Vector4(0, 0, 0, 0) }, uAcidN: { value: 0 }, uDrip: { value: 0 },
+  // lights mirrored in the wet street (xyz, strength) and their colours; soft shadows under people and cars (x, z, r, k)
+  uLights: { value: Array.from({ length: 24 }, () => new THREE.Vector4(0, -100, 0, 0)) }, uLightCol: { value: Array.from({ length: 24 }, () => new THREE.Color()) },
+  uShadows: { value: Array.from({ length: 48 }, () => new THREE.Vector4(0, 0, 0, 0)) },
 };
 
 export const GLSL_COMMON = /* glsl */ `
@@ -36,7 +39,8 @@ function groundMat() {
     vertexShader: /* glsl */ `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform float uKind, uLT, uFrostN, uChipN, uIronN, uGlitN, uStormD; uniform vec4 uFireRoad;
+      uniform float uKind, uLT, uFrostN, uChipN, uIronN, uGlitN, uStormD, uAcidN; uniform vec4 uFireRoad;
+      uniform vec4 uLights[24]; uniform vec3 uLightCol[24]; uniform vec4 uShadows[48];
       varying vec3 vW;
       // one mark per cell: does a drop land here, when, and how big (cell size cs, how many cells get one n)
       vec4 mark(vec2 p, float cs, float n, float span, float seed) {
@@ -82,7 +86,33 @@ function groundMat() {
         vec3 R = reflect(V, N);
         float fres = 0.04 + 0.96 * pow(1.0 - max(dot(-V, N), 0.0), 5.0);
         float puddle = smoothstep(0.55, 0.7, fb(p * 0.45 + 11.0));
-        col = mix(col, skyRef(R) * 0.9, clamp(fres * (0.55 - rough * 0.4) + puddle * 0.35, 0.0, 0.85));
+        float wetK = clamp(fres * (0.55 - rough * 0.4) + puddle * 0.35, 0.0, 0.85);
+        col = mix(col, skyRef(R) * 0.75, wetK);
+        // soft shadows under people, cars, the cart (overcast: wide and faint)
+        float sh = 0.0;
+        for (int i = 0; i < 48; i++) {
+          vec4 S = uShadows[i];
+          if (S.z <= 0.0) continue;
+          float d = length((p - S.xy) * vec2(1.0, 1.0));
+          sh = max(sh, S.w * (1.0 - smoothstep(S.z * 0.25, S.z, d)));
+        }
+        col *= 1.0 - 0.62 * sh;
+        // lights mirrored in the wet street: long streaks under headlights, shop windows, fires
+        vec3 Vd = normalize(P - cameraPosition);
+        vec3 refl = vec3(0.0);
+        for (int i = 0; i < 24; i++) {
+          vec4 L = uLights[i];
+          if (L.w <= 0.0) continue;
+          vec3 Lm = vec3(L.x, 2.0 * P.y - L.y, L.z);
+          vec3 Ld = normalize(Lm - cameraPosition);
+          float dl = length(Lm - cameraPosition);
+          float wh = 0.004 + 0.18 / dl;
+          float dh = (Vd.x * Ld.z - Vd.z * Ld.x);
+          float dv = Vd.y - Ld.y;
+          float k = exp(-pow(dh / wh, 2.0)) * exp(-pow(dv / (wh * 7.0 + 0.02), 2.0));
+          refl += uLightCol[i] * L.w * k;
+        }
+        col += refl * (0.25 + 0.75 * puddle) * (0.5 + 0.5 * (1.0 - rough));
         // rain rings in the puddles (Venus, Titan: big slow ones)
         if (uKind < 1.5) {
           float cs = uKind < 0.5 ? 0.35 : 0.9;
@@ -95,7 +125,15 @@ function groundMat() {
           col += ring * (puddle * 0.7 + 0.15) * mix(uSkyHor, vec3(1.0), 0.3) * 0.6 * smoothstep(40.0, 5.0, dist);
         }
         if (uKind < 0.5) {
-          // the acid: a yellow-green sheen in the puddles, fizzing
+          // the acid: every drop that lands eats a pit that stays: dark brown, a yellow-stained rim
+          vec4 m = mark(p, 0.42, uAcidN, 9.0, 13.0);
+          float on = m.z * step(0.0, m.y);
+          float sz = (0.025 + 0.05 * m.w) * clamp(m.y / 0.8, 0.25, 1.0);
+          float pit = (1.0 - smoothstep(sz * 0.7, sz, m.x + 0.01 * vn(p * 60.0))) * on;
+          float rimA = (1.0 - smoothstep(sz, sz * 1.8, m.x)) * on;
+          col = mix(col, vec3(0.55, 0.5, 0.15) * (uHemiSky + 0.2), rimA * 0.6);
+          col = mix(col, vec3(0.07, 0.045, 0.02), pit * 0.9);
+          // and the puddles shine a sickly yellow-green and fizz
           float fz = step(0.985, hh(floor(p * 40.0) + floor(uLT * 12.0)));
           col = mix(col, vec3(0.75, 0.72, 0.25) * (uHemiSky + 0.3), puddle * 0.25);
           col += fz * puddle * vec3(0.9, 0.9, 0.6) * 0.5 * smoothstep(20.0, 3.0, dist);
@@ -160,7 +198,7 @@ function facadeMat() {
       }`,
     fragmentShader: /* glsl */ `
       ${GLSL_COMMON}
-      uniform float uKind, uLT, uStormD, uBurst, uTowerStrip, uFaces;
+      uniform float uKind, uLT, uStormD, uBurst, uTowerStrip, uFaces, uDrip;
       varying vec3 vW; varying vec3 vN; varying vec3 vL; varying vec4 vInfo; varying vec3 vWall; varying vec3 vSign; varying vec3 vSize;
       float box(vec2 f, vec2 a, vec2 b) { vec2 s = step(a, f) * step(f, b); return s.x * s.y; }
       void main() {
@@ -192,7 +230,13 @@ function facadeMat() {
           gl_FragColor = vec4(col, 1.0);
           return;
         }
+        float dMask = 0.0;
         if (street) {
+          // Venus: the sign's letters run, dripping down over the shop windows
+          float dcol = floor(u * 9.0);
+          float dOn = step(0.18, u / W) * step(u / W, 0.82) * step(0.5, hh(vec2(dcol, seed)));
+          float dLen = uDrip * (0.4 + 1.5 * hh(vec2(dcol, seed + 1.0)));
+          dMask = dOn * step(abs(fract(u * 9.0) - 0.5), 0.1 + 0.06 * step(y, 3.2 - dLen + 0.12)) * step(3.2 - dLen, y) * step(y, 3.6) * step(0.001, uDrip);
           if (y < 0.35) alb = vec3(0.3, 0.29, 0.28);
           else if (y < 3.2) {
             // the shop window band: bays 1.9 m, mullions, a door in one bay, warm light inside with shelves
@@ -213,7 +257,7 @@ function facadeMat() {
             vec3 R = reflect(V, N);
             vec3 gl = inside * (1.1 - 0.3 * uNight) + skyRef(R) * 0.18;
             // burst (Neptune): the pane is gone, jagged teeth round the frame, dark inside
-            float bt = uBurst + 0.35 * hh(vec2(seed, bay + 4.0)) + max(0.0, -vW.z - 15.0) * 0.012;
+            float bt = uBurst + 0.25 * hh(vec2(seed, bay + 4.0)) + max(0.0, 70.0 - (-vW.z)) * 0.015;   // far ones first, coming toward you
             float broke = step(0.0, uBurst) * step(bt, uLT);
             float teeth = step(0.88 + 0.08 * vn(vec2(u * 9.0, y * 9.0)), max(abs(f.x - 0.5), abs(f.y - 0.5)) * 2.0);
             gl = mix(gl, mix(inside * 0.25, vec3(0.75, 0.8, 0.85) * uHemiSky, teeth), broke);
@@ -226,6 +270,7 @@ function facadeMat() {
             float letters = step(0.35, vn(vec2(u * 3.2, seed * 50.0))) * step(0.15, fract(u * 1.7));
             alb = vec3(0.08, 0.08, 0.09);
             emis = vSign * 1.6 * txt * letters * (1.0 - stripped);
+
           } else {
             // flats above: punched windows on a 2.6 m x 3.3 m grid, a cornice at the top
             vec2 g = vec2(u / 2.6, (y - 4.3) / 3.3); vec2 f = fract(g); vec2 id = floor(g);
@@ -242,6 +287,7 @@ function facadeMat() {
         } else {
           alb = vWall * 0.85;
         }
+        emis = mix(emis, vSign * 1.4, dMask);
         // stripped by the glass storm: raw concrete, the glass gone
         alb = mix(alb, vec3(0.2, 0.21, 0.24), stripped * 0.7);
         vec3 col = shade(alb, N) + emis;

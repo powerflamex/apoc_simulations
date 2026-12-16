@@ -15,8 +15,9 @@ void main() {
   vUv = position.xy;
   vCol = iCol; vKind = iK.x; vSeed = iK.y;
   vec4 mv = modelViewMatrix * vec4(iPos.xyz, 1.0);
-  float a = iK.y * 6.2831;
+  float a = iK.x > 4.5 ? 0.0 : iK.y * 6.2831;
   vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy;
+  if (iK.x > 4.5) q.y = q.y * 1.9 + 0.9;      // flame tongues: tall, standing on their foot
   mv.xy += q * iPos.w;
   vWP = iPos.xyz;
   float d = -mv.z;
@@ -51,6 +52,17 @@ void main() {
     a = smoothstep(1.0, 0.0, r) * (0.6 + 0.4 * nz) * vCol.a;
     c = vCol.rgb * mix(uHemiGnd, uHemiSky, 0.6) * 1.2;
     c = mix(c, uFogCol, vFog);
+  } else if (vKind > 4.5) {     // a flame tongue: wide at the foot, licking up to a ragged tip, hot core
+    float yy = vUv.y * 0.5 + 0.5;                    // 0 at the foot .. 1 at the top
+    float sway = (n2(vec2(yy * 3.0 - uT * 4.0, vSeed * 13.0)) - 0.5) * 0.5 * yy;
+    float w = 0.62 * pow(1.0 - yy, 0.8) * (0.85 + 0.3 * n2(vec2(yy * 6.0 - uT * 9.0, vSeed * 7.0)));
+    float dx = abs(vUv.x - sway);
+    if (dx > w || yy > 0.98) discard;
+    float core = 1.0 - dx / max(w, 1e-3);
+    float tip = smoothstep(0.55, 0.95, yy);
+    a = smoothstep(0.0, 0.25, core) * (1.0 - tip * 0.7) * vCol.a;
+    c = mix(vec3(1.0, 0.28, 0.03), vec3(1.7, 1.25, 0.5), core * (1.0 - yy)) * vCol.rgb * 1.2;
+    c = mix(c, vec3(0.9, 0.15, 0.02) * vCol.rgb, tip);
   } else if (vKind > 3.5) {     // unlit billow: its own colour, lumpy edge, little fog (the storm wall)
     a = smoothstep(1.0, 0.3, r + (nz - 0.5) * 0.8) * vCol.a;
     c = vCol.rgb * (0.85 + 0.3 * nz);
@@ -158,7 +170,7 @@ export function makeParts(scene) {
   };
   return {
     begin() { soft.n = 0; glow.n = 0; ns = 0; dLit.count = 0; dGlow.count = 0; },
-    puff(x, y, z, s, r, g, b, a, kind = 0, seed = 0) { putPuff(kind === 1 || kind === 3 ? glow : soft, x, y, z, s, r, g, b, a, kind, seed); },
+    puff(x, y, z, s, r, g, b, a, kind = 0, seed = 0) { putPuff(kind === 1 || kind === 3 || kind === 5 ? glow : soft, x, y, z, s, r, g, b, a, kind, seed); },
     streak(x0, y0, z0, x1, y1, z1, w, r, g, b, a) {
       if (ns >= MAXS || a <= 0.002) return;
       const i = ns++;

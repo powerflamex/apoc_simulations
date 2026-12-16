@@ -65,3 +65,30 @@ Counter: THE RAIN'S TEMPERATURE, racing on frame 0, running to each world's numb
   each stop is "worse" by what it does to the street.
 - Honest notes: the storm front is slowed to film pace (a 4,500 mph wind crosses the street in a tenth of a second); the
   diamonds are shown as big as marbles and pebbles (their real size is unknown).
+
+## Fix pass (Dec 16, owner's notes): what the viewer can SEE
+
+- Text: title top at 190 px; the bar of worlds is ~100 px tall and shows only the current world's name (30 px); while the
+  title is up the stack ends at ~700 px; at ~5 s the bar, counter and line slide up 330 px, ending above ~370 px.
+- View: camera at the front of the shelter by the kerb (x 1.4), turned 4 degrees toward the road, tipped up 3 degrees. The
+  roof is cantilevered (posts behind you, out of the picture): only its front strip shows along the top, behind the text.
+  A 1 s look up at the roof at the end of each world (Venus 7.0, Titan 15.7, Neptune 23.95 after the crack, iron 32.75 after
+  the burn-through, glass 43.7 as it is torn off). The two beside you are at the frame edges, 2 m away, hunched, always
+  moving (point, duck, cover, pull back, reach to each other).
+- Street re-laid: three jointed people with umbrellas 3-5 m ahead facing you; the cart 6.5 m centre-left; the taxi at the
+  kerb nose-out (three-quarter view) 5-8 m centre-right; the bus 20 m back; the tower in the middle of the frame.
+- Push-ins (1.5-2 s, the camera also leans out so the pair drop out of shot): Venus awnings/sign drips 4.7-6.5; Titan
+  taxi windscreen 8.95-10.6; Neptune shop windows 20.3-22.0 and the dive under the bus 22.2-23.6; iron bus windows
+  29.6-31.2; glass tower 37.0-39.1 and the bus 39.8-41.5.
+- Rain: thin see-through streaks, mostly behind the close things; the drops you notice are 3D (drops.js): wobbling
+  see-through methane drops, faceted diamonds that bounce, skitter and pile up, glass shards that flash as they turn.
+- New beats: acid pits that stay on the pavement, sign letters dripping, the taxi sign sagging and paint blistering;
+  a dropped umbrella shattering on Titan, flame tongues running along the fog, the taxi catching; the taxi windscreen
+  bursting, windows bursting far to near; awnings burning far to near, the taxi sagging on melting tyres, the bus's
+  windows blowing out (29.8), the cart's gas bottle going up (31.3), iron through the roof (32.6); the cart tumbling past
+  the lens, the taxi sliding and lifting, the bus shoved over ahead of the storm front (40.05).
+- Look: near-white light under each world's sky (no one-colour wash), wet street reflecting headlights, shop windows and
+  fires, soft shadows under people and cars.
+- Automatic check (window.__check every 0.25 s): no part of anyone more than 5 cm under the ground, nobody in the rest
+  pose. It found the jointed figures' shoes 4-12 cm under the pavement (their knees don't bend fully when they crouch);
+  every jointed figure is now lifted onto the ground after posing. 184 samples, 0 problems.
