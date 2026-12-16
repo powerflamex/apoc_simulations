@@ -1552,3 +1552,23 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - moon-hits, third render (Dec 13 23:45) checked in frames: go. The wall is a billowing cloud with glowing boulders that takes the
   towers, then the stand; the blast counter falls evenly; a line explains every event. Small: the wall is on you ~1.5 s before
   the counter reaches 0.
+
+## Dec 15 read (9:15 PM): the rescue Short's day one, the Moon's first 11 h, hail idea dropped
+
+- Went back to save the Jupiter 2011 crew (Dec 14 10 AM, id 5bVwKHgmiGU): 7,079 at 9 h, 16,236 at 12 h, 40,308 at 18 h, 71,861 at
+  24 h, 76,501 at 35 h (typical 31.0K-64.3K). Stayed 70.9%. Curve 98.5 at 0:10 / 83.4 at 0:20 / 71.9% at 0:30 / 60.5 at the end.
+  Second-best day one of December after Jupiter 2011 (193K). At 9 h it looked like a normal Short (I said so on Dec 14); the push
+  came in hours 9-24 (+65K), as it did for Jupiter 2011. It slowed after 24 h (+4.6K in 11 h; Jupiter 2011 added 28K there).
+- The three meme Shorts: on the mission, with the crew's voices and Mateo's line on frame 0: 273K (71.5% at 0:30) and 76K (71.9%).
+  On Earth, new place, no crew: 27K and 22K. The two on-mission Shorts hold the two best 0:30 numbers of December.
+- Moon crashed into Earth (Dec 15 10 AM, id lggoYlVjXwQ): 335 / 1,701 / 2,677 / 3,861 at 1/3/6/9 h, 4,772 at 11.2 h (typical
+  11.2K-19.5K), stayed 63.6%, 468 in the last hour. Behind Jupiter crashed at the same age (6.1K at 9 h, 8.8K at 12 h, 55.7K at
+  24 h, 91K now). No verdict before 24 h.
+- Jupiter 2011: 273,021 at 108 h. Mars 96.8K, Jupiter crashed 91.4K, Earth split 88.1K, stopped spinning 77.3K, ice melt 46.4K.
+- YouTube, this week: the meme still makes new hits (141K and 71K at 2 days, 191K at 1 day, "I found the rest of the 2011
+  Jupiter incident tape" 40K in 2 hours). "What actually rains on each planet" 315K in 2 days; the closest copy of our angle
+  ("What if you got caught in the rain on every planet?") 6K in 7 days on a small channel. "Swapped our Moon with other moons" 1M
+  in 3 weeks; its copies 1-27K. Trillion-format Shorts from other channels: all under 7K.
+- The owner on the hail trillion idea: "so random i feel like it wouldn't work". Dropped. The trillions that hit were about
+  your own body (heavier, louder, faster, hotter, stronger); magnetic / jump / trillion hours (62-92K) and hail are not that.
+- Prompts standing: planet-rain (other planets' rain on your street); new: a fourth mission Short from a Kei's point of view.
