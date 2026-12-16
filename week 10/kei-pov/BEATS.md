@@ -32,12 +32,13 @@ the second "I got a gun!" is gone.
 | 5.45-6.75 | ten Keis ring him; he turns and jabs at them | |
 | 6.6-7.0 | you go in through the gap to his face | |
 | 7.0 | the touch: gold spreads from his face, the Kei face comes on (7.17), he floats up in front of you, drifting right. SPEED -> KEI, 1 of 4 | gold "shing", his scream |
+| 7.2-9.55 | caption: Everyone a Kei touches becomes a Kei. (high, over his hair: his gold face stays clear) | |
 | 7.6-8.2 | Kreek runs for his booth on the left and slams the door (8.2); Mateo, tagged, runs on down the corridor on the right | door slam |
-| 8.4-11.0 | at the booth's window: his face behind the glass, handset at his ear, his hand slapping the glass. Popup HELLO? HELLO? (8.75-11.05) | "Hello? Hello?" (8.62), slaps |
+| 8.4-11.0 | at the booth's window: his face behind the glass, handset at his ear, his hand slapping the glass. Popup HELLO? HELLO? (9.75-11.05, on his second "Hello!" at 9.77) | "Hello? Hello?" (8.62), slaps |
 | 11.0-11.45 | you tap the glass: cracks run out from the middle of the frame | tap, cracks |
 | 11.45 | the window bursts inward; the Keis on the glass pour in round you; he recoils | shatter, his scream |
 | 11.85 | the touch: KREEK -> KEI, 2 of 4; he floats up to the booth's roof | shing |
-| 12.35-15.3 | caption: Everyone a Kei touches becomes a Kei. | |
+| 12.35-15.3 | caption: There are 321 of you. He has one gun. (321 = every Kei in this project: 240 in the swarm + 72 with you + 9 at your edges; it is up when the Kei beside you bursts at 14.5) | |
 | 12.85-15.4 | out through the window and round to the corridor: alarm, red beacons; Mateo (tagged) ~9 m ahead, nearer the pod | "I got a gun!" (13.35), alarm |
 | 14.5 | the first shot from the far hatch: the Kei at your left bursts into gold coins that fly at the lens (a second one at 15.05) | gunfire, coins |
 | 15.4-16.4 | you fly to Joe's locker: Keis cluster round the bank, staring at it | whoosh |
@@ -46,12 +47,14 @@ the second "I got a gun!" is gone.
 | 19.95 | the touch: JOE -> KEI, 3 of 4; he floats out and up | shing |
 | 20.7-34.4 | the run at CaseOh: down the corridor behind Mateo (14 m ahead at 21, 3 m at 34), CaseOh in the lit hatch past him. 21.35-35.35: shots every ~0.2 s; each bolt flies down the corridor and bursts a Kei round you into coins, nearer each time, left / right / above; coins rain past the lens and pile up on the floor near the hatch; the companions at your edges are shot one by one and replaced; the pack thins from a crowd to a handful. 26.3 Mateo looks back over his shoulder at you; 30.4 he skids on the first coins (arms windmilling) and runs on | gunfire (the clip's own), "O algo! O algo!" (21.45), CaseOh's long yell (24.0) |
 | 21.4-24.9 | caption: Every shot turns one of you into coins. | |
+| 27.5-30.5 | caption: He has shot 29 of you. (29 = the Keis burst into coins by 27.5, counted from SHOT_T: two at 14.5/15.05, 27 in the run; the count keeps rising while it shows) | |
 | 34.5-35.45 | Mateo slips on the coins 3 m from the hatch (feet out, coins kicked up), goes down on his knees and turns round to face you, arms up; nothing between you and his face; the last of the pack falls back behind you | thud, "Nooo!" (34.58) |
 | 35.75 | the touch: MATEO -> KEI, 4 of 4; he floats up and away to your right | shing |
 | 36.35-38.95 | caption: You caught all four. | |
 | 36.55-38.95 | you and the last three Keis turn on the hatch (CaseOh full length in it, the pod door starting to slide across from the right). Three aimed shots: 37.15 the Kei on your left bursts, 37.85 the one on your right, 38.55 the one above; then the frame edges are empty for the first time: you are the last Kei | three single shots, coins |
 | 39.18-39.4 | he aims at you (you jump to waist-up) and pulls the trigger: click, click; the four lights on the barrel die; his eyes go wide | two dry clicks |
-| 39.5 | popup RELOADING! (39.5-40.75) above his face | "Reloading!" |
+| 39.5 | popup RELOADING! (39.5-40.3) above his face | "Reloading!" |
+| 40.4-43.3 | caption: You have 3 seconds. (40.4 to the snap at 43.4; two short lines high up, clear of his hands and the upturned gun) | |
 | 39.85-40.3 | the gun tips up and the spent cell drops out, bouncing toward you | clatter |
 | 40.35-41.3 | you jump nearer (chest up): his left hand pats his belt, pulls a fresh glowing cell, he looks up at you | pats |
 | 41.38-41.95 | the cell slips out of his hand; he traps it against his chest, looking up at you, more scared | thud |
@@ -61,6 +64,10 @@ the second "I got a gun!" is gone.
 | 43.4-45.5 | you rush it: the muzzle grows until it fills the frame, its bore glowing, the door gap narrower | the whine rising |
 | 45.5 | he fires: the flash fills the frame, you burst into gold coins that spray out from the lens; counter 0:00 | the clip's blast, boom, coins |
 | 45.55-46.0 | white (full at 46.0); 46.0-46.4 full white; the loop jumps to frame 0 (Mateo's face) | the last 0.4 s crossfades into the lead-in of "Help!" |
+
+Text (Dec 15 caption pass): never two at once (0.1 s+ between a popup and a caption); captions on a dark backing as wide as
+the text, lines broken by hand. Order: title 0-5, caption 7.2, popup 9.75, caption 12.35, popup 16.85, caption 21.4, caption
+27.5, caption 36.35, popup 39.5, caption 40.4.
 
 Counter: THE POD LEAVES IN 0:46 -> 0:00 in real seconds (0:00 at the shot, 45.5). Line: CREW CAUGHT: n of 4 (a tile turns gold
 with the Kei face and a gold KEI band 0.35 s after each touch; CASEOH keeps a green ESCAPING band).

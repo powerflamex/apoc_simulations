@@ -4527,6 +4527,9 @@ Dec 15 fix pass: Mateo slides under you on his knees at 0:02 and sprints off (se
 every later look down the corridor); he slips on the coins by the hatch and you catch him in the open; the end is now a
 race: CaseOh shoots your last three Keis, his gun clicks empty ("Reloading!" moved here), and you rush him through the
 whole reload as the pod door closes.
+Dec 15 caption pass: "Everyone a Kei touches becomes a Kei." moved to Speed's catch (7.2); HELLO? HELLO? starts on Kreek's
+second "Hello!"; new captions "There are 321 of you. He has one gun." (12.35), "He has shot 29 of you." (27.5) and "You have
+3 seconds." (40.4); RELOADING! ends at 40.3; captions now sit on a dark backing as wide as the text.
 
 **YouTube title (73 chars)**
 What if you were a Kei on the Jupiter 2011 mission? 🔑 #jupiter2011 #keis

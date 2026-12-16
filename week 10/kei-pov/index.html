@@ -34,8 +34,10 @@
   #popup { position: absolute; left: 190px; right: 190px; top: 540px; text-align: center; opacity: 0; white-space: nowrap;
     font: 900 100px/1 'Arial Black', 'Arial', sans-serif; color: #ffd24a; letter-spacing: .01em;
     text-shadow: 0 0 3px rgba(0,0,0,1), 0 0 4px rgba(0,0,0,1), 0 2px 8px rgba(0,0,0,.95), 0 0 26px rgba(0,0,0,.9); }
-  #caption { position: absolute; left: 190px; right: 190px; top: 540px; text-align: center; opacity: 0;
-    font: 700 72px/1.06 'Cormorant', serif; color: #ffffff; text-wrap: balance; font-variant-numeric: lining-nums;
+  /* (on a dark backing only as wide as the text, so it reads on the gold faces; lines broken by hand, at most ~700 px) */
+  #caption { position: absolute; left: 0; right: 0; margin: 0 auto; width: max-content; max-width: 700px; top: 540px; text-align: center; opacity: 0;
+    padding: 2px 22px 8px; background: rgba(10, 8, 4, .55); white-space: pre-line;
+    font: 700 72px/1.06 'Cormorant', serif; color: #ffffff; font-variant-numeric: lining-nums;
     text-shadow: 0 0 2px #000, 0 0 3px #000, 2.5px 2.5px 0 rgba(0,0,0,.92), -2.5px 2.5px 0 rgba(0,0,0,.92), 2.5px -2.5px 0 rgba(0,0,0,.92), -2.5px -2.5px 0 rgba(0,0,0,.92), 0 3px 14px rgba(0,0,0,.95), 0 0 30px rgba(0,0,0,.9); }
   #title { position: absolute; left: 190px; right: 190px; top: 530px; text-align: center; opacity: 0; }
   #title .t { font: 700 94px/0.98 'Cormorant', serif; text-wrap: balance; color: #fff;

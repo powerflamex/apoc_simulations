@@ -58,6 +58,7 @@ export function makeOverlay(portraits) {
       text(caption, cp.text);
       caption.style.opacity = (cp.alpha * (1 - hide)).toFixed(3);
       caption.style.transform = `translateY(${cp.rise.toFixed(2)}px)`;
+      caption.style.top = `${cp.top}px`;
     } else caption.style.opacity = '0';
     title.style.opacity = ((s.title || 0) * (1 - hide)).toFixed(3);
     // the name tag over whoever you are after

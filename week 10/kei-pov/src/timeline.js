@@ -265,10 +265,11 @@ export function counterAt(v) {
 export const lineAt = (v) => `CREW CAUGHT: ${caughtCount(v)} of 4`;
 
 // ---------------- popups (heavy gold, while their thing is on screen) and captions (never both at once) ----------------
+// (HELLO? HELLO? comes on with Kreek's second "Hello!", 1.15 s into kreek2.wav)
 export const POPS = [
-  [8.75, 11.05, 'HELLO? HELLO?'],
+  [9.75, 11.05, 'HELLO? HELLO?'],
   [16.85, 19.2, 'YOU CAN SEE HIM'],
-  [B.reload, 40.75, 'RELOADING!'],
+  [B.reload, 40.3, 'RELOADING!'],
 ];
 export function popupAt(v) {
   for (const [a, b, text] of POPS) {
@@ -279,17 +280,26 @@ export function popupAt(v) {
   }
   return null;
 }
+// [from, to, text, top (px; the default 540)]. The numbers are counted from the video itself:
+//   321 = every Kei in this project (240 in the swarm at the airlock + 72 flying with you + 9 at the frame edges);
+//   SHOT_BY(27.5) = the Keis burst into coins by the moment that caption comes on (29);
+//   SECS_LEFT = whole seconds from that caption to the gun snapping up at the lens (43.4 - 40.4 = 3).
+export const SHOT_BY = (v) => SHOT_T.filter((t) => t + 0.03 <= v).length;
+const SECS_LEFT = (v) => Math.round(B.snap - v);
 export const CAPTIONS = [
-  [12.35, 15.3, 'Everyone a Kei touches becomes a Kei.'],
-  [21.4, 24.9, 'Every shot turns one of you into coins.'],
+  [7.2, 9.55, 'Everyone a Kei\ntouches becomes a Kei.', 470],          // (up over Speed's hair: his gold face stays clear)
+  [12.35, 15.3, 'There are 321 of you.\nHe has one gun.'],
+  [21.4, 24.9, 'Every shot turns one\nof you into coins.'],
+  [27.5, 30.5, `He has shot ${SHOT_BY(27.5)} of you.`],
   [36.35, 38.95, 'You caught all four.'],
+  [40.4, 43.3, `You have\n${SECS_LEFT(40.4)} seconds.`, 455],      // (two short lines, high: clear of his hands and the upturned gun)
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
   for (const [a, b, text] of CAPTIONS) {
     if (v >= a - 0.01 && v <= b + 0.01) {
       const fadeIn = clamp((v - a) / 0.2), fadeOut = clamp((b - v) / 0.15);
-      return { text, alpha: Math.min(fadeIn, fadeOut), rise: (1 - fadeIn) * 14 };
+      return { text, alpha: Math.min(fadeIn, fadeOut), rise: (1 - fadeIn) * 14, top: CAPTIONS.find((c) => c[2] === text)[3] ?? 540 };
     }
   }
   return null;
