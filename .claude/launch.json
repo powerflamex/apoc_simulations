@@ -332,7 +332,7 @@
       "name": "moon-monsters",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/moon-monsters/server.mjs"
+        "week 11/moon-monsters/server.mjs"
       ],
       "port": 5391,
       "env": {
@@ -343,7 +343,7 @@
       "name": "disaster-ladder",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/disaster-ladder/server.mjs"
+        "week 11/disaster-ladder/server.mjs"
       ],
       "port": 5401,
       "env": {
@@ -354,7 +354,7 @@
       "name": "everyone-vanishes",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/everyone-vanishes/server.mjs"
+        "week 11/everyone-vanishes/server.mjs"
       ],
       "port": 5402,
       "env": {
@@ -365,7 +365,7 @@
       "name": "ice-melts",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/ice-melts/server.mjs"
+        "week 12/ice-melts/server.mjs"
       ],
       "port": 5421,
       "env": {
@@ -376,7 +376,7 @@
       "name": "spin-stops-5s",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/spin-stops-5s/server.mjs"
+        "week 12/spin-stops-5s/server.mjs"
       ],
       "port": 5431,
       "env": {
