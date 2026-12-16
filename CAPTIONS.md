@@ -4514,6 +4514,36 @@ Ad questionnaire: "None of the above" (no swearing; nobody is shown hurt: people
 Cover: `week 10/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`: Neptune's white-hot stones hammering
 the street, people running for the bus, holed umbrellas; "What if Earth had Neptune's rain?").
 
+## Next Short. What if you were a Kei on the Jupiter 2011 mission? — `week 10/kei-pov/out/kei-pov_v4_1080x1920_60fps_tiktok.mp4`
+
+A meme, part 4 after jupiter-rescue (built Dec 15 from the owner's brief). The same corridor and the same four minutes, seen by
+one of the Keis: the camera is a Kei flying down the corridor with the swarm, gold Kei faces riding at the edges of the frame.
+Mateo runs from you; Speed punches the lens; Kreek hides in his booth (you crack the glass); Joe's eyes stare out of his locker
+window. Everyone you touch turns gold, gets the Kei face and floats up. CaseOh shoots the swarm down from the pod's hatch (each
+shot turns a Kei into gold coins), and at the end he shoots you. Counter THE POD LEAVES IN 0:46 -> 0:00 at the last shot,
+CREW CAUGHT: 0 of 4 -> 4 of 4, the roster tiles turn gold (KEI), CaseOh's stays green (ESCAPING). Same voice clips and gunfire
+as jupiter-rescue. Beat list: `week 10/kei-pov/BEATS.md`. 46.4 s, loops on the white.
+
+**YouTube title (73 chars)**
+What if you were a Kei on the Jupiter 2011 mission? 🔑 #jupiter2011 #keis
+
+**YouTube description**
+A fictional meme, not a real event: the Jupiter 2011 incident, part 4.
+This time YOU are one of the Keis (the giant gold keys).
+Everyone a Kei touches becomes a Kei: Speed, Kreek, Joe, Mateo.
+CaseOh is in the escape pod with his blaster. Every shot turns one of you into gold coins.
+The pod leaves in 46 seconds.
+
+Who would you catch first? 👇
+
+#jupiter2011 #keis #keys #caseoh #ishowspeed #whatif
+
+Upload: "Altered or synthetic content: No" (as with the other Jupiter 2011 Shorts). Ad questionnaire: "None of the above" (no
+swearing, no blood; the blaster turns Keis into coins, as in jupiter-rescue).
+
+Cover: `week 10/kei-pov/out/kei-pov_v4_cover.png` (`node render.mjs --cover 17.6`: Joe's wide eyes in his locker window, the title above;
+the barrel at the lens (45.25) was the other choice, but the title hid CaseOh's face).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
