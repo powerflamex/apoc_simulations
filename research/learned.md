@@ -1594,3 +1594,25 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - Week folders finished: jupiter-2011 -> week 12; jupiter-rescue, moon-hits, kei-pov, planet-rain -> week 13.
 - Prompts given: "What if the Jupiter 2011 crew fought back?" (fifth mission Short) and "What if you were 1 trillion times
   lighter?" (the mirror of heavy trillion, 422K; no outside evidence).
+
+## Dec 17 read (9:45 AM): Kei POV's day one, the mission series halves each time, the meme at its peak
+
+- You were a Kei (Dec 16 10 AM): 299 / 3,256 / 5,527 / 8,560 / 10,721 / 19,610 at 1/3/6/9/12/18 h, 36,505 at 23.7 h (typical
+  26.1K-55.0K), 2,007 in the last hour, stayed 75.9%. Curve not out yet.
+- Day one of the mission Shorts: Jupiter 2011 191K, rescue 71.9K, Kei POV ~37K. Each one got about half of the one before, while
+  stayed-to-watch did not fall (76.2 / 70.2 / 75.9%): the videos hold, YouTube shows each repeat to fewer people. Same pattern as
+  the "crashed into Earth" series (65K / 56K / 15K). Still 2x the non-meme Shorts of the same days (Moon 17.9K at 48 h).
+- Rescue 105,585 at 72 h (crossed 100K), Jupiter 2011 308,443 at 145 h: both still adding ~14K in 12 h. Moon 17,900 at 48 h,
+  stayed 65.6%: finished.
+- planet-rain is scheduled for Dec 17 (id era56ruXn6k).
+- YouTube, this week: the meme is at its biggest yet. "The promise Mateo made to Speed" 980K in 18 h; CaseOh drawing edit 415K
+  in 2 days; "I found the rest of the tape" 304K; "Case finally agreed to answer one question" 295K; "Never ask CaseOh what
+  happened on Jupiter" 259K; "Joe and Keis thinking they WON" 187K in 1 day; "CaseOh and Mateo met" 175K in 1 day; "Nobody came
+  to the reunion, so I brought them all back" 130K in 21 h. The hits are moments between the crew (a promise, a reunion, thinking
+  they won), not new settings. Every what-if Short from other channels is under 31K except "White hole and black hole crashed
+  into Earth" 90K in 1 day (a simulator channel). Rain-on-planets copies 1-31K; trillion-format copies under 9K.
+- Prompt changes: the fight-back prompt got a caption every ~5 s (the owner's Kei POV note: too few captions) and a lower
+  forecast (25-60K day one, on the halving pattern). Lighter-trillion waits for planet rain's day one. No third prompt: nothing
+  else had evidence.
+- Housekeeping: `week 8/bh-passes-sun/` was missing from disk (source deleted, never committed); restored from git. Its rendered
+  videos are not back (they were never in git); `bash render-v4.sh bh-passes-sun` remakes them if ever needed.
