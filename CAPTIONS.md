@@ -4552,6 +4552,39 @@ swearing, no blood; the blaster turns Keis into coins, as in jupiter-rescue).
 Cover: `week 13/kei-pov/out/kei-pov_v4_cover.png` (`node render.mjs --cover 17.6`: Joe's wide eyes in his locker window, the title above;
 the barrel at the lens (45.25) was the other choice, but the title hid CaseOh's face).
 
+## Next Short. What if the Jupiter 2011 crew fought back? — `week 13/jupiter-fight/out/jupiter-fight_v4_1080x1920_60fps_tiktok.mp4`
+
+A meme, part 5 (built Dec 17 from the owner's brief, copied from jupiter-rescue: same corridor, crew, Keis, coins, blaster, voice
+clips and gunfire). The first Short's opening (Mateo running at you, the swarm behind him), but CaseOh throws him a blaster: he
+catches it, turns and blows the front row into a fountain of coins. Then one stand each: Speed punches his ring of Keis into
+coins one by one until a blaster slides to him and he kicks it up into his hand; Kreek ("Hello? Hello?") shoots the faces in his
+booth window from inside, kicks the door open and rides a flood of coins out; Joe ("He can't see me") pokes his barrel out of the
+locker slot and pops the Kei staring in. All five walk up the corridor in a line and shoot the swarm back to the airlock, coins
+ankle-deep; they reload, Speed punches the last three, the counter hits 0, they cheer... and one giant Kei face, as wide as the
+corridor, bends the airlock open and comes at you. Counter KEIS LEFT (climbs to 10,000 as they pour out, then races down with
+the bursts: under 4,000 when the line starts, 3-2-1-0 on Speed's last punches, then 1), CREW STANDING: 5 of 5. Beat list:
+`week 13/jupiter-fight/BEATS.md`. 46.4 s, loops on the white (it clears onto Mateo running at you).
+
+**YouTube title (64 chars)**
+What if the Jupiter 2011 crew fought back? 🔑 #jupiter2011 #keis
+
+**YouTube description**
+A fictional meme, not a real event: the Jupiter 2011 incident, part 5.
+This time CaseOh throws Mateo a blaster and the crew fights back.
+Every Kei (the giant gold keys) that gets hit bursts into gold coins.
+Speed boxes them, Kreek rides a flood of coins out of his booth, Joe shoots through his locker slot.
+Five blasters in a line: 10,000 keys down to 0... and then one more.
+
+Who was the best fighter? 👇
+
+#jupiter2011 #keis #keys #caseoh #ishowspeed #whatif
+
+Upload: "Altered or synthetic content: No" (as with the other Jupiter 2011 Shorts). Ad questionnaire: "None of the above" (no
+swearing, no blood; every Kei that is hit turns into coins, nobody is hurt).
+
+Cover: `week 13/jupiter-fight/out/jupiter-fight_v4_cover.png` (`node render.mjs --cover 39.95`: the giant face pushing through the
+airlock, its bent frame at the sides, two of the crew in front of it with their blasters, coins on the floor, the title above).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of
