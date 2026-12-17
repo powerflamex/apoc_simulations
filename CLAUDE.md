@@ -14,9 +14,6 @@ the week they were posted (the owner's layout, Oct 18):
 `week 11/` (Nov 30 - Dec 6): `moon-monsters/`, `earth-rings/`, `tsunami-sizes/`, `baseball-light/`, `disaster-ladder/`, `everyone-vanishes/`, `mars-hits/`.
 `week 12/` (Dec 7-13): `earth-splits/`, `ice-melts/`, `jupiter-hits/`, `spin-stops-5s/`, `keis-earth/`, `jupiter-2011/`.
 `week 13/` (Dec 14-20): `jupiter-rescue/`, `moon-hits/`, `kei-pov/`, `planet-rain/`.
-(Dec 15: `jupiter-2011/`, `jupiter-rescue/`, `moon-hits/`, `kei-pov/` and `planet-rain/` are still inside `week 10/`: they were open
-or rendering when the folders were split. Move each to its week with `git mv` once nothing has it open, fix its paths in
-`CAPTIONS.md` and `.claude/launch.json`, then delete this note.)
 Weeks run Monday to Sunday, counted from week 10 = Mon Nov 23, 2026 (week 14 starts Dec 21). A project goes in the week it
 is first posted, or built if it is not posted yet. New projects go in the current week's folder: if that folder does not
 exist yet, create it and add it to this list. Never keep filling the last folder. `render-v4.sh` takes bare names and finds the

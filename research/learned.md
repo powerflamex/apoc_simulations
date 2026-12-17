@@ -1572,3 +1572,25 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
 - The owner on the hail trillion idea: "so random i feel like it wouldn't work". Dropped. The trillions that hit were about
   your own body (heavier, louder, faster, hotter, stronger); magnetic / jump / trillion hours (62-92K) and hail are not that.
 - Prompts standing: planet-rain (other planets' rain on your street); new: a fourth mission Short from a Kei's point of view.
+
+## Dec 16 read (9 PM): Kei POV's first 11 h, the Moon's day one, the meme this week
+
+- You were a Kei on the Jupiter 2011 mission (Dec 16 10 AM, id wioEBzodIWU): 299 / 3,256 / 5,527 / 8,561 at 1/3/6/9 h, 10,128 at
+  11.1 h (typical 10.9K-19.3K), stayed 73.0%, 669 in the last hour. Ahead of the rescue Short at the same age (7,079 at 9 h), and
+  the rescue's push came in hours 9-24. No verdict before 24 h.
+- Moon crashed into Earth (Dec 15): 14,675 at 24 h, 16,912 at 35 h (typical 28.9K-64.3K), stayed 66.0%. Curve 86.9 at 0:10 /
+  68.4 at 0:20 / 62.4% at 0:30 / 53.1 at the end. The "crashed into Earth" series by day one: Mars 65.1K, Jupiter 55.7K, Moon
+  14.7K. Its 0:30 number is level with Mars (64%) and Jupiter (62%): the video held as well, it was shown to far fewer people.
+  Third use of one question in ten days; the series is done.
+- Rescue Short: 84,342 at 48 h, 91,042 at 59 h; the 0:30 number settled at 67.6% (71.9% at 35 h). Jupiter 2011: 290,210 at 132 h.
+- Mission Shorts so far: 290K, 91K, Kei POV on the rescue's track. Earth-set Keis: 27.5K and 23.0K.
+- YouTube, this week: the meme still makes new hits every day: "I found the rest of the 2011 Jupiter incident tape" 269K in 1 day,
+  a ranking of edits 223K in 2 days, "What happened in 2011 Jupiter incident" 160K in 2 days, "I returned every key" 104K in
+  2 days. What-if Shorts from other channels: all under 31K this week (fell through the Earth 29K, air vanished for 5 seconds
+  31K); "fell into Jupiter" copies 1-3K; nothing on weight or "lighter" over 24K.
+- planet-rain fix pass (render Dec 15 23:38) checked in frames: GO. The taxi is big and central and loses its paint by 0:04,
+  each world is its own picture (frost and flash fire, holes punched in the taxi, the street on fire, the glass storm), the
+  text stack slides up after the title, nobody sinks into the ground.
+- Week folders finished: jupiter-2011 -> week 12; jupiter-rescue, moon-hits, kei-pov, planet-rain -> week 13.
+- Prompts given: "What if the Jupiter 2011 crew fought back?" (fifth mission Short) and "What if you were 1 trillion times
+  lighter?" (the mirror of heavy trillion, 422K; no outside evidence).

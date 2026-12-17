@@ -387,7 +387,7 @@
       "name": "moon-hits",
       "runtimeExecutable": "node",
       "runtimeArgs": [
-        "week 10/moon-hits/server.mjs"
+        "week 13/moon-hits/server.mjs"
       ],
       "port": 5451,
       "env": {

@@ -4320,14 +4320,14 @@ Where would you watch it from? 👇
 #whatif #space #jupiter #science #simulation
 ```
 
-## Next Short. What if you were on the Jupiter 2011 mission? — `week 10/jupiter-2011/out/jupiter-2011_v4_1080x1920_60fps_tiktok.mp4`
+## Next Short. What if you were on the Jupiter 2011 mission? — `week 12/jupiter-2011/out/jupiter-2011_v4_1080x1920_60fps_tiktok.mp4`
 
 A meme, not science (built Dec 10, the day after the owner's idea). Cut to the voice lines of a TikTok of the "Jupiter 2011
 incident" (clip A, never its 0:27.5-0:36 stretch; Speed's f-word bleeped; Speed's later screams from clip B). You are the sixth
 crew member at the near end of a glass-roofed corridor on a moon of Jupiter; the Keis (giant gold keys with a bored face) pour
 in from the far airlock and take Mateo, Joe, Kreek and Speed in turn; CaseOh shoots them into gold coins, then takes the only
 escape pod. Counter KEIS REACH YOU IN 0:47 -> 0:00, CREW LEFT: 5 -> 1, a meme-style roster with PRESUMED DEAD tiles. Beat list:
-`week 10/jupiter-2011/BEATS.md`. 47.4 s, loops on the white.
+`week 12/jupiter-2011/BEATS.md`. 47.4 s, loops on the white.
 
 **YouTube title (67 chars)**
 What if you were on the Jupiter 2011 mission? 🔑 #jupiter2011 #keis
@@ -4345,7 +4345,7 @@ Who would you save? 👇
 Upload: "Altered or synthetic content: No" (owner, Dec 10: the voice lines are real clips of the streamers used out of context,
 not AI voices). Ad questionnaire: "None of the above" (the one swear is bleeped).
 
-Cover: `week 10/jupiter-2011/out/jupiter-2011_v4_cover.png` (`node render.mjs --cover 41.1`: CaseOh from behind, firing into a wall of
+Cover: `week 12/jupiter-2011/out/jupiter-2011_v4_cover.png` (`node render.mjs --cover 41.1`: CaseOh from behind, firing into a wall of
 bored gold faces, coins on the floor, Jupiter through the roof).
 
 ## Next Short. What if the Keis from Jupiter 2011 came to Earth? — `week 12/keis-earth/out/keis-earth_v4_1080x1920_60fps_tiktok.mp4`
@@ -4379,12 +4379,12 @@ Upload: "Altered or synthetic content: No" (real clips, as with jupiter-2011). A
 Cover: `week 12/keis-earth/out/keis-earth_v4_cover.png` (`node render.mjs --cover 27.6`, remade for the new cut: CaseOh from behind, firing into the wall of
 bored gold faces, coins on the ground).
 
-## Next Short. What if the Moon crashed into Earth? — `week 10/moon-hits/out/moon-hits_v4_1080x1920_60fps_tiktok.mp4`
+## Next Short. What if the Moon crashed into Earth? — `week 13/moon-hits/out/moon-hits_v4_1080x1920_60fps_tiktok.mp4`
 
 46.6 s, loops (built Dec 12 from the owner's brief, the third after Mars and Jupiter; fix pass Dec 13: new seat close to the crowd,
 real floodlight towers / screen / roof that break into pieces, a 3D wall; second fix pass Dec 13: a new wall of billowing dust lit
 from inside with glowing boulders that swallows the landmarks one at a time, an even blast counter, solid rocks leaving the Moon, a
-line on screen for almost every event; beat list, physics table and every change to the brief in `week 10/moon-hits/BEATS.md`).
+line on screen for almost every event; beat list, physics table and every change to the brief in `week 13/moon-hits/BEATS.md`).
 One spot the whole video: you sit in row 8 of a packed harbour-side stadium at night, the people in the rows below you standing and
 filming in the lower third; across the pitch the far stand under its trussed roof, the open end with the quay and the harbour, the big
 screen on two legs, two lattice floodlight towers, the city's towers behind. Counter: MOON HITS IN 30:00 racing to 00:00 on the frame
@@ -4408,7 +4408,7 @@ far stand (lifted apart), 0:42.5 "It hit harder than every nuke on Earth, 300 bi
 flat toward you, 0:44.7 the rows below you, 0:45.5 the people in front thrown back; 0:45.9 fire and boulders fill the frame; white;
 the white clears to frame 0.
 
-The numbers (`week 10/moon-hits/physics.mjs`, top of `src/timeline.js`): the Moon falls from rest straight toward the Earth's centre
+The numbers (`week 13/moon-hits/physics.mjs`, top of `src/timeline.js`): the Moon falls from rest straight toward the Earth's centre
 (4.8 days); the point under it is 40 degrees round the Earth from you (2,764 mi straight ahead). 30 min out its centre is 21,300 km
 from the Earth's, its nearest point 9,431 mi from you, 11.8 degrees wide (23x normal); it hits at 22,079 mph. Its tide: 5,900x normal
 at 30 min, 10,000x at 21 min, 107,000x at contact. It starts to crack at the fluid Roche limit (18,365 km, 22 min out); rock lifts off
@@ -4423,7 +4423,7 @@ is drawn slowed: truly it covers its last 30 miles in ~5 s; here it rises at 0:4
 take the city, the stand and the rows one at a time (its height is rough too). The Earth's own turn is
 ignored; people and short events run at watching speed while the counter races; no one is shown hurt.
 Upload questionnaire: "None of the above" (nobody is shown hurt).
-Cover: `week 10/moon-hits/out/moon-hits_v4_cover.png` (`node render.mjs --cover 35.0`: the Moon wider than the frame over the city,
+Cover: `week 13/moon-hits/out/moon-hits_v4_cover.png` (`node render.mjs --cover 35.0`: the Moon wider than the frame over the city,
 slabs tearing off its lower face, the far stand's torn roof, the flood and the crowd in front of you; "WHAT IF / the Moon / crashed into
 Earth?" over the sky above it).
 
@@ -4449,7 +4449,7 @@ Where would you go? 👇
 #whatif #space #moon #science #simulation
 ```
 
-## Next Short. What if you went back to save the Jupiter 2011 crew? — `week 10/jupiter-rescue/out/jupiter-rescue_v4_1080x1920_60fps_tiktok.mp4`
+## Next Short. What if you went back to save the Jupiter 2011 crew? — `week 13/jupiter-rescue/out/jupiter-rescue_v4_1080x1920_60fps_tiktok.mp4`
 
 A meme, part 3 after jupiter-2011 and keis-earth (built Dec 13 from the owner's brief). The four were only presumed dead: they
 are still in the corridor, trapped by the Keis. You and CaseOh are back at the escape pod's hatch at the near end; CaseOh (his
@@ -4457,7 +4457,7 @@ blaster always in the lower right) shoots each one free, nearest first: Speed ou
 booth on a jackpot of coins, Joe out of a locker (he walks back through the Keis and none touches him), Mateo with the whole
 swarm behind him. In the pod, Joe turns round: his face is a Kei's. Counter KEIS REACH YOU IN 0:46 -> 0:00 (still
 running after the hatch shuts), CREW SAVED: 0 of 4 -> 4 of 4, the roster flips PRESUMED DEAD -> SAVED, Joe's tile turns gold
-(KEI). Same voice clips and gunfire as jupiter-2011. Beat list: `week 10/jupiter-rescue/BEATS.md`. 46.8 s, loops on the white.
+(KEI). Same voice clips and gunfire as jupiter-2011. Beat list: `week 13/jupiter-rescue/BEATS.md`. 46.8 s, loops on the white.
 Dec 14 opening change: frame 0 is now the first video's frame 0 (Mateo running at you with the swarm right behind him, "Help!
 The Keis are chasing me!" from the first frame, plus CaseOh's blaster in the lower right); at 0:03 the phone whips to Speed.
 Mateo stays in view a little nearer each time (the corridor shot at 0:15, behind Joe at 0:20-0:24) and the zoom goes back to
@@ -4479,10 +4479,10 @@ Did you spot what was wrong with Joe? 👇
 Upload: "Altered or synthetic content: No" (real clips of the streamers used out of context, as with jupiter-2011). Ad
 questionnaire: "None of the above" (no swearing; nobody is shown hurt).
 
-Cover: `week 10/jupiter-rescue/out/jupiter-rescue_v4_cover.png` (`node render.mjs --cover 45.2`: Joe in the pod with the bored gold Kei
+Cover: `week 13/jupiter-rescue/out/jupiter-rescue_v4_cover.png` (`node render.mjs --cover 45.2`: Joe in the pod with the bored gold Kei
 face, the porthole and the yellow hatch rim behind him; the title text moved up to clear his face).
 
-## Next Short. What if Earth had other planets' rain? — `week 10/planet-rain/out/planet-rain_v4_1080x1920_60fps_tiktok.mp4`
+## Next Short. What if Earth had other planets' rain? — `week 13/planet-rain/out/planet-rain_v4_1080x1920_60fps_tiktok.mp4`
 
 Follows planet-weather (its wipe and its bar of worlds), built Dec 15 from the owner's brief. One spot: you under a glass bus
 shelter on a busy shopping street, two people just in front of you. Five worlds' rain, ~9 s each; the street resets at each
@@ -4491,7 +4491,7 @@ roof pitted), Titan methane (huge slow drops, frost, cold fog that the food cart
 diamonds (white-hot stones, shop windows burst, people dive under the bus, a spider-web crack above you), WASP-76b iron (the
 street on fire, a glowing hole burnt through your roof), HD 189733b glass (a glittering storm tips the bus, carries off the
 cart and taxi, rips the roof off, white). Counter THE RAIN'S TEMPERATURE: 167, −290, 8,500, 2,700, 1,800°F. Beat list and
-sources: `week 10/planet-rain/BEATS.md` (changed from the brief: 4,500 mph not 5,400 (NASA), 2,700°F iron, 8,500°F
+sources: `week 13/planet-rain/BEATS.md` (changed from the brief: 4,500 mph not 5,400 (NASA), 2,700°F iron, 8,500°F
 diamonds so nobody grabs them, "eats metal" dropped). 46.2 s, loops on the white.
 
 **YouTube title (57 chars)**
@@ -4511,11 +4511,11 @@ Which rain could you survive? 👇
 
 Ad questionnaire: "None of the above" (no swearing; nobody is shown hurt: people run, dive and are lost in the glitter).
 
-Cover: `week 10/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`, remade Dec 16 after the fix pass:
+Cover: `week 13/planet-rain/out/planet-rain_v4_cover.png` (`node render.mjs --cover 20.9`, remade Dec 16 after the fix pass:
 the volley, the taxi punched full of holes with its windscreen bursting, people running for the bus with their arms over their
 heads, holed umbrellas; "What if Earth had Neptune's rain?"). Fix pass Dec 16: same title, description and numbers.
 
-## Next Short. What if you were a Kei on the Jupiter 2011 mission? — `week 10/kei-pov/out/kei-pov_v4_1080x1920_60fps_tiktok.mp4`
+## Next Short. What if you were a Kei on the Jupiter 2011 mission? — `week 13/kei-pov/out/kei-pov_v4_1080x1920_60fps_tiktok.mp4`
 
 A meme, part 4 after jupiter-rescue (built Dec 15 from the owner's brief). The same corridor and the same four minutes, seen by
 one of the Keis: the camera is a Kei flying down the corridor with the swarm, gold Kei faces riding at the edges of the frame.
@@ -4523,7 +4523,7 @@ Mateo runs from you; Speed punches the lens; Kreek hides in his booth (you crack
 window. Everyone you touch turns gold, gets the Kei face and floats up. CaseOh shoots the swarm down from the pod's hatch (each
 shot turns a Kei into gold coins), and at the end he shoots you. Counter THE POD LEAVES IN 0:46 -> 0:00 at the last shot,
 CREW CAUGHT: 0 of 4 -> 4 of 4, the roster tiles turn gold (KEI), CaseOh's stays green (ESCAPING). Same voice clips and gunfire
-as jupiter-rescue. Beat list: `week 10/kei-pov/BEATS.md`. 46.4 s, loops on the white.
+as jupiter-rescue. Beat list: `week 13/kei-pov/BEATS.md`. 46.4 s, loops on the white.
 Dec 15 fix pass: Mateo slides under you on his knees at 0:02 and sprints off (seen the whole way, his name tag on him in
 every later look down the corridor); he slips on the coins by the hatch and you catch him in the open; the end is now a
 race: CaseOh shoots your last three Keis, his gun clicks empty ("Reloading!" moved here), and you rush him through the
@@ -4549,7 +4549,7 @@ Who would you catch first? 👇
 Upload: "Altered or synthetic content: No" (as with the other Jupiter 2011 Shorts). Ad questionnaire: "None of the above" (no
 swearing, no blood; the blaster turns Keis into coins, as in jupiter-rescue).
 
-Cover: `week 10/kei-pov/out/kei-pov_v4_cover.png` (`node render.mjs --cover 17.6`: Joe's wide eyes in his locker window, the title above;
+Cover: `week 13/kei-pov/out/kei-pov_v4_cover.png` (`node render.mjs --cover 17.6`: Joe's wide eyes in his locker window, the title above;
 the barrel at the lens (45.25) was the other choice, but the title hid CaseOh's face).
 
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
