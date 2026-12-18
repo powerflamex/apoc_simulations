@@ -1616,3 +1616,24 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   else had evidence.
 - Housekeeping: `week 8/bh-passes-sun/` was missing from disk (source deleted, never committed); restored from git. Its rendered
   videos are not back (they were never in git); `bash render-v4.sh bh-passes-sun` remakes them if ever needed.
+
+## Dec 17 read (7 PM): planet rain's first 9 h, Kei POV's curve, jupiter-fight checked, nothing outside the meme
+
+- Planet rain (Dec 17 10 AM, id era56ruXn6k): 723 / 2,368 / 3,458 / 4,853 at 1/3/6/9 h (typical 7.1K-14.8K: under it), 630 in the
+  last hour, stayed 62.3%. On the Moon's track (3,861 at 9 h -> 14.7K at 24 h). The owner's word for it: "pretty ass". My reading:
+  a tour of other worlds' weather is not a question about you in danger, and frame 0 was a taxi in rain. No verdict before 24 h.
+- Kei POV: 36,968 at 24 h, 39,083 at 33 h. Curve 98.9 at 0:10 / 77.4 at 0:20 / 65.4% at 0:30 / 56.8 at the end, stayed 75.6%.
+  0:30 across the mission Shorts: 71.4 (original), 66.3 (rescue), 65.4 (Kei POV). Rescue 114.6K at 81 h, original 313.9K.
+- Non-meme Shorts since Dec 14: Moon 18.3K, planet rain heading for 15-20K; the ones of Dec 6-10 made 80-98K. Two videos, two
+  possible causes (a third crash; a weak hook), so no rule from it yet.
+- jupiter-fight (render Dec 17 11:00, 46.4 s) checked in frames: GO. Frame 0 = Mateo running at you with the swarm; by 0:07 his
+  back and a fountain of coins. Four stands that are four pictures (boxing ring, booth flood, locker slot, the line of five), a
+  line of text about every 5 s on a dark backing, the giant face with two of the crew in front as the ruler, clean white loop.
+  Small: the last three Keis (0:32-0:34) are far and small in the airlock doorway; the title stays 4 s.
+- YouTube, this week and this month: outside the meme, no what-if Short from anyone is over ~33K this week (fell through the Earth
+  31K, everyone at one concert 33K, nuke while you slept 31K). This month's few hits are simulator channels: coin-sized black hole
+  on your table 658K (its copies 1-16K; the owner's own marble black hole was 71K in October), Earth the hottest in the universe
+  524K, Earth's ocean poured on every world 454K, Sun twice as big 243K. Megalodon born today 60K. Volcanoes, two moons, lightning,
+  Sun exploded: 1-11K.
+- Prompts: lighter-trillion handed over again unchanged, to build now (the mirror of heavier, 422K; the best own-channel evidence
+  left). No sixth mission prompt until jupiter-fight's day one is in. No other topic had proof.
