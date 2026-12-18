@@ -4585,6 +4585,43 @@ swearing, no blood; every Kei that is hit turns into coins, nobody is hurt).
 Cover: `week 13/jupiter-fight/out/jupiter-fight_v4_cover.png` (`node render.mjs --cover 39.95`: the giant face pushing through the
 airlock, its bent frame at the sides, two of the crew in front of it with their blasters, coins on the floor, the title above).
 
+## Next Short. What if you were 1 trillion times lighter? — `week 13/light-trillion/out/light-trillion_v4_1080x1920_60fps_tiktok.mp4`
+
+Built Dec 17 from the owner's brief (you keep your size and shape, only your weight drops; numbers from `physics.mjs`, beat
+list and the brief's changes in `week 13/light-trillion/BEATS.md`). One camera that never leaves you: knocked off your feet by
+a gust in a packed market street (x10), streaming like a flag from your friend's hand, floating up above your friend at x824
+(lighter than air; your sneaker comes off in their hands), past the windows (a woman catches your hand, a man grabs your hood),
+off a TV aerial when the wind above the roofs catches you; TIME-LAPSE up through the cloud (x1 million), an airliner passes
+close with faces at its windows and its wake spins you, the jet stream, you stop 30 miles up; x1 billion: 60 miles up, a
+shooting star burns up below you; x1 trillion: sunlight pushes you out, past the Space Station, the Earth shrinking to a
+ball with the Sun on its edge, the Moon filling half the frame, out of the Solar System at 30% of light speed; the Sun's
+glare blooms to white and clears onto frame 0. Counter: YOU ARE x10 ... x1,000,000,000,000 LIGHTER, one line: YOU WEIGH
+(15 lb, 2.5 oz, a raindrop, a grain of sand, a speck of dust), then SPEED. ~46.7 s.
+Physics changed from the brief: no satellite can fly at 60 miles (the Space Station moved to the last step, where you pass
+its height); sunlight already beats gravity at x200 million (the thin air still holds you then); you end at 30% of light.
+
+**YouTube title (53 chars)**
+What if you were 1 trillion times lighter? 🎈 #whatif
+
+**YouTube description**
+You keep your size and shape. Only your weight drops.
+10x lighter: a breeze knocks you over. 100x: it blows you around like a flag.
+824x: you weigh less than the air around you, so you float up like a balloon.
+1 million x (a raindrop): you rise 30 miles, higher than any jet can fly.
+1 billion x (a grain of sand): 60 miles up, the edge of space. Shooting stars burn up below you.
+1 trillion x (a speck of dust): sunlight pushes you 5,000 times harder than gravity. It blows you past the Moon and out of the Solar System at 30% of the speed of light.
+(The climb is a time-lapse: hours, then days.)
+
+Would you let go of the aerial? 👇
+
+#whatif #physics #space #science
+
+Ad questionnaire: "None of the above" (nobody is hurt; no swearing). Altered or synthetic content: No (an obvious animation).
+
+Cover: `week 13/light-trillion/out/light-trillion_v4_cover.png` (`node render.mjs --cover 11.2`: you floating up the house front
+between two open windows, arms flung wide, a man leaning out above reaching down for you and a woman below reaching up, the
+title above).
+
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 
 16:9, 6:33, narrated by the owner, on the Big Crunch Short's seaside promenade (plan `longform/BIG-CRUNCH.md`). Opens on a flash-forward of

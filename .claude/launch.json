@@ -393,6 +393,17 @@
       "env": {
         "PORT": "5451"
       }
+    },
+    {
+      "name": "light-trillion",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "week 13/light-trillion/server.mjs"
+      ],
+      "port": 5491,
+      "env": {
+        "PORT": "5491"
+      }
     }
   ]
 }
