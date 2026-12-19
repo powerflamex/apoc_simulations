@@ -1652,3 +1652,21 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   0:10 / 69.5 at 0:20 / 61.5% at 0:30 / 37.2 at the end. Weak: verdict stands.
 - Others: Kei POV 48,559 at 60 h (0:30 66.7%), rescue 150,773 at 108 h, original 328,357, Moon 19,713.
 - light-trillion is built (commit cf10ddd); not checked in frames yet.
+
+## Dec 18 (10 PM): light-trillion checked in frames: one fix pass asked for
+
+- Render of Dec 17 21:46 (46.4 s). 0:00-0:17 is strong: tumbling in the market on frame 0, looking up at you floating over
+  your friend by 0:07, hands from the windows, the aerial, the roofs from above. The airliner (0:20.4) is big with faces.
+  The loop is clean (white 0:45.4-0:45.6, clears onto the street).
+- Weak: space starts at 0:24, not at the last third the brief asked for (22 of 46 s). 0:24-0:34 is one picture: you in the
+  same two poses over the same Earth edge, one small shooting star at 0:30, more than half the frame black. 0:42-0:45 is one
+  pose on black. 0:23 is ~0.5 s of white haze with the caption fading in on it. No text from 0:11 to 0:17 and 0:38 to 0:41.8.
+- Fix prompt handed over (keep 0:00-0:17 and the loop; a weather balloon bursting on the way to 30 miles; at 60 miles a
+  rocket passing close, aurora curtains, a close shooting star; a pose change every 2.5 s; a planet before the white).
+  If the fix is not ready by posting time, post it as it is: the opening and the question are good.
+- Prompt lesson (mine): "space is only the last third" was a sentence in the brief and was not kept. A limit like that has
+  to be an acceptance frame ("at 0:25 buildings and people are still in frame").
+- The owner's questions on fight-back: every Short loops the same way, so the loop alone does not explain 0:45 against
+  0:36-0:38; the curve will show whether it is rewatching (start of the line) or staying (end of the line). He felt the
+  giant Kei ending (0:39-0:45) was short and wondered about a longer ending: my view is the cut while people still want
+  more is why it loops, and the giant Kei is the opening of a part 6.
