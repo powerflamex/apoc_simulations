@@ -1637,3 +1637,18 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   Sun exploded: 1-11K.
 - Prompts: lighter-trillion handed over again unchanged, to build now (the mirror of heavier, 422K; the best own-channel evidence
   left). No sixth mission prompt until jupiter-fight's day one is in. No other topic had proof.
+
+## Dec 18 read (9:45 PM): jupiter-fight breaks the halving pattern, planet rain's 24 h
+
+- Fought back (Dec 18 10 AM, id R1dejKNARnE): 448 / 3,458 / 9,907 / 29,166 at 1/3/6/9 h, 57,859 at 11.7 h (typical
+  12.2K-20.7K: about 3x over it), 6,978 in the last 60 minutes, stayed 77.5%. Average view duration 0:45 of 46.4 s (97%);
+  the owner saw the average percentage viewed go 82% at 12:45 PM -> 94% at 6:40 PM, rising while the views took off. Curve
+  not out yet. At 9 h it is 4x the rescue (6,984 -> 70.8K at 24 h) and 3.4x Kei POV (8,497 -> 37K).
+- My forecast (25-60K on day one, from "each mission Short halves") was wrong: it passed Kei POV's whole day one before
+  hour 10. The halving was not YouTube tiring of the series. Average view duration of the others: original 0:38, rescue
+  0:36, Kei POV 0:37, planet rain 0:34. My reading (one video, not a rule): the crew winning a fight with a counter racing
+  to 0 gets watched to the end and again; the rescue and the Kei POV were watched like any other Short.
+- Planet rain at 24 h: 19,247 (forecast was 15-20K), 28,005 at 35.7 h (typical 24.2K-64.5K), stayed 65.5%, curve 88.6 at
+  0:10 / 69.5 at 0:20 / 61.5% at 0:30 / 37.2 at the end. Weak: verdict stands.
+- Others: Kei POV 48,559 at 60 h (0:30 66.7%), rescue 150,773 at 108 h, original 328,357, Moon 19,713.
+- light-trillion is built (commit cf10ddd); not checked in frames yet.
