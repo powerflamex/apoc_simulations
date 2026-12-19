@@ -1670,3 +1670,26 @@ asteroid sizes 246.1K, heavy 394.4K, shrink 1.127M, planets replace the Moon 585
   0:36-0:38; the curve will show whether it is rewatching (start of the line) or staying (end of the line). He felt the
   giant Kei ending (0:39-0:45) was short and wondered about a longer ending: my view is the cut while people still want
   more is why it loops, and the giant Kei is the opening of a part 6.
+
+## Dec 19 read (9:40 AM): jupiter-fight's day one, the meme this week, a part 6 prompt
+
+- Fought back (Dec 18): 448 / 3,458 / 9,908 / 29,149 / 60,404 / 113,810 at 1/3/6/9/12/18 h, 161,121 at 23.6 h (typical
+  26.0K-58.8K), 7,820 in the last hour, stayed 77.3%, average view duration 0:45 of 46 s, +234 subscribers. Curve not out.
+  Day one of the mission Shorts: 191K (original), 71K (rescue), 37K (Kei POV), ~163K (fought back).
+- The two big ones put you with the crew while the Keis come at you, with a number racing to an end. The two small ones
+  changed who you are (a visitor from the future; a Kei). Four videos, so a reading, not a rule.
+- Others: original 334,855, rescue 179,160 at 120 h, Kei POV 52,532 at 72 h, planet rain 30,459 at 48 h, Moon 20,732.
+- YouTube this week: the meme is still the only thing hitting. "The promise Mateo made to Speed" 3.1M in 2 days,
+  KreekCraft "I must find out" part 1 746K, "One of them was never on their side... Ep 5" 522K in 1 day, Mateo x CaseOh
+  346K, "Nobody came to the reunion" 249K, "They would have been safe from the keys" 108K in 7 h, "I secretly joined the
+  crew going back" 107K in 16 h. A traitor in the crew is a storyline several channels are running (522K, 74K, 11K).
+  The owner's fight-back is the top result for "jupiter 2011 keis" this week.
+- Outside the meme nothing from anyone is over 42K this week (Earth spun backwards 42K, Sun from other worlds 39K, hole
+  through the Earth 24K; Sun vanished / Moon vanished / everyone jumped copies 1-3K).
+- Prompt handed over: part 6, "What if the Jupiter 2011 crew fought the giant Kei?" (the cliffhanger of fought back; one
+  danger coming down the corridor with a FT AWAY counter to 0, a different stand per crew member, the hatch lock, Jupiter
+  as the lock for the last picture). Candidate after it: a traitor in the crew. No non-meme topic had proof.
+- Studio note: with the session's window not open, the chart requests did not fire on a second visit (cached); the first
+  visit's captures were still in window.__cap and could be parsed from there. The comments page stayed empty.
+- light-trillion was re-rendered Dec 19 09:33 (commits d6622d6, b8fbfcb: gusts, grip, jet blast, an ISS astronaut catch
+  in place of the rocket). Not checked in frames by me.
