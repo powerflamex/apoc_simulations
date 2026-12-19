@@ -16,15 +16,17 @@ import { makeMarket, MU } from './market.js';
 import { makeCrowd } from './crowd.js';
 import { makePeople, poseCrowd } from './people.js';
 import { makeFigure, FLAP, FILL, blend, alive } from './figure.js';
-import { POSE } from './poses.js';
-import { youStreet, friendAt, windowAt, HAND, quatUF } from './choreo.js';
+import { POSE, runPose } from './poses.js';
+import { youStreet, friendAt, windowAt, gripAt, ankleHoldAt, youLag, quatUF } from './choreo.js';
+import { gust, roofGust } from './wind.js';
+import { makeDebris } from './debris.js';
 import { streetCam } from './camera.js';
 import { makeOverlay, SLIDE } from './overlay.js';
 import { makePuffs } from './puffs.js';
 import { makeHigh } from './high.js';
 import { state, VIDEO_DURATION, LOOP, T_SWITCH, B, SCENE_SWITCH, altAt } from './timeline.js';
 import { smooth, clamp, lerp, wobble } from './util.js';
-import { W2, WINDOWS, SILL, AERIAL, SUN_EL, SUN_AZ } from './layout.js';
+import { W2, WINDOWS, SILL, AERIAL, SUN_EL, SUN_AZ, ROOF_Y } from './layout.js';
 
 const W = 1080, H_PX = 1920, DEG = Math.PI / 180;
 const params = new URLSearchParams(location.search);
@@ -85,6 +87,7 @@ looseShoe.visible = false;
 scene.add(looseShoe);
 
 const puffs = makePuffs(scene);
+const debris = makeDebris(scene, plist);
 
 // ---- light ----
 const SUNDIR = (() => { const el = SUN_EL * DEG, az = SUN_AZ * DEG; return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)); })();
@@ -149,8 +152,6 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const YAXIS = V3(0, 1, 0);
 const DBG_CAM = params.get('cam') ? params.get('cam').split(',').map(Number) : null;
-const gustAt = (v) => (1 - smooth(5.0, 5.8, v)) * (0.75 + 0.25 * Math.sin(v * 5.1)) + smooth(14.1, 14.5, v) * (1 - smooth(16.0, 17.0, v)) * 0.8;
-
 function placeStanding(fig, x, z, yaw, P, ground = 0) {
   fig.setPose(P);
   fig.place(V3(x, 1, z), new THREE.Quaternion().setFromAxisAngle(YAXIS, yaw));
@@ -162,33 +163,38 @@ function updateStreet(v, s) {
   const Y = youStreet(v);
   you.setPose(Y.P);
   you.place(Y.pos, Y.q);
+  if (Y.feet) you.groundFix(0.0);
   you.shoeOff(0, v >= B.shoeOff);
   you.root.visible = true;
   // ---- your friend ----
   const F = friendAt(v);
   placeStanding(friend, F.x, F.z, F.yaw, F.P);
-  // contacts: your left hand in your friend's right hand (the flag); then both their hands round your right ankle
-  if (v >= B.friendCatch - 0.12 && v < B.tearLoose + 0.08) {
-    const w = smooth(B.friendCatch - 0.12, B.friendCatch, v);
-    const hp = HAND.clone().add(V3(0.04 * Math.sin(v * 9), 0.05 * Math.sin(v * 7.3), 0));
-    you.armTo(1, hp, { pole: V3(1, 0, 0), grip: 0.9, w });
-    friend.armTo(0, hp.clone().add(V3(0.02, 0.0, 0.05)), { pole: V3(-1, -0.5, 0), grip: 0.9, w });
-    friend.armTo(1, hp.clone().add(V3(0.12, -0.08, 0.12)), { pole: V3(1, -0.6, 0), grip: 0.8, w: w * 0.8 });
+  // both their hands round your left wrist (from the first lull until gust 3 tears you away)
+  if (v >= B.friendGrab - 0.3 && v < B.tearLoose + 0.06) {
+    const w = smooth(B.friendGrab - 0.3, B.friendGrab, v) * (1 - smooth(B.tearLoose, B.tearLoose + 0.06, v));
+    const H = gripAt(v);
+    you.armTo(1, H, { grip: 0.95, w });
+    you.root.updateMatrixWorld(true);
+    const wrist = V3(); you.arms[1].wr.getWorldPosition(wrist);
+    const along = H.clone().sub(wrist).normalize();
+    friend.armTo(0, wrist.clone().addScaledVector(along, 0.06).add(V3(0, 0.02, 0)), { grip: 0.95, w });
+    friend.armTo(1, wrist.clone().addScaledVector(along, -0.05).add(V3(0, -0.02, 0)), { grip: 0.95, w });
   }
-  if (v >= B.ankle - 0.15 && v < B.shoeOff + 0.05) {
+  // then both their hands round your right ankle
+  if (v >= B.ankle - 0.12 && v < B.shoeOff + 0.05) {
     you.root.updateMatrixWorld(true);
     const a = you.footPoint(0, tmpV.set(0, 0, 0));
-    const w = smooth(B.ankle - 0.15, B.ankle, v);
-    friend.armTo(0, a.clone().add(V3(-0.04, -0.03, 0.03)), { pole: V3(-1, 0, 0.3), grip: 0.95, w });
-    friend.armTo(1, a.clone().add(V3(0.04, -0.1, -0.02)), { pole: V3(1, 0, 0.3), grip: 0.95, w });
+    const w = smooth(B.ankle - 0.12, B.ankle, v);
+    friend.armTo(0, a.clone().add(V3(-0.04, -0.03, 0.03)), { grip: 0.95, w });
+    friend.armTo(1, a.clone().add(V3(0.04, -0.1, -0.02)), { grip: 0.95, w });
   }
   // after the slip your friend holds up your sneaker
   looseShoe.visible = v >= B.shoeOff;
   if (looseShoe.visible) {
     const up = smooth(B.shoeOff, B.shoeOff + 0.6, v);
     const hp = V3(F.x + 0.12, 2.0 - 0.15 * up, F.z - 0.25);
-    friend.armTo(0, hp, { pole: V3(-1, -0.4, 0), grip: 0.9 });
-    friend.armTo(1, hp.clone().add(V3(0.15, -0.35 * up, 0.1)), { pole: V3(1, -0.4, 0), grip: 0.4, w: 1 - up * 0.7 });
+    friend.armTo(0, hp, { grip: 0.9 });
+    friend.armTo(1, hp.clone().add(V3(0.15, -0.35 * up, 0.1)), { grip: 0.4, w: 1 - up * 0.7 });
     friend.root.updateMatrixWorld(true);
     friend.handPoint(0, looseShoe.position);
     looseShoe.position.y -= 0.02;
@@ -196,7 +202,6 @@ function updateStreet(v, s) {
   }
   // ---- the people at the windows: lean out, reach for you ----
   you.root.updateMatrixWorld(true);
-  const myHand = you.handPoint(0, V3());
   const myPel = Y.pos;
   winFigs.forEach((f, i) => {
     const { lean, w } = windowAt(i, v);
@@ -204,9 +209,10 @@ function updateStreet(v, s) {
     const yaw = -Math.PI / 2;
     f.setPose(alive({ ...P, mouth: 0.5 + 0.4 * lean, brow: lean, t: v }, v, 0.05, 1.4, i * 3.3));
     const sc = WIN_LOOK[w.who].scale ?? 1;
-    f.place(V3(W2 + 0.55 - 0.38 * lean, SILL(w.f) - 0.12 + (1 - sc) * 0.55, w.z), new THREE.Quaternion().setFromAxisAngle(YAXIS, yaw));
-    f.root.visible = v < 17.8;
-    // reach toward you (or your hand when it's close)
+    // (the woman and the man shift across their window toward you when they grab)
+    const toward = (w.who === 'man' ? 0.35 * smooth(B.win2 - 0.6, B.win2 - 0.1, v) : w.who === 'woman' ? 0.3 * smooth(B.win1 - 0.6, B.win1 - 0.1, v) : 0);
+    f.place(V3(W2 + 0.55 - 0.38 * lean, SILL(w.f) - 0.12 + (1 - sc) * 0.55, w.z + toward), new THREE.Quaternion().setFromAxisAngle(YAXIS, yaw - 0.5 * toward));
+    f.root.visible = v < 21.8;
     const target = myPel.clone().add(V3(0, 0.5, 0));
     const d = target.distanceTo(V3(W2, SILL(w.f) + 0.8, w.z));
     const reachK = lean * smooth(4.5, 2.0, d);
@@ -215,47 +221,63 @@ function updateStreet(v, s) {
       const sh = V3(); f.arms[0].sh.getWorldPosition(sh);
       const dir = target.clone().sub(sh); const L = Math.min(dir.length(), 0.58 * sc);
       const T = sh.clone().addScaledVector(dir.normalize(), L);
-      f.armTo(0, T, { pole: V3(0, -1, -0.5), grip: 0.3, w: reachK });
-      f.armTo(1, T.clone().add(V3(0, -0.12, 0.22)), { pole: V3(0, -1, 0.5), grip: 0.3, w: reachK * 0.85 });
+      f.armTo(0, T, { grip: 0.3, w: reachK });
+      f.armTo(1, T.clone().add(V3(0, -0.12, 0.22)), { grip: 0.3, w: reachK * 0.85 });
     }
   });
-  // the woman catches your hand (9.9-10.75); the man grabs your hood (12.0-12.6)
+  // the woman catches your hand; the man grabs your hood
   if (v > B.win1 - 0.2 && v < B.win1Slip + 0.1) {
     const k = smooth(B.win1 - 0.2, B.win1, v) * (1 - smooth(B.win1Slip, B.win1Slip + 0.1, v));
     const M1 = V3(4.02, 5.75 + 0.3 * smooth(B.win1, B.win1Slip, v), -6.05);
-    you.armTo(0, M1, { pole: V3(0, -1, -1), grip: 0.9, w: k });
-    winFigs[0].armTo(0, M1.clone().add(V3(0.05, 0.02, 0.06)), { pole: V3(0, -1, -0.5), grip: 0.9, w: k });
+    you.armTo(0, M1, { grip: 0.9, w: k });
+    winFigs[0].armTo(0, M1.clone().add(V3(0.05, 0.02, 0.06)), { grip: 0.9, w: k });
   }
   if (v > B.win2 - 0.2 && v < B.win2Slip + 0.1) {
     const k = smooth(B.win2 - 0.2, B.win2, v) * (1 - smooth(B.win2Slip, B.win2Slip + 0.1, v));
     you.root.updateMatrixWorld(true);
     const hood = V3(0, 0.56, -0.12).applyMatrix4(you.torso.matrixWorld);
-    winFigs[2].armTo(0, hood, { pole: V3(0, -1, -0.5), grip: 0.95, w: k });
+    winFigs[2].armTo(0, hood, { grip: 0.95, w: k });
   }
-  // the aerial: you hold the boom (13.55 - 15.0); the wind above the roofs bends it over
-  const bendK = smooth(B.roofWind, B.aerialSlip - 0.1, v) * (1 - smooth(B.aerialSlip + 0.2, B.aerialSlip + 1.2, v) * 0.35);
-  market.aerial.bend.rotation.set(-1.05 * bendK + 0.05 * Math.sin(v * 13) * bendK, 0, 0.1 * bendK);
+  // the aerial: the roof gust (seen coming across the tiles: the loose tile flips, the weathervane whips round) bends it over
+  const rg = roofGust(v, -7.05, B);
+  const bendK = smooth(0, 1, rg) * (1 - smooth(B.aerialSlip + 0.2, B.aerialSlip + 1.4, v) * 0.35);
+  market.aerial.bend.rotation.set(-1.05 * bendK + 0.06 * Math.sin(v * 13) * rg, 0, 0.1 * bendK);
   if (v > B.aerial - 0.25 && v < B.aerialSlip + 0.08) {
     const k = smooth(B.aerial - 0.25, B.aerial, v) * (1 - smooth(B.aerialSlip, B.aerialSlip + 0.08, v));
     market.aerial.bend.updateMatrixWorld(true);
-    const g1 = V3(0, 1.62, 0.04).applyMatrix4(market.aerial.bend.matrixWorld);
-    const g2 = V3(0, 1.3, -0.04).applyMatrix4(market.aerial.bend.matrixWorld);
-    you.armTo(0, g1, { pole: V3(-1, 0, 0), grip: 1, w: k });
-    you.armTo(1, g2, { pole: V3(1, 0, 0), grip: 1, w: k });
+    const g1 = V3(0, 1.78, 0.05).applyMatrix4(market.aerial.bend.matrixWorld);
+    const g2 = V3(0, 1.52, -0.05).applyMatrix4(market.aerial.bend.matrixWorld);
+    you.armTo(0, g1, { grip: 1, w: k });
+    you.armTo(1, g2, { grip: 1, w: k });
+  }
+  {
+    // the weathervane spins up as the gust reaches it (4 m up-wind of the aerial), the tile lifts and tumbles
+    const vg = roofGust(v, -3.0, B);
+    const spin = (t) => (t > 0 ? (t < 0.6 ? t * t * 9 : 3.2 + (t - 0.6) * 13) : 0);
+    const tv = v - (B.roofWind - (-3.0 + 7.05) / 7.5);
+    market.vane.rotation.y = 0.4 + Math.sin(v * 0.7) * 0.1 + spin(tv) + 0.2 * vg * Math.sin(v * 21);
+    const tt = v - (B.roofWind - (-4.4 + 7.05) / 7.5);
+    const T0 = V3(5.4, ROOF_Y + 0.85, -4.4);
+    if (tt < 0) { market.tile.position.copy(T0); market.tile.rotation.set(0.32, 0, 0); }
+    else {
+      const fly = tt < 0.25 ? tt * tt / 0.5 : tt - 0.125;
+      market.tile.position.set(T0.x - 0.4 * fly, T0.y + Math.min(2.2, 2.6 * Math.sin(Math.min(tt, 1.4) * 1.6)) - (tt > 1.4 ? (tt - 1.4) * (tt - 1.4) * 5 : 0), T0.z - 8 * fly);
+      market.tile.rotation.set(0.32 + tt * 9, tt * 4, tt * 7);
+    }
   }
   // ---- three people right by you at the start: a man lunges and misses, a woman reaches, a man in a cap jumps aside ----
   {
     const g0 = grabbers[0];
-    const lunge = smooth(0.9, B.grabMiss, v) * (1 - smooth(2.4, 3.2, v));
-    placeStanding(g0, lerp(-1.05, -0.55, lunge), lerp(-0.1, -0.85, lunge), Math.PI * 0.72, alive(blend(POSE.stand, { ...runPose0(), torso: [0.55, 0, 0], head: [-0.4, 0, 0], mouth: 0.9, brow: 1 }, lunge), v, 0.05, 1.5, 1));
-    if (lunge > 0.02) { g0.armTo(0, V3(0.05, 0.75, -1.25), { grip: 0.2, w: lunge }); g0.armTo(1, V3(0.15, 0.95, -1.0), { grip: 0.2, w: lunge * 0.8 }); }
+    const lunge = smooth(0.35, B.grabMiss, v) * (1 - smooth(1.6, 2.3, v));
+    placeStanding(g0, lerp(-1.05, -0.65, lunge), lerp(0.4, -0.2, lunge), Math.PI * 0.72, alive(blend(POSE.stand, { ...runPose0(), torso: [0.55, 0, 0], head: [-0.4, 0, 0], mouth: 0.9, brow: 1 }, lunge), v, 0.05, 1.5, 1));
+    if (lunge > 0.02) { g0.armTo(0, V3(0.15, 0.6, -0.1), { grip: 0.2, w: lunge }); g0.armTo(1, V3(0.25, 0.8, 0.1), { grip: 0.2, w: lunge * 0.8 }); }
     const g1 = grabbers[1];
-    const reachK = smooth(0.1, 0.7, v) * (1 - smooth(1.9, 2.6, v));
-    placeStanding(g1, 1.95, -1.15, -Math.PI * 0.5, alive(blend(POSE.shock, { ...POSE.stand, torso: [0.35, 0, 0], head: [-0.2, 0, 0], mouth: 0.8, brow: 1 }, reachK), v, 0.05, 1.3, 2));
+    const reachK = smooth(0.1, 0.6, v) * (1 - smooth(1.4, 2.0, v));
+    placeStanding(g1, 1.95, -0.65, -Math.PI * 0.5, alive(blend(POSE.shock, { ...POSE.stand, torso: [0.35, 0, 0], head: [-0.2, 0, 0], mouth: 0.8, brow: 1 }, reachK), v, 0.05, 1.3, 2));
     if (reachK > 0.02) { g1.root.updateMatrixWorld(true); g1.armTo(0, Y.pos.clone().add(V3(0.6, 0.35, 0.2)), { grip: 0.3, w: reachK }); g1.armTo(1, Y.pos.clone().add(V3(0.6, 0.15, -0.15)), { grip: 0.3, w: reachK * 0.8 }); }
     const g2 = grabbers[2];
-    const jump = smooth(1.6, 2.2, v);
-    placeStanding(g2, lerp(1.1, 1.95, jump), -4.7, Math.PI * 1.1, alive(blend(POSE.stand, POSE.shock, jump), v, 0.06, 1.2, 3));
+    const jump = smooth(2.7, 3.2, v);
+    placeStanding(g2, lerp(1.0, 1.95, jump), -4.7, Math.PI * 1.1, alive(blend(POSE.stand, POSE.shock, jump), v, 0.06, 1.2, 3));
     for (const g of grabbers) g.root.visible = v < 9;
     BYST.forEach((b, i) => {
       const f = byst[i];
@@ -263,16 +285,19 @@ function updateStreet(v, s) {
       const up = smooth(5.8, 6.8, v);
       let P = blend(POSE.stand, b.act === 'point' ? POSE.point : b.act === 'shock' ? POSE.shock : { ...POSE.stand, torso: [-0.2, 0, 0], shR: [-1.2, 0, -0.6], shL: [-1.2, 0, 0.6], elR: -1.6, elL: -1.6, mouth: 0.7, brow: 1 }, k);
       P = blend(P, { ...POSE.point, head: [-0.7, 0, 0] }, up * (i === 1 ? 1 : 0.6));
+      // (in a gust: an arm up against it)
+      const gw = smooth(0.4, 1.0, gust(b.z, v));
+      if (gw > 0) P = blend(P, { ...P, shL: [-2.2, 0, 0.6], elL: -1.9 }, gw);
       const yaw = b.yaw + (Math.atan2(Y.pos.x - b.x, Y.pos.z - b.z) - b.yaw) * 0.7 * k;
       placeStanding(f, b.x - (b.act === 'back' ? 0.35 * k : 0), b.z, yaw, alive(P, v, 0.05, 1.3, 7 + i));
       f.root.visible = v < 9;
     });
   }
-  // ---- the crowd ----
+  // ---- the crowd, the leaves, dust and hats ----
   poseCrowd(crowd, plist, v, { x: Y.pos.x, y: Y.pos.y, z: Y.pos.z });
-  // ---- the canopies and bunting in the gusts ----
-  MU.uGust.value = gustAt(v); MU.uT.value = v;
-  FLAP.uFT.value = v; FLAP.uFlap.value = 0.35 + 0.65 * gustAt(v);
+  debris.update(v, v < 21.8);
+  MU.uGT.value = v; MU.uT.value = v;
+  FLAP.uFT.value = v; FLAP.uFlap.value = 0.1 + 0.9 * Y.wind;
   return Y;
 }
 function runPose0() { return { hipR: [-0.8, 0, -0.05], kneeR: 0.6, hipL: [0.35, 0, 0.05], kneeL: 0.3, ankL: 0.3 }; }
@@ -286,13 +311,13 @@ function update(v, cover = -1) {
     renderPass.scene = scene; renderPass.camera = camera;
     scene.visible = true;
     const Y = updateStreet(v, s);
-    const cm = streetCam(v, Y.pos);
+    const cm = streetCam(v, Y.pos, youLag(v));
     if (DBG_CAM) { camera.position.set(DBG_CAM[0], DBG_CAM[1], DBG_CAM[2]); camera.lookAt(DBG_CAM[3], DBG_CAM[4], DBG_CAM[5]); camera.fov = DBG_CAM[6] || 60; }
     else {
       camera.position.copy(cm.pos);
       camera.lookAt(cm.look);
       camera.fov = cm.fov;
-      const shake = (0.0015 + 0.004 * gustAt(v)) * camera.fov / 60;
+      const shake = (0.0015 + 0.004 * (v < 7 ? gust(camera.position.z, v) : 0) + 0.004 * roofGust(v, -7.05, B)) * camera.fov / 60;
       camera.rotation.x += wobble(v * 3.1, 3) * shake; camera.rotation.y += wobble(v * 2.7, 4) * shake;
     }
     camera.near = camera.position.y > 200 ? 2 : 0.08;

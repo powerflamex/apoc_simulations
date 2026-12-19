@@ -4,6 +4,7 @@
 import { rng, smooth, clamp, lerp } from './util.js';
 import { SKIN, HAIR } from './crowd.js';
 import { W2, STALL } from './layout.js';
+import { gust } from './wind.js';
 
 const SHIRTS = [0x2f6fd0, 0xd23a3a, 0xf2f2ee, 0x1d1d1f, 0x3e8a4e, 0xe8c547, 0x7a4fb0, 0xf08a5d, 0x4bb3c8, 0xb0b8c0, 0xe46aa0, 0x2a3f6e, 0xf4d6a0];
 const PANTS = [0x23262e, 0x34425e, 0x5a4a3a, 0xc8bfa8, 0x1d1d1f, 0x4a4f58, 0x6a3a5a];
@@ -11,7 +12,7 @@ const PANTS = [0x23262e, 0x34425e, 0x5a4a3a, 0xc8bfa8, 0x1d1d1f, 0x4a4f58, 0x6a3
 export function makePeople() {
   const R = rng(9191);
   const list = [];
-  const clear = (x, z) => (z < 4 && z > -13.5 && x > -1.15 && x < 2.2) || (z < 6.5 && z > -10.5 && x > -2.1 && x < 2.2);
+  const clear = (x, z) => (z < 4 && z > -13.5 && x > -1.15 && x < 2.2) || (z < 6.5 && z > -10.5 && x > -2.1 && x < 2.2) || (z < 3 && z > -4 && x > -2.4 && x < -1.0);
   const add = (x, z, o) => {
     if (clear(x, z)) return;
     if (list.some((p) => Math.hypot(p.x0 - x, p.z0 - z) < 0.62)) return;
@@ -73,7 +74,14 @@ export function poseCrowd(crowd, list, v, you) {
     else if ((p.seed * 3) % 1 < 0.3) { armL = Math.max(armL, up * 1.6); armR = Math.max(armR, up * 1.6); }
     // phones out (arm forward) for some
     if ((p.seed * 11) % 1 < 0.25) armL = Math.max(armL, smooth(3 + p.react * 3, 4.5 + p.react * 3, v) * 1.0);
-    crowd.pose(p.i, { x, y: 0, z, yaw, s: p.s, walk, stride, armL, armR, look });
+    // a gust passing them: they lean into it and throw an arm up (to their face, or to hold their hat)
+    const gw = smooth(0.3, 0.9, gust(z, v));
+    let pitch = 0;
+    if (gw > 0 && v < 7) {
+      pitch = 0.12 * gw * Math.cos(yaw);
+      if (p.hat || (p.seed * 13) % 1 < 0.45) armL = Math.max(armL, gw * 1.65);
+    }
+    crowd.pose(p.i, { x, y: 0, z, yaw, s: p.s, walk, stride, armL, armR, look, pitch });
   }
   crowd.commit();
 }

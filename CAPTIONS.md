@@ -4587,30 +4587,29 @@ airlock, its bent frame at the sides, two of the crew in front of it with their 
 
 ## Next Short. What if you were 1 trillion times lighter? — `week 13/light-trillion/out/light-trillion_v4_1080x1920_60fps_tiktok.mp4`
 
-Built Dec 17 from the owner's brief (you keep your size and shape, only your weight drops; numbers from `physics.mjs`, beat
-list and the brief's changes in `week 13/light-trillion/BEATS.md`). One camera that never leaves you: knocked off your feet by
-a gust in a packed market street (x10), streaming like a flag from your friend's hand, floating up above your friend at x824
-(lighter than air; your sneaker comes off in their hands), past the windows (a woman catches your hand, a man grabs your hood),
-off a TV aerial when the wind above the roofs catches you; TIME-LAPSE up through the cloud (x1 million), an airliner passes
-close with faces at its windows and its wake spins you, the jet stream, you stop 30 miles up; x1 billion: 60 miles up, a
-shooting star burns up below you; x1 trillion: sunlight pushes you out, past the Space Station, the Earth shrinking to a
-ball with the Sun on its edge, the Moon filling half the frame, out of the Solar System at 30% of light speed; the Sun's
-glare blooms to white and clears onto frame 0. Counter: YOU ARE x10 ... x1,000,000,000,000 LIGHTER, one line: YOU WEIGH
-(15 lb, 2.5 oz, a raindrop, a grain of sand, a speck of dust), then SPEED. ~46.7 s.
-Physics changed from the brief: no satellite can fly at 60 miles (the Space Station moved to the last step, where you pass
-its height); sunlight already beats gravity at x200 million (the thin air still holds you then); you end at 30% of light.
+Built Dec 17 from the owner's brief, reworked Dec 18 from his notes (numbers from `physics.mjs`, beat list and every change
+from the briefs in `week 13/light-trillion/BEATS.md`). Every beat is something that could never move a normal person moving
+you. One camera that never leaves you: three gusts down a packed market street, each seen coming (bunting, canopies, leaves,
+hats): knocked down and slid along the cobbles (x10); in the lull your friend takes your wrist in both hands; you stream out
+from them like a flag and they are pulled stumbling down the street; gust 3 tears you away, they catch your ankle; at x824
+you float up over them (your sneaker comes off), bob up the house front (a woman catches your hand, a puff throws you
+against the wall, a man grabs your hood), hold a TV aerial until the roof gust takes you; TIME-LAPSE up through the cloud
+(x1 million); an airliner comes straight at you and its engine's blast spins you as it passes; a weather balloon sweeps up
+past you and bursts; you stop 30 miles up; x1 billion: 60 miles up, a rocket's exhaust blows you away; x1 trillion:
+sunlight pushes you out past the Space Station, the Earth and the Moon at 30% of light speed; the Sun's glare to white,
+the loop. ~46.9 s.
 
 **YouTube title (53 chars)**
 What if you were 1 trillion times lighter? 🎈 #whatif
 
 **YouTube description**
 You keep your size and shape. Only your weight drops.
-10x lighter: a breeze knocks you over. 100x: it blows you around like a flag.
+10x lighter: a gust knocks you over. 100x: it blows you out of your friend's hands like a flag.
 824x: you weigh less than the air around you, so you float up like a balloon.
-1 million x (a raindrop): you rise 30 miles, higher than any jet can fly.
-1 billion x (a grain of sand): 60 miles up, the edge of space. Shooting stars burn up below you.
-1 trillion x (a speck of dust): sunlight pushes you 5,000 times harder than gravity. It blows you past the Moon and out of the Solar System at 30% of the speed of light.
-(The climb is a time-lapse: hours, then days.)
+1 million x (a raindrop): a jet's blast spins you like a leaf, and you rise 30 miles, higher than any jet can fly.
+1 billion x (a grain of sand): 60 miles up, at the edge of space, a rocket's exhaust blows you away.
+1 trillion x (a speck of dust): sunlight pushes you 5,000 times harder than gravity. It blows you past the Moon in 2 minutes and out of the Solar System at 30% of the speed of light.
+(The climbs are time-lapses: hours, then days.)
 
 Would you let go of the aerial? 👇
 

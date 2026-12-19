@@ -57,9 +57,9 @@ export function makePuffs(scene, n = 70) {
       // the layer sits over your drift path
       list.forEach((p, i) => aP.set([youP.x + p[0], p[1], youP.z + p[2], p[3]], i * 4));
       g.attributes.aP.needsUpdate = true;
-      mat.uniforms.uA.value = smooth(16.6, 17.2, v);
+      mat.uniforms.uA.value = smooth(20.6, 21.2, v);
     },
     // the full white-out inside the cloud (also used by the sky scene for its first frames)
-    white(v) { return smooth(B.cloudIn, 17.7, v) * (1 - smooth(17.8, B.cloudOut, v)) * 0.97; },
+    white(v) { return smooth(B.cloudIn, 21.7, v) * (1 - smooth(21.8, B.cloudOut, v)) * 0.97; },
   };
 }

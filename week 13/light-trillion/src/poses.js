@@ -49,6 +49,15 @@ export const POSE = {
   leanOut: { torso: [0.75, 0, 0], head: [-0.75, 0, 0], hipR: [-0.3, 0, -0.04], kneeR: 0.3, hipL: [-0.2, 0, 0.06], kneeL: 0.25, mouth: 0.8, brow: 1 },
   // hands to the face (shock)
   shock: { torso: [0.05, 0, 0], head: [-0.4, 0, 0], shR: [-1.5, 0.3, -0.35], shL: [-1.5, -0.3, 0.35], elR: -2.2, elL: -2.2, curlR: 0.3, curlL: 0.3, mouth: 0.9, brow: 1 },
+  // kneeling upright on the cobbles (thighs down, shins along the ground), one arm out for balance
+  kneel: { torso: [0.08, 0, 0], head: [-0.15, 0.2, 0], hipR: [-0.05, 0, -0.06], hipL: [0.02, 0, 0.06], kneeR: 1.62, kneeL: 1.66, ankR: 0.75, ankL: 0.75,
+    shR: [-0.35, 0, -0.55], elR: -0.7, curlR: 0.4, shL: [-1.6, 0, 0.3], elL: -0.3, curlL: 0.6, mouth: 0.75, brow: 1 },
+  // holding on in front of you with both hands (the hands are set by IK), legs dangling
+  grab2: { torso: [0.1, 0, 0], head: [-0.3, 0, 0], shR: [-1.35, 0, -0.2], shL: [-1.35, 0, 0.2], elR: -0.6, elL: -0.6, curlR: 0.9, curlL: 0.9,
+    hipR: [-0.25, 0, -0.06], kneeR: 0.45, hipL: [-0.45, 0, 0.08], kneeL: 0.7, ankR: 0.4, ankL: 0.4, mouth: 0.5, brow: 0.9 },
+  // thrown back against the wall: arms flung flat, head turned
+  wall: { torso: [-0.12, 0, 0], head: [0.05, 0.4, 0], shR: [0.05, 0, -1.25], shL: [0.05, 0, 1.25], elR: -0.25, elL: -0.25, curlR: 0.2, curlL: 0.2,
+    hipR: [-0.15, 0, -0.12], kneeR: 0.25, hipL: [-0.35, 0, 0.12], kneeL: 0.55, ankR: 0.3, ankL: 0.3, mouth: 0.85, brow: 1 },
   // pointing up
   point: { head: [-0.6, 0, 0], shR: [-2.6, 0, -0.3], elR: -0.05, curlR: 0.8, shL: [0.1, 0, 0.2], elL: -0.3, mouth: 0.6, brow: 0.8 },
 };

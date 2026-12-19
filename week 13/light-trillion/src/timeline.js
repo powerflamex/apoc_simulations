@@ -8,9 +8,9 @@ export const LOOP = 0.75;
 // ---- the counter: how many times lighter (log10 N) ----
 export const V_LIFT = 6.23;          // x824: lighter than air, you float for good
 export const V_K3 = 6.5;             // x1,000 reached (held)
-export const V_R6 = [15.8, 17.0];    // race to x1,000,000
-export const V_R9 = [25.0, 26.2];    // race to x1,000,000,000
-export const V_R12 = [33.0, 34.2];   // race to x1,000,000,000,000
+export const V_R6 = [18.9, 19.9];    // race to x1,000,000
+export const V_R9 = [30.0, 30.9];    // race to x1,000,000,000
+export const V_R12 = [34.8, 35.7];   // race to x1,000,000,000,000
 const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
 export function logN(v) {
   if (v < V_K3) return 1 + 2 * Math.max(v, -2) / V_K3;
@@ -27,43 +27,58 @@ export const timesAt = (v) => Math.pow(10, logN(v));
 // ---- the big beats (video seconds), shared by the picture and the sound ----
 export const B = {
   scream: 0.2,
-  grabMiss: 1.3,         // a man lunges for you and misses
-  friendCatch: 2.6,      // your friend catches your hand
-  tearLoose: 5.1,        // the gust tears you loose
-  ankle: 5.55,           // your friend grabs your ankle
-  calm: 5.6,             // the gust dies: still air in the street
+  grabMiss: 0.7,         // a man lunges for you and misses
+  kneel: 1.55,           // the lull: you stop and get to your knees
+  friendGrab: 1.95,      // your friend takes your wrist in both hands
+  lift: 2.5,             // gust 2 lifts you off the ground
+  dragEnd: 4.05,         // your friend has been pulled 3.6 m down the street
+  sag: 4.2,              // the lull: you sag
+  touch: 4.45,           // your feet touch the cobbles
+  tearLoose: 5.1,        // gust 3 tears you out of their hands
+  ankle: 5.65,           // your friend catches your ankle
   shoeOff: 8.4,          // your friend's grip slips: your sneaker comes off
-  win1: 9.9,             // first-floor window: a woman catches your hand
-  win1Slip: 10.75,
-  win2: 12.0,            // second floor: a man grabs your hood
-  win2Slip: 12.6,
-  aerial: 13.55,         // you grab the TV aerial on the roof edge
-  roofWind: 14.3,        // the wind above the roofs catches you: the aerial bends
-  aerialSlip: 15.0,
-  lapse: 15.9,           // TIME-LAPSE: you shoot up
-  cloudIn: 17.55, cloudOut: 17.95,   // through the cloud (the scene changes inside it)
-  jet: 19.5,             // the airliner's nose enters the frame
-  wake: 20.85,           // its wake spins you
-  jetStream: 22.0,       // the jet stream carries you sideways
-  stop50: 24.0,          // you stop 50 km up
-  space: 26.2,           // you rise again to the edge of space
-  meteor: 29.7,          // a shooting star burns up below you
-  push: 34.4,            // sunlight starts to push you
-  iss: 35.75,            // the Space Station whips past
-  away: 36.4,            // the Earth falls away
-  moon: 40.8,            // the Moon at its closest (half the frame)
-  glare: 44.3,           // the Sun's glare comes round your head
+  win1: 10.0,            // first-floor window: a woman catches your hand
+  win1Slip: 10.8,
+  puff: 11.3,            // a puff pushes you against the wall, and off it
+  wall: 11.75,
+  win2: 12.7,            // second floor: a man grabs your hood
+  win2Slip: 13.3,
+  aerial: 15.4,          // you grab the TV aerial on the roof edge
+  roofSeen: 16.2,        // the roof gust comes: a tile flips, the weathervane spins
+  roofWind: 16.9,        // it hits: the aerial bends
+  aerialSlip: 17.8,
+  lapse: 19.0,           // TIME-LAPSE: the climb (slow, then fast)
+  cloudIn: 21.55, cloudOut: 21.95,   // through the cloud (the scene changes inside it)
+  jetSeen: 22.35,        // the airliner, small, coming at you
+  jetBlast: 24.0,        // its engine passes you: the blast spins you
+  balloonSeen: 26.3,     // a weather balloon above you
+  balloonBox: 27.55,     // you reach its box
+  burst: 28.2,           // the balloon bursts (34 km)
+  stop50: 29.7,          // you stop 50 km up
+  space: 30.0,           // up again, to the edge of space
+  rocketSeen: 31.55,     // a rocket climbing toward you from below
+  rocketBlast: 32.9,     // its flame passes you: the exhaust blows you away
+  push: 36.0,            // sunlight starts to push you
+  iss: 36.8,             // the Space Station whips past
+  away: 37.1,            // out of the air: the Earth falls away
+  moon: 41.6,            // the Moon at its closest (half the frame)
+  tumble: 42.0,          // you tumble from here to the end
+  glare: 45.0,           // the Sun's glare comes round your head
 };
-export const T_END = 45.55;          // full white
+export const T_END = 46.0;           // full white
 export const T_SWITCH = Math.round((T_END + 0.1) * 60) / 60;
 export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
-export const SCENE_SWITCH = 17.75;   // street scene -> sky/space scene (inside the cloud)
+export const SCENE_SWITCH = 21.75;   // street scene -> sky/space scene (inside the cloud)
 
 // ---- height above the ground (m) through the time-lapse, and the speed in the last step ----
 // (story numbers from physics.mjs: 50.1 km at x1e6, 96.8 km at x1e9)
 export function altAt(v) {
-  const K = [[15.9, 22], [16.6, 150], [17.3, 700], [17.75, 1350], [17.751, 2150], [18.2, 2700], [19.4, 10500], [20.9, 11300], [22.0, 12500], [23.4, 38000], [24.2, 48500], [25.0, 50100],
-    [25.6, 52000], [26.6, 70000], [27.6, 92000], [28.4, 96500], [33.0, 96800]];
+  // (street: carried off over the roofs, then the climb: slow for its first second so the street still reads, then fast;
+  // sky: a quick climb to the airliner's height, held there for the jet (real time), up to the balloon, slowing to a stop
+  // at 50 km, then up to 96.8 km for the rocket)
+  const K = [[17.8, 13.9], [18.95, 19.5], [19.6, 27], [20.1, 65], [20.6, 190], [21.1, 520], [21.55, 1100], [21.75, 1450],
+    [21.751, 2150], [22.05, 2700], [22.55, 10600], [22.65, 11000], [25.5, 11050], [26.2, 22000], [26.9, 32800], [28.2, 34200],
+    [28.9, 44000], [29.7, 49800], [30.0, 50100], [30.4, 62000], [30.9, 88000], [31.3, 96500], [34.8, 96800]];
   if (v <= K[0][0]) return K[0][1];
   for (let i = 0; i < K.length - 1; i++) if (v <= K[i + 1][0]) {
     const u = (v - K[i][0]) / (K[i + 1][0] - K[i][0]);
@@ -74,10 +89,10 @@ export function altAt(v) {
 }
 // distance travelled (m) since sunlight took over, and the speed (m/s), in the last step (from physics.mjs's free flight:
 // 1 s 22 km, 29 s the Earth 36 deg wide, 130 s the Moon's distance at 5,900 km/s, ~258 s a dot, hours to 30% of light)
-export const STORY5 = [[34.4, 0], [35.6, 5], [36.3, 1], [37.4, 10], [38.6, 30], [39.6, 75], [40.2, 129.2], [40.8, 130], [41.4, 130.8], [42.2, 300], [43.2, 1800], [44.3, 3 * 3600], [45.6, 14.6 * 3600]];
+export const STORY5 = [[36.0, 0], [36.6, 5], [37.1, 1], [38.2, 10], [39.4, 30], [40.4, 75], [40.95, 129.75], [41.6, 130], [42.25, 130.25], [43.0, 300], [44.0, 1800], [45.1, 3 * 3600], [46.1, 14.6 * 3600]];
 export function storyT5(v) {
   // seconds since you left the air (before 36.3: the slow drift, counted as negative "lead-in")
-  if (v < 36.3) return -1;
+  if (v < B.away) return -1;
   for (let i = 2; i < STORY5.length - 1; i++) if (v <= STORY5[i + 1][0]) {
     const [a, ta] = STORY5[i], [b, tb] = STORY5[i + 1];
     const u = (v - a) / (b - a);
@@ -117,7 +132,7 @@ export function weightText(N) {
   const d = Math.max(2, Math.ceil(-Math.log10(oz)) + 1);
   return `YOU WEIGH ${oz.toFixed(d)} OZ`;
 }
-export const V_SPEED = 37.0;          // the line switches to your speed
+export const V_SPEED = 37.8;          // the line switches to your speed
 export function lineAt(v) {
   if (v >= V_SPEED) {
     const t = storyT5(v), s = speedOf(t) * 2.23694;
@@ -132,15 +147,24 @@ export function counterAt(v) {
   const value = L >= 11.9999 ? 'x1,000,000,000,000' : `x${fmtInt(n)}`;
   return { label: 'YOU ARE', value, tail: 'LIGHTER', line: lineAt(v) };
 }
-// the TIME-LAPSE tag (from the race to a million until the glare)
-export const lapseAt = (v) => smooth(B.lapse - 0.1, B.lapse + 0.2, v) * (1 - smooth(B.glare - 0.3, B.glare, v));
-
+// the TIME-LAPSE tag: on while time is sped up (the climbs, the 80 days in the thin air and the hours to light speed),
+// off for the airliner and the rocket, which are shown at their real speed
+export const lapseAt = (v) => {
+  const on = (a, b) => smooth(a - 0.1, a + 0.15, v) * (1 - smooth(b - 0.15, b + 0.1, v));
+  return Math.max(on(B.lapse, 22.6), on(25.5, 31.2), on(35.75, B.glare));
+};
+// the tag's words: TIME-LAPSE, or SLOW MOTION for the 0.6 s round the airliner's pass
+export function tagAt(v) {
+  const slow = smooth(23.55, 23.75, v) * (1 - smooth(24.55, 24.75, v));
+  if (slow > 0.01) return { a: slow, text: 'SLOW MOTION' };
+  return { a: lapseAt(v), text: 'TIME-LAPSE' };
+}
 // ---- popups (a phrase, never a number); never with a caption ----
 export const BEATS = [
   { v: 6.6, say: 'LIGHTER THAN AIR' },
-  { v: 17.1, say: 'LIGHT AS A RAINDROP' },
-  { v: 27.6, say: 'EDGE OF SPACE' },
-  { v: 34.3, say: 'PUSHED BY SUNLIGHT' },
+  { v: 19.1, say: 'LIGHT AS A RAINDROP' },
+  { v: 31.2, say: 'EDGE OF SPACE' },
+  { v: 35.9, say: 'PUSHED BY SUNLIGHT' },
 ];
 export const POP = 1.7;
 export function popupAt(v) {
@@ -150,13 +174,15 @@ export function popupAt(v) {
 }
 // ---- captions (one at a time, none while the title or a popup is up) ----
 export const CAPTIONS = [
-  [4.85, 6.5, 'A 10 mph breeze now blows you away.'],
+  [4.85, 6.4, 'A 10 mph breeze now blows you away.'],
   [8.45, 10.9, 'You weigh less than the air around you. You float up.'],
-  [20.95, 22.75, '7 miles up, a jet’s wake spins you.'],
-  [22.95, 24.95, 'You stop 30 miles up, higher than any jet can fly.'],
-  [29.45, 32.2, '60 miles up, shooting stars burn up below you.'],
-  [36.15, 38.7, 'Sunlight pushes you 5,000 times harder than gravity.'],
-  [41.75, 44.2, 'You leave the Solar System at 30% of light speed.'],
+  [12.9, 15.3, 'You weigh 2.5 oz. A puff of air throws you around.'],
+  [24.05, 26.3, '7 miles up, a jet’s blast spins you like a leaf.'],
+  [28.45, 30.6, 'You stop 30 miles up, higher than any jet can fly.'],
+  [33.05, 35.0, '60 miles up, a rocket’s exhaust blows you away.'],
+  [37.75, 40.1, 'Sunlight pushes you 5,000 times harder than gravity.'],
+  [40.8, 42.85, 'You pass the Moon in 2 minutes.'],
+  [43.05, 45.1, 'You leave the Solar System at 30% of light speed.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;
@@ -170,7 +196,8 @@ export function state(v) {
   s.N = Math.pow(10, s.L);
   s.title = 1 - smooth(4.45, 4.85, v);
   s.flash = smooth(T_END - 0.42, T_END, v);
-  s.lapse = lapseAt(v);
+  s.tag = tagAt(v);
+  s.lapse = s.tag.a;
   return s;
 }
 export { lerp, smooth, clamp };

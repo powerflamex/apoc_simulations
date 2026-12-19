@@ -141,3 +141,23 @@ for (const d of [5e6, 6.5e6, 8e6]) console.log(`Moon passed at ${d / 1e3} km fro
 console.log('\n=== OTHER CHECKS ===');
 console.log(`airliners cruise at 31,000-41,000 ft (9.4-12.5 km) and ~560 mph; jet stream 100-200 mph at that height`);
 console.log(`the highest a jet has flown: 37.65 km (MiG-25, 1977); highest balloon: 53.0 km (BU60-1, 2002); shooting stars burn up 50-120 km; the lowest satellites stay above ~160 km (ISS ~420 km)`);
+
+console.log('\n=== FIX PASS (Dec 18) ===');
+// gust 2: you stream from your friend's hands; how hard do you pull on them?
+for (const [N, mph] of [[30, 20], [50, 25], [80, 25], [300, 30]]) {
+  const F = windF(mph), W = M0 * g / N;
+  console.log(`x${N}, ${mph} mph gust: pushes you with ${f(F)} N = ${f(F / g / LB)} lb of force (your weight ${f(W / g / LB)} lb)`);
+}
+console.log(`your friend (70 kg) only slides if pulled with ~${f(0.6 * M0 * g)} N (a ${f(vOfF(0.6 * M0 * g))} mph wind on you): a gust pulls them off balance into stumbling steps, it can't slide them`);
+// at x1,000: a puff of air vs your lift
+console.log(`x1000: your lift is ${f((mAir - M0 / 1000) * 1000)} g; a 5 mph puff pushes ${f(windF(5) / g * 1000)} g, a 10 mph one ${f(windF(10) / g * 1000)} g: any puff throws you about. (A hand could hold your ${f((mAir - M0 / 1000) * 1000)} g of lift easily: the grips fail because you flail and drift, not because you pull.)`);
+// a weather balloon: ~1.8 m wide at launch; the gas expands as the air thins (same temperature taken: rough)
+{
+  const d0 = 1.8;
+  for (const h of [20, 30, 34, 38]) { const k = 1.225 / air(h).rho; console.log(`weather balloon at ${h} km: ${f(d0 * Math.cbrt(k * air(h).T / 288))} m wide (they burst at 6-12 m, usually 30-35 km = 19-22 mi)`); }
+}
+console.log(`so you pass the balloon as it bursts at ~34 km (21 mi) on your way up, and go on to 50 km (31 mi), where no balloon of that kind can reach`);
+// the rocket at 60 miles: a launch passes 96 km ~2.5-3 min after lift-off at ~2 km/s (4,500 mph) (Falcon 9 telemetry: ~2.2-2.5 km/s at MECO/second stage)
+{ const v = 2000; console.log(`a rocket at 96 km moves ~${f(v / MPH)} mph: from 2.4 km below it reaches you in ${f(2400 / v)} s (seen in real time)`); }
+console.log(`its exhaust spreads out in air ${f(air(96.8).rho / 1.225 * 1e6)} millionths as thick as ours and hits you at km/s: thousands of times your weight`);
+console.log(`the airliner at 11 km: ~250 m/s past you; from 500 m away it reaches you in ${f(500 / 250)} s (real time); jet blast behind an engine at cruise: ~150-250 m/s relative to the air`);

@@ -51,6 +51,7 @@ export function makeOverlay() {
     line.style.opacity = (1 - hide).toFixed(3);
     tag.style.transform = `translateY(${up.toFixed(2)}px)`;
     tag.style.opacity = ((s.lapse || 0) * (1 - hide)).toFixed(3);
+    if (s.tag && tag.textContent !== s.tag.text) tag.textContent = s.tag.text;
     // popups (gold, a phrase) rise in, steady size
     const p = popupAt(v);
     const pa = p ? smooth(0, 0.08, p.dt) * (1 - smooth(POP - 0.3, POP, p.dt)) * (1 - hide) : 0;

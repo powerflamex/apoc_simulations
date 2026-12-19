@@ -9,9 +9,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, clamp } from './util.js';
 import { W2, STALL, FLOOR, ROOF_Y, SILL, WIN_H, WIN_W, RISE_BAY, WINDOWS, AERIAL } from './layout.js';
+import { GUST_GLSL, gustUniforms } from './wind.js';
+const GU0 = gustUniforms();
 
 const HOLES = WINDOWS.map((w) => new THREE.Vector4(w.z, SILL(w.f), WIN_W, WIN_H));
-export const MU = { uHole: { value: HOLES }, uGust: { value: 0 }, uT: { value: 0 }, uSkyRef: { value: new THREE.Color(0.75, 0.82, 0.92) }, uHaze: { value: new THREE.Color(0.75, 0.8, 0.88) }, uHazeD: { value: 1 / 2500 } };
+export const MU = { uG: { value: GU0.map((g) => new THREE.Vector4(g[0], g[1], g[2], g[3])) }, uGk: { value: GU0.map((g) => g[4]) }, uGT: { value: 0 }, uHole: { value: HOLES }, uGust: { value: 0 }, uT: { value: 0 }, uSkyRef: { value: new THREE.Color(0.75, 0.82, 0.92) }, uHaze: { value: new THREE.Color(0.75, 0.8, 0.88) }, uHazeD: { value: 1 / 2500 } };
 
 const NOISE = /* glsl */ `
 float mh(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
@@ -152,14 +154,16 @@ function roofMat() {
 function canopyMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uGust = MU.uGust; sh.uniforms.uT = MU.uT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec3 aC2; attribute float aS; varying vec3 vC; varying vec3 vC2; varying vec2 vL; uniform float uGust; uniform float uT;')
+    sh.uniforms.uT = MU.uT; sh.uniforms.uG = MU.uG; sh.uniforms.uGk = MU.uGk; sh.uniforms.uGT = MU.uGT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nattribute vec3 aC; attribute vec3 aC2; attribute float aS; varying vec3 vC; varying vec3 vC2; varying vec2 vL; uniform float uT;\n${GUST_GLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vC = aC; vC2 = aC2; vL = position.xz;
         { float edge = smoothstep(-0.2, 0.9, position.z);   // the front edge (and its valance) flaps most
-          float w = sin(uT * 9.0 + aS * 6.0 + position.x * 2.5) * 0.6 + sin(uT * 15.0 + aS * 3.0 - position.x * 4.0) * 0.4;
-          transformed.y += (0.05 + 0.18 * uGust) * edge * w * (1.0 - position.y * 0.0);
-          transformed.z -= 0.12 * uGust * edge * (0.6 + 0.4 * w); }`);
+          float lg = gustAt((instanceMatrix * vec4(position, 1.0)).z);   // the gust where this bit of cloth is
+          float f = 9.0 + 9.0 * lg;
+          float w = sin(uT * f + aS * 6.0 + position.x * 2.5) * 0.6 + sin(uT * f * 1.7 + aS * 3.0 - position.x * 4.0) * 0.4;
+          transformed.y += (0.015 + 0.2 * lg) * edge * w + 0.16 * lg * edge;
+          transformed.z -= 0.14 * lg * edge * (0.6 + 0.4 * w); }`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vC; varying vec3 vC2; varying vec2 vL;')
       .replace('#include <color_fragment>', `#include <color_fragment>
         { float s = step(0.5, fract(vL.x * 2.2));
@@ -175,13 +179,15 @@ function canopyMat() {
 function buntingMat() {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, metalness: 0, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.uniforms.uGust = MU.uGust; sh.uniforms.uT = MU.uT;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uGust; uniform float uT; attribute float aS;')
+    sh.uniforms.uT = MU.uT; sh.uniforms.uG = MU.uG; sh.uniforms.uGk = MU.uGk; sh.uniforms.uGT = MU.uGT;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nuniform float uT; attribute float aS;\n${GUST_GLSL}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         { float k = -position.y / 0.32;      // 0 at the string, 1 at the tip
-          float w = sin(uT * 11.0 + aS * 7.0) * 0.6 + sin(uT * 17.0 + aS * 3.0) * 0.4;
-          transformed.z -= k * (0.08 + 0.22 * uGust) * (0.7 + 0.3 * w);
-          transformed.y += k * 0.08 * uGust * w; }`);
+          float lg = gustAt(instanceMatrix[3].z);
+          float f = 8.0 + 14.0 * lg;
+          float w = sin(uT * f + aS * 7.0) * 0.6 + sin(uT * f * 1.6 + aS * 3.0) * 0.4;
+          transformed.z -= k * (0.03 + 0.26 * lg) * (0.75 + 0.25 * w);
+          transformed.y += k * (0.2 * lg + 0.05 * lg * w); }`);
   };
   m.customProgramCacheKey = () => 'bunting';
   return hazed(m);
@@ -501,6 +507,24 @@ export function makeMarket(scene, shadowy) {
     base.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     scene.add(base);
     out.aerial = { base, bend, top };
+    // a weathervane (a cockerel on an arrow) on a chimney 4 m up-wind: it whips round when the roof gust comes
+    const vm = new THREE.MeshStandardMaterial({ color: 0x2a2622, roughness: 0.5, metalness: 0.6 });
+    const chim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.6, 0.8).translate(0, 0.8, 0), hazed(new THREE.MeshStandardMaterial({ color: 0xa8826a, roughness: 0.9 })));
+    chim.position.set(5.6, ROOF_Y + 0.9, -3.0); shadowy(chim); scene.add(chim);
+    const vbase = new THREE.Group(); vbase.position.set(5.6, ROOF_Y + 2.5, -3.0); scene.add(vbase);
+    vbase.add(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6).translate(0, 0.5, 0), vm));
+    for (const [dx, dz] of [[0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3]]) vbase.add(new THREE.Mesh(new THREE.BoxGeometry(Math.abs(dx) * 2 + 0.02, 0.015, Math.abs(dz) * 2 + 0.02).translate(0, 0.55, 0), vm));
+    const vane = new THREE.Group(); vane.position.y = 0.95; vbase.add(vane);
+    vane.add(new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.035, 1.1), vm));
+    const cock = new THREE.Shape([[0, 0], [0.12, 0.05], [0.2, 0.3], [0.1, 0.42], [0.02, 0.35], [-0.18, 0.4], [-0.26, 0.2], [-0.15, 0.05]].map(([x, y]) => new THREE.Vector2(x, y)));
+    vane.add(new THREE.Mesh(new THREE.ExtrudeGeometry(cock, { depth: 0.02, bevelEnabled: false }).rotateY(Math.PI / 2).translate(0, 0.02, 0.05), vm));
+    vane.add(new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.18, 4).rotateX(Math.PI / 2).translate(0, 0, -0.6), vm));
+    vbase.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    out.vane = vane;
+    // a loose roof tile 2.5 m up-wind that flips up and tumbles over the ridge
+    const tile = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.03, 0.42), hazed(new THREE.MeshStandardMaterial({ color: 0xa8553a, roughness: 0.8 })));
+    tile.castShadow = true; tile.frustumCulled = false; scene.add(tile);
+    out.tile = tile;
     // chimneys and other aerials along the roofs, so the roof line is busy
     const chG = new THREE.BoxGeometry(0.6, 1.4, 0.7).translate(0, 0.7, 0);
     const chM = hazed(new THREE.MeshStandardMaterial({ color: 0xa8826a, roughness: 0.9 }));

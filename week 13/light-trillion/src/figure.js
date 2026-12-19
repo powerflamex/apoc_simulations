@@ -320,7 +320,7 @@ export function makeFigure(scene, opts = {}) {
       for (const [s, i] of sides) {
         const A = arms[i];
         e3(A.sh, P['sh' + s] || [0.05, 0, A.sx * 0.12]);
-        A.el.rotation.set(P['el' + s] ?? -0.25, 0, 0);
+        A.el.rotation.set(Math.min(P['el' + s] ?? -0.25, -0.03), 0, 0);        // (elbows never bend backwards)
         e3(A.wr, P['wr' + s]);
         const curl = P['curl' + s] ?? 0.35;
         A.fingers.forEach((f, j) => f.forEach((seg, k) => seg.rotation.set(0, 0, (k === 0 ? 0.6 : 0.85) * curl * (1 + j * 0.08))));
@@ -369,7 +369,8 @@ export function makeFigure(scene, opts = {}) {
       let d = toT.length();
       const u = toT.clone().divideScalar(Math.max(d, 1e-6));
       d = Math.min(Math.max(d, Math.abs(a - b) + 1e-3), a + b - 1e-4);
-      const Pl = (pole ? pole.clone() : new THREE.Vector3(A.sx * -0.6, -1, -0.3).applyQuaternion(root.quaternion)).normalize();
+      // (by default the elbow points down, out to its own side and a little back, the way elbows bend)
+      const Pl = (pole ? pole.clone() : new THREE.Vector3(A.sx * 0.45, -1, -0.55).applyQuaternion(root.quaternion)).normalize();
       const wv = Pl.clone().addScaledVector(u, -Pl.dot(u));
       if (wv.lengthSq() < 1e-6) wv.set(0, -1, 0).addScaledVector(u, u.y);
       wv.normalize();
