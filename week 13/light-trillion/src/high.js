@@ -4,12 +4,14 @@
 // shooting star below you at 60 miles, then sunlight's push: the Space Station, the Earth falling away to a ball and a dot,
 // the Moon sweeping past, the Sun's glare blooming to white. World frame: x = south, y = up, z = west (the low Sun).
 import * as THREE from 'three';
-import { makeFigure, FLAP, FILL, blend, alive } from './figure.js';
+import { makeFigure, FLAP, FILL, blend, alive, poseAt } from './figure.js';
 import { POSE } from './poses.js';
 import { quatUF } from './choreo.js';
-import { makeAirliner, makeISS, NOSE, PL } from './things.js';
+import { makeAirliner, NOSE, PL } from './things.js';
+import { makeStation } from './station.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { B, altAt, storyT5, distOf, speedOf, T_END } from './timeline.js';
-import { smooth, clamp, lerp, rng, wobble } from './util.js';
+import { smooth, clamp, lerp, rng, wobble, monoRows } from './util.js';
 
 const R_E = 6.371e6, R_M = 1.7374e6, DEG = Math.PI / 180;
 const easeOut = (u) => { u = Math.min(1, Math.max(0, u)); return 1 - (1 - u) * (1 - u); };
@@ -23,20 +25,13 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
 `;
-// keyed numbers (smoothstep between keys)
-function keyed(K, v) {
-  if (v <= K[0][0]) return K[0].slice(1);
-  for (let i = 0; i < K.length - 1; i++) if (v <= K[i + 1][0]) {
-    const s = smooth(K[i][0], K[i + 1][0], v);
-    return K[i].slice(1).map((a, j) => a + (K[i + 1][j + 1] - a) * s);
-  }
-  return K[K.length - 1].slice(1);
-}
+// keyed numbers: a monotone cubic through the keys (the motion carries on through each key, never stop-and-go)
+const keyed = monoRows;
 
 // the Sun's height above your horizontal (deg) through the climb: it sinks to the Earth's edge
-const SUN_K = [[21.7, 24], [26, 16], [30, 6], [33, 2.5], [36, 2.0], [47, 2.0]];
+const SUN_K = [[21.7, 24], [26, 16], [30, 9], [32.5, 14], [33.6, 22], [37.2, 22], [38.8, 2.0], [47, 2.0]];
 // where on Earth is under you (lat, lon deg): over Tuscany, drifting east with the winds (fast in the jet stream)
-const GEO_K = [[21.7, 43.8, 11.2], [25.5, 43.8, 11.6], [27, 43.9, 13.0], [30, 44.1, 14.5], [34.8, 44.3, 16.5], [37.1, 44.6, 19.0]];
+const GEO_K = [[21.7, 43.8, 11.2], [25.5, 43.8, 11.6], [27, 43.9, 13.0], [30, 44.1, 14.5], [32.5, 44.3, 16.5], [33.6, 44.6, 19.0], [37.2, 44.62, 19.1], [38.5, 44.8, 21.0]];
 
 const V3c = (x, y, z) => new THREE.Vector3(x, y, z);
 export async function makeHigh(renderer) {
@@ -330,10 +325,6 @@ export async function makeHigh(renderer) {
       float r = length(vUv); gl_FragColor = vec4(uCol * (exp(-r * r * 18.0) * 6.0 + exp(-r * 4.0) * 0.8) * uI * (1.0 - smoothstep(0.8, 1.0, r)), 1.0); }`,
   });
 
-  // ---- the Space Station ----
-  const iss = makeISS();
-  scene.add(iss.g);
-
   // ---- a weather balloon at 34 km: 8.4 m of stretched latex, a folded parachute, its box 28 m below on a string ----
   const balloon = new THREE.Group(); scene.add(balloon);
   const latexMat = new THREE.MeshStandardMaterial({ color: 0xf4efe4, roughness: 0.35, metalness: 0, transparent: true, opacity: 0.82, emissive: 0x3a3630 });
@@ -355,72 +346,31 @@ export async function makeHigh(renderer) {
   balloon.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   boxM.frustumCulled = false;
 
-  // ---- a rocket climbing through 96 km (an upper stage, 4 m wide, ~45 m long), its flame and its exhaust plume, which
-  // spreads wide in the thin air ----
-  const rocket = new THREE.Group(); scene.add(rocket);
+  // ---- the Space Station (week 5/iss-jump's model, real size) and the astronaut on the foot plate at the end of its
+  // robot arm. Station frame (x right, y up, z back: it flies toward -z) -> world: x -> -z (east), y -> y, z -> +x: it
+  // flies north, its left side (-x) toward the low Sun ----
+  const station = makeStation({ crewPane: 3 });
+  scene.add(station.group);
+  station.group.visible = false;
+  station.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
+  const astro = makeFigure(scene, { top: 0xeeede8, kind: 'shirt', pants: 0xe8e7e1, skin: 0xf4f3ee, hair: 0xe8e7e1, hairStyle: 'cap', stripe: 0xe8e7e1, shoe: 0xd6d6d2, windK: 0, scale: 1.08 });
   {
-    const white = new THREE.MeshStandardMaterial({ color: 0xeeeeea, roughness: 0.45, metalness: 0.15 });
-    const dark = new THREE.MeshStandardMaterial({ color: 0x222428, roughness: 0.5, metalness: 0.4 });
-    rocket.add(new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 32, 32).translate(0, 16, 0), white));
-    rocket.add(new THREE.Mesh(new THREE.CylinderGeometry(2.6, 1.85, 5, 32).translate(0, 34.5, 0), white));
-    rocket.add(new THREE.Mesh(new THREE.SphereGeometry(2.6, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 2.6, 1).translate(0, 37, 0), white));
-    rocket.add(new THREE.Mesh(new THREE.CylinderGeometry(1.87, 1.87, 1.2, 32).translate(0, 30.5, 0), dark));
-    rocket.add(new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.6, 3.2, 24, 1, true).translate(0, -1.6, 0), new THREE.MeshStandardMaterial({ color: 0x3a3030, roughness: 0.4, metalness: 0.7, side: THREE.DoubleSide })));
-    rocket.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf2f1ec, roughness: 0.62 });
+    const grey = new THREE.MeshStandardMaterial({ color: 0x8e9096, roughness: 0.5, metalness: 0.45 });
+    const visor = new THREE.MeshStandardMaterial({ color: 0xe0ac48, roughness: 0.1, metalness: 1.0, emissive: 0x3a2408 });
+    const red = new THREE.MeshStandardMaterial({ color: 0xc23a2a, roughness: 0.6 });
+    // the helmet: a white shell, the gold visor over the face
+    astro.head.add(new THREE.Mesh(new THREE.SphereGeometry(0.178, 30, 22).translate(0, 0.1, -0.005), white));
+    astro.head.add(new THREE.Mesh(new THREE.SphereGeometry(0.182, 30, 22, Math.PI * 0.08, Math.PI * 0.84, Math.PI * 0.2, Math.PI * 0.44).translate(0, 0.1, -0.005), visor));
+    astro.neck.add(new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.03, 10, 28).rotateX(Math.PI / 2).translate(0, 0.0, 0), grey));
+    // the backpack, the chest unit, a red stripe on one leg (as real crews wear)
+    astro.torso.add(new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.64, 0.26, 3, 0.05).translate(0, 0.3, -0.22), white));
+    astro.torso.add(new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.15, 0.1, 2, 0.02).translate(0, 0.33, 0.16), grey));
+    astro.torso.add(new THREE.Mesh(new THREE.SphereGeometry(1, 16, 10).scale(0.2, 0.26, 0.16).translate(0, 0.28, 0.02), white));
+    astro.legs[1].hip.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.3, 14, 1, true).translate(0, -0.2, 0), red));
+    astro.root.traverse((o) => { if (o.isMesh) o.frustumCulled = false; });
   }
-  const flameMat = new THREE.ShaderMaterial({
-    uniforms: { uT: { value: 0 }, uA: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
-    vertexShader: `varying vec3 vP; ${LOGV} void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      #include <logdepthbuf_vertex>
-      }`,
-    fragmentShader: `uniform float uT; uniform float uA; varying vec3 vP; ${LOGF} ${NOISE}
-      void main(){
-        #include <logdepthbuf_fragment>
-        float d = clamp(-vP.y / 60.0, 0.0, 1.0);
-        float r = length(vP.xz) / (1.6 + 30.0 * d);
-        float n = n3(vec3(vP.xz * 0.5, vP.y * 0.2 - uT * 20.0));
-        float core = exp(-r * r * 4.0) * (1.0 - d);
-        vec3 c = mix(vec3(1.6, 1.25, 0.8), vec3(1.4, 0.55, 0.15), d) * core * 2.2 + vec3(0.5, 0.65, 1.0) * exp(-r * r * 1.5) * (0.35 + 0.4 * n) * (1.0 - d * d) * 0.6;
-        gl_FragColor = vec4(c * uA, 1.0);
-      }`,
-  });
-  const flame = new THREE.Mesh(new THREE.CylinderGeometry(32, 1.6, 60, 32, 12, true).translate(0, -33, 0), flameMat);
-  flame.frustumCulled = false; flame.renderOrder = 5; rocket.add(flame);
-  // the plume left behind: a widening sunlit cloud along the rocket's path (a camera-facing ribbon) and a few glowing billows
-  // (billows: camera-facing glows along the path it has flown, widening with age: orange-white near the engine, then the
-  // sunlit gas, pale blue)
-  const NPL = 48;
-  const plumeG = new THREE.InstancedBufferGeometry();
-  { const qd = new THREE.PlaneGeometry(2, 2); plumeG.index = qd.index; plumeG.setAttribute('position', qd.attributes.position); plumeG.setAttribute('uv', qd.attributes.uv); }
-  const plP = new Float32Array(NPL * 4), plC = new Float32Array(NPL * 4);
-  plumeG.setAttribute('aP', new THREE.InstancedBufferAttribute(plP, 4)); plumeG.setAttribute('aC', new THREE.InstancedBufferAttribute(plC, 4));
-  plumeG.instanceCount = NPL;
-  const plumeMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec4 aP; attribute vec4 aC; varying vec2 vUv; varying vec4 vC; ${LOGV}
-      void main(){ vUv = uv * 2.0 - 1.0; vC = aC; vec4 mv = viewMatrix * vec4(aP.xyz, 1.0); vC.a *= smoothstep(0.6, 2.5, -mv.z / max(aP.w, 1.0)); mv.xy += position.xy * aP.w; gl_Position = projectionMatrix * mv;
-      #include <logdepthbuf_vertex>
-      }`,
-    fragmentShader: `varying vec2 vUv; varying vec4 vC; ${LOGF}
-      void main(){
-        #include <logdepthbuf_fragment>
-        float r = length(vUv); float a = (exp(-r * r * 3.0) - 0.05) * vC.a; if (a <= 0.0) discard;
-        gl_FragColor = vec4(vC.rgb * a, 1.0); }`,
-  });
-  const plume = { mesh: new THREE.Mesh(plumeG, plumeMat) };
-  plume.mesh.frustumCulled = false; plume.mesh.renderOrder = 4; scene.add(plume.mesh);
-  const headGlow = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-    uniforms: { uI: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `varying vec2 vUv; ${LOGV} void main(){ vUv = uv * 2.0 - 1.0; vec4 mv = modelViewMatrix * vec4(0.0, 0.0, 0.0, 1.0); float s = length(modelMatrix[0].xyz); mv.xy += position.xy * s; gl_Position = projectionMatrix * mv;
-      #include <logdepthbuf_vertex>
-      }`,
-    fragmentShader: `uniform float uI; varying vec2 vUv; ${LOGF} void main(){
-      #include <logdepthbuf_fragment>
-      float r = length(vUv); gl_FragColor = vec4(vec3(1.0, 0.72, 0.4) * (exp(-r * r * 20.0) * 5.0 + exp(-r * 4.0) * 0.6) * uI * (1.0 - smoothstep(0.8, 1.0, r)), 1.0); }`,
-  }));
-  headGlow.frustumCulled = false; headGlow.renderOrder = 5; scene.add(headGlow);
-  const burnL = new THREE.PointLight(0xff8a3a, 0, 60, 1.6);
-  scene.add(burnL);
+  astro.root.visible = false;
 
   // ---- you ----
   const you = makeFigure(scene, { top: 0xff7a1a, pants: 0x283246, skin: 0xd8a27c, hair: 0x2a1a10, windK: 1 });
@@ -446,11 +396,12 @@ export async function makeHigh(renderer) {
     { v: 29.0, up: [0.1, 1, 0.1], turn: 0.3, pose: 'spread' },
     { v: 30.0, up: [0.0, 1, 0.0], turn: -0.2, pose: 'star' },
     { v: 31.3, up: [0.0, 1, 0.1], turn: 0.2, pose: 'wonder' },
-    { v: 32.3, up: [0.1, 1, 0.0], turn: 0.4, pose: 'brace' },
-    { v: 32.9, up: [0.1, 1, 0.0], turn: 0.3, pose: 'star' },
-    { v: 34.6, up: [0.2, 0.9, 0.2], turn: 0.2, pose: 'tuck' },
-    { v: 35.8, up: [0.0, 0.85, 0.5], turn: 0.3, pose: 'brace' },
-    { v: 37.2, up: [0.1, 0.5, 0.85], turn: 0.5, pose: 'spread' },
+    { v: 32.4, up: [0.1, 1, 0.0], turn: 0.3, pose: 'spread' },
+    { v: 33.4, up: [0.0, 1, 0.05], turn: 0.1, pose: 'brace' },
+    { v: 34.2, up: [0.05, 1, 0.0], turn: 0.25, pose: 'wonder' },
+    { v: 34.75, up: [0.15, 1, 0.0], turn: -0.3, pose: 'shock' },
+    { v: 35.2, up: [0.5, 0.85, -0.1], turn: 0.6, pose: 'reach' },
+    { v: 37.6, up: [-0.6, 0.6, -0.3], turn: 0.3, pose: 'star' },
     { v: 38.7, up: [0.2, 0.3, 0.95], turn: 0.4, pose: 'star' },
     { v: 40.3, up: [0.25, 0.45, 0.85], turn: 0.3, pose: 'reach' },
     { v: 41.6, up: [0.25, 0.45, 0.85], turn: 0.4, pose: 'wonder' },
@@ -472,20 +423,23 @@ export async function makeHigh(renderer) {
     [28.4, 270, -8, 4.5, 2.4, 64],
     [29.0, 300, -2, 4.0, 1.0, 64],
     [29.7, 345, 2, 3.4, 0.6, 64],
-    [30.9, 5, 8, 3.6, 0.3, 64],
-    [31.5, 20, 15, 4.5, -0.6, 64],
-    [32.9, 22, 14, 4.6, -0.7, 64],
-    [33.7, 30, 10, 4.6, -0.4, 64],
-    [34.8, 120, 6, 3.2, 0.45, 62],
-    [36.0, 165, 6, 3.0, 0.5, 64],
-    [37.2, 175, 8, 3.2, 0.55, 64],
-    [39.1, 188, 6, 3.3, 0.5, 64],
-    [40.55, 186, 5, 3.4, 0.5, 64],
-    [41.05, 100, 3, 3.4, 0.45, 64],
-    [42.15, 94, 3, 3.4, 0.45, 64],
-    [42.7, 176, 3, 3.1, 0.5, 64],
-    [45.1, 188, 2, 2.9, 0.45, 62],
-    [46.3, 194, 1, 2.7, 0.4, 60],
+    [30.9, 365, 8, 3.6, 0.3, 64],
+    [31.8, 380, 13, 4.2, -0.3, 64],
+    [32.6, 340, 8, 4.0, 0.1, 64],
+    // (the station comes from behind you: the camera north of you, looking south)
+    [33.5, 285, 4, 3.8, 0.55, 64],
+    [34.6, 270, 2, 3.6, 0.7, 64],
+    [35.2, 280, 4, 3.6, 0.7, 64],
+    // (from 35 the camera rides with the station; back with you from 37.9, then round to face the Sun)
+    [37.7, 304, 15, 4.1, 0.3, 64],
+    [38.9, 460, 2, 3.4, 0.5, 64],
+    [40.0, 540, 5, 3.3, 0.5, 64],
+    [40.45, 546, 5, 3.4, 0.5, 64],
+    [41.05, 460, 3, 3.4, 0.45, 64],
+    [42.15, 454, 3, 3.4, 0.45, 64],
+    [42.85, 536, 3, 3.1, 0.5, 64],
+    [45.1, 548, 2, 2.9, 0.45, 62],
+    [46.3, 554, 1, 2.7, 0.4, 60],
   ];
   // the airliner's own clock: real speed while it comes at you, slowed 5x for the 0.6 s round the pass, then real again
   const jetRate = (v) => 1 - 0.8 * smooth(23.55, 23.85, v) * (1 - smooth(24.45, 24.75, v));
@@ -495,9 +449,56 @@ export async function makeHigh(renderer) {
   // ---- the world through time ----
   const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion();
   const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const TAU = Math.PI * 2;
   const R = rng(77);
   // the start of the last step: sunlight takes over at 96.8 km
   const H5 = 96800;
+  // ---- the station's catch, in its own frame ----
+  const QS = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(V3(0, 0, -1), V3(0, 1, 0), V3(1, 0, 0)));
+  const AST = V3(-0.2, 0.4, -0.5);                    // the astronaut's hips over the foot plate
+  const HC = V3(-0.95, 1.15, -1.0);                    // where his hands take your wrist (out to his left, chest high)
+  // how far you still are from his hands as the station comes (slow motion: the closer, the slower; 1 m at the catch)
+  const D_TAU = (B.catch - B.issSeen) / Math.log(2500);
+  const dOf = (v) => 2500 * Math.exp(-(v - B.issSeen) / D_TAU);
+  const DIR0 = V3(-0.5, -0.3, -0.6), LEN0 = DIR0.length(); DIR0.normalize();
+  // his hands (tugged back a little by you, then still where he let go)
+  function issHands(v) {
+    const t = Math.min(v, B.release) - B.catch;
+    if (t <= 0) return HC.clone();
+    return HC.clone().add(V3(-0.04 * Math.sin(t * 1.7), 0.04 * Math.sin(t * 1.3), 0.05 * Math.sin(t * 1.1) + 0.1 * smooth(0, 0.6, t)));
+  }
+  // the direction you stream from his hands: back along the station (the thin air it flies through), flapping slowly
+  function issFlag(v) {
+    const t = v - B.catch;
+    return V3(-0.45 + 0.1 * Math.sin(TAU * 0.3 * t + 0.3), 0.1 + 0.2 * Math.sin(TAU * 0.4 * t + 0.4) + 0.05 * Math.sin(TAU * 0.85 * t), 1).normalize();
+  }
+  // your hips in the station's frame: coming straight at his hands, then (caught) swung round them out to his left and
+  // streaming back; after he lets go you fall behind, slowly, then (time-lapse again) the station is gone in a moment
+  function issYou(v) {
+    if (v <= B.catch) return HC.clone().addScaledVector(DIR0, LEN0).add(V3(0, 0, -(dOf(v) - 1)));
+    const t = v - B.catch;
+    const u = clamp(t / 0.8), th = 2.6 * (1 - (1 - u) * (1 - u));
+    const dir = DIR0.clone().applyAxisAngle(V3(0, 1, 0), th).lerp(issFlag(v), smooth(0.45, 0.95, t)).normalize();
+    const p = issHands(v).addScaledVector(dir, lerp(LEN0, 1.12, smooth(0, 0.5, t)));
+    if (v > B.release) {
+      const tr = v - B.release;
+      p.add(V3(0.12 * tr * tr, 0.08 * tr * tr, 0.3 * tr + 0.8 * tr * tr + 30 * (Math.exp(Math.max(0, v - 38.45) / 0.24) - 1)));
+    }
+    return p;
+  }
+  // your body in the station's frame: head toward his hands, facing out toward the camera (his left)
+  function issYouQ(v) {
+    const up = issHands(v).sub(issYou(Math.min(v, B.release + 0.4))).normalize();
+    return quatUF(up, V3(-1, 0.45, -0.9));
+  }
+  // the camera while you are held: in the station's frame, out to his left, a little above, looking down at the two of
+  // you with the Earth behind (v, camera xyz, look xyz, fov)
+  const CS = [
+    [34.9, -2.0, 1.5, -5.4, -0.7, 0.85, -1.3, 64],
+    [35.6, -2.4, 1.8, -4.8, -0.8, 0.9, -0.7, 64],
+    [36.4, -3.0, 2.0, -4.0, -0.95, 0.95, -0.25, 64],
+    [37.2, -3.5, 2.2, -3.2, -1.1, 1.0, 0.25, 64],
+    [37.95, -3.8, 2.4, -2.4, -1.2, 1.1, 0.85, 64]  ];
   function sunDir(v) { const [el] = keyed(SUN_K, v); return V3(0, Math.sin(el * DEG), Math.cos(el * DEG)); }
   function rotFor(lat, lon) {
     const p = lat * DEG, l = lon * DEG;
@@ -513,13 +514,13 @@ export async function makeHigh(renderer) {
     const S = sunDir(v);
     U.uSun.value.copy(S);
     // ---- where you are ----
-    let h = v < B.push ? altAt(v) : H5;
+    const h = altAt(v);
     const [lat, lon] = keyed(GEO_K, v);
     U.uRot.value.copy(rotFor(lat, lon));
     // in the last step you move away along -S (the push): the world moves the other way
     const t5 = storyT5(v);
     let D = 0;
-    if (v >= B.push) D = v < B.away ? 3.0e5 * Math.pow(smooth(B.push, B.away, v), 2) : 3.0e5 + distOf(t5);
+    if (v >= B.away) D = distOf(t5) - distOf(1);
     const push = S.clone().negate();
     const C = V3(0, -(R_E + h), 0).addScaledVector(push, -D);
     U.uC.value.copy(C);
@@ -542,7 +543,7 @@ export async function makeHigh(renderer) {
     U.uHaze.value.setRGB(0.66, 0.77, 0.93).lerp(new THREE.Color(0.35, 0.55, 0.95), smooth(8000, 40000, camH));
     U.uStars.value = smooth(60000, 90000, camH) * (1 - 0.6 * smooth(44.9, 46.0, v));
     // ---- the Moon (on your path: passed 6,500 km off at 0:40.8) ----
-    const DM = 3.0e5 + distOf(storyT5(B.moon));
+    const DM = distOf(storyT5(B.moon)) - distOf(1);
     const Mrel = push.clone().multiplyScalar(DM - D).add(V3(-6.5e6, 0.6e6, 0));
     moon.position.copy(Mrel);
     moon.rotation.set(0.2, -1.2, 0);
@@ -562,10 +563,10 @@ export async function makeHigh(renderer) {
     const [az, el, dist, lookY, fov] = keyed(CK, v);
     const cp = V3(Math.sin(az * DEG) * Math.cos(el * DEG), Math.sin(el * DEG), Math.cos(az * DEG) * Math.cos(el * DEG)).multiplyScalar(dist);
     // ---- you ----
-    let i = 0; while (i < YK.length - 2 && v >= YK[i + 1].v) i++;
-    const a = YK[i], b = YK[i + 1], u = smooth(a.v, b.v, v);
-    const up = V3(...a.up).lerp(V3(...b.up), u).normalize();
-    const toCam = cp.clone().normalize().applyAxisAngle(up, lerp(a.turn, b.turn, u));
+    if (!YK.rows) { YK.rows = YK.map((k) => [k.v, ...k.up, k.turn]); YK.ts = YK.map((k) => k.v); YK.ps = YK.map((k) => POSE[k.pose]); }
+    const [ux, uy, uz, turn] = keyed(YK.rows, v);
+    const up = V3(ux, uy, uz).normalize();
+    const toCam = cp.clone().normalize().applyAxisAngle(up, turn);
     let q = quatUF(up, toCam);
     let off = V3(0, 0, 0);
     // the jet's blast: as its engine passes you are flung away from it and spun head over heels (fast, then settling; the
@@ -576,24 +577,19 @@ export async function makeHigh(renderer) {
       const ts = Math.max(0, tau - TAU0);
       const k = 1 - Math.exp(-ts / 0.12);
       spinK = k;
-      const ang = 2.6 * Math.PI * k + 0.9 * Math.PI * smooth(24.6, 25.9, v);
+      const ang = 2.6 * Math.PI * k + 1.4 * Math.PI * smooth(24.6, 25.9, v);   // (4 pi in all: back where it started)
       q = new THREE.Quaternion().setFromAxisAngle(V3(0.2, 0, 1).normalize(), ang).multiply(q);
       off.set(-2.6 * k, 0.6 * k, 2.8 * k).multiplyScalar(1 - smooth(25.0, 25.9, v));
     }
-    // the rocket's exhaust: as its flame passes you are blown away tumbling, lit orange
-    if (v > B.rocketBlast - 0.01 && v < 35.5) {
-      const tr = v - B.rocketBlast;
-      const k = 1 - Math.exp(-tr / 0.4);
-      const ang = 3.2 * Math.PI * k + 0.6 * Math.PI * smooth(33.5, 35.3, v);
-      q = new THREE.Quaternion().setFromAxisAngle(V3(1, 0.3, -0.2).normalize(), ang).multiply(q);
-      off.set(-1.2 * k, -2.6 * k, -3.4 * k).multiplyScalar(1 - smooth(34.2, 35.3, v));
-    }
+    // the Space Station: from the catch your body is set in its frame (head toward the astronaut's hands)
+    const wq = smooth(B.catch - 0.12, B.catch + 0.28, v) * (1 - smooth(B.release + 0.3, B.away + 0.3, v));
+    if (wq > 0) q.slerp(QS.clone().multiply(issYouQ(v)), wq);
     // from 0:42 you tumble (slowly, never still)
     if (v > B.tumble) { const tt = v - B.tumble; q = new THREE.Quaternion().setFromAxisAngle(V3(0.6, 0.3, 0.75).normalize(), 0.9 * tt * smooth(0, 1.2, tt) + 0.25 * Math.sin(tt * 1.7)).multiply(q); }
-    let P = blend(POSE[a.pose], POSE[b.pose], smooth(0.2, 0.8, u));
+    let P = blend(poseAt(YK.ts, YK.ps, v), POSE.flag, wq);
     P = alive(P, v, 0.12, 1.2, 5.0);
     P.t = v;
-    const windK = v < B.push ? (0.25 + 0.7 * spinK * (1 - smooth(24.8, 25.8, v)) + 0.7 * smooth(32.9, 33.1, v) * (1 - smooth(33.8, 34.8, v))) : 0.35 + 0.4 * smooth(B.push, B.away + 0.5, v);
+    const windK = (v < B.push ? (0.25 + 0.7 * spinK * (1 - smooth(24.8, 25.8, v))) : 0.35 + 0.4 * smooth(B.push, B.away + 0.5, v)) + 0.55 * smooth(B.catch, B.catch + 0.4, v) * (1 - smooth(B.release, B.away, v));
     P.hairBlow = [windK * 1.2, 0.2 * Math.sin(v * 2.3)];
     FLAP.uFT.value = v; FLAP.uFlap.value = windK;
     you.setPose(P);
@@ -603,7 +599,7 @@ export async function makeHigh(renderer) {
     camera.up.set(0, 1, 0);
     camera.lookAt(off.x * 0.8, lookY + off.y * 0.8, off.z * 0.8);
     camera.fov = fov;
-    const shake = (0.002 + 0.02 * Math.sin(Math.PI * clamp(spinK * 1.2)) * (v < 25.5 ? 1 : 0) + 0.018 * Math.exp(-Math.max(0, v - B.rocketBlast) / 0.5) * (v > B.rocketBlast ? 1 : 0) + 0.006 * smooth(B.away - 0.1, B.away + 0.3, v) * (1 - smooth(B.away + 0.8, B.away + 1.6, v))) * fov / 60;
+    const shake = (0.002 + 0.02 * Math.sin(Math.PI * clamp(spinK * 1.2)) * (v < 25.5 ? 1 : 0) + 0.006 * smooth(B.away - 0.1, B.away + 0.3, v) * (1 - smooth(B.away + 0.8, B.away + 1.6, v))) * fov / 60;
     camera.rotation.x += wobble(v * 9.3, 2) * shake; camera.rotation.y += wobble(v * 8.1, 5) * shake; camera.rotation.z += wobble(v * 6.7, 8) * shake * 0.6;
     camera.near = 0.05; camera.far = 1e13;
     camera.updateProjectionMatrix();
@@ -685,60 +681,69 @@ export async function makeHigh(renderer) {
       }
       out.boxHand = (v > B.balloonBox - 0.25 && v < B.burst + 0.08) ? { p: box.clone().add(V3(-0.05, 0.08, 0.06)), w: smooth(B.balloonBox - 0.25, B.balloonBox, v) * (1 - smooth(B.burst, B.burst + 0.08, v)) } : null;
     }
-    // ---- the rocket: up from far below (real speed, ~2 km/s), past you 5 m away; its exhaust blows you away ----
-    {
-      const on = v > B.rocketSeen - 0.4 && v < 35.2;
-      rocket.visible = on; plume.mesh.visible = on;
-      const dirR = V3(0.25, 0.5, 0.83).normalize();
-      const pass = V3(6.0, -2.0, -6.0);
-      const tr = v - B.rocketBlast;
-      const nose = 40;
-      // the flame's root passes you at rocketBlast
-      const root = pass.clone().addScaledVector(dirR, 2000 * tr);
-      rocket.position.copy(root);
-      rocket.quaternion.setFromUnitVectors(V3(0, 1, 0), dirR);
-      flameMat.uniforms.uT.value = v;
-      // the plume: billows where it has been, widening with age (it spreads fast in air this thin)
-      for (let j = 0; j < NPL; j++) {
-        const age = j * 0.045;
-        const tt = tr - age;
-        if (tt < -1.7 || !on) { plP.set([0, -1e6, 0, 0], j * 4); plC.set([0, 0, 0, 0], j * 4); continue; }
-        const pp = pass.clone().addScaledVector(dirR, 2000 * tt - 30);
-        const wob = Math.sin(j * 2.1) * 40 * age;
-        pp.add(V3(wob, Math.cos(j * 1.3) * 30 * age, -wob * 0.5));
-        const hot = Math.exp(-age / 0.04);
-        plP.set([pp.x, pp.y, pp.z, 14 + 520 * age], j * 4);
-        plC.set([0.75 + 0.9 * hot, 0.82 + 0.3 * hot, 1.0 - 0.6 * hot, (0.07 + 0.8 * hot) * Math.exp(-age * 1.1)], j * 4);
-      }
-      plumeG.attributes.aP.needsUpdate = true; plumeG.attributes.aC.needsUpdate = true;
-      // its light on you as the flame goes by
-      const fl = Math.exp(-Math.pow(tr / 0.25, 2)) + 0.35 * Math.exp(-Math.max(tr, 0) / 0.8) * (tr > 0 ? 1 : 0);
-      burnL.position.copy(pass).addScaledVector(dirR, Math.max(-30, Math.min(30, 2000 * tr)) - 8);
-      burnL.intensity = on ? 900 * fl : 0;
-      // the engine's glow: seen from km away as a bright point that grows as it comes
-      headGlow.visible = on && tr < 0.6;
-      headGlow.position.copy(root).addScaledVector(dirR, -6);
-      const dcam = headGlow.position.distanceTo(camera.position);
-      headGlow.scale.setScalar(Math.max(5, dcam * 0.03));
-      headGlow.material.uniforms.uI.value = 1.2 * (1 - smooth(0.0, 0.6, tr)) * (0.35 + 0.65 * smooth(150, 900, dcam));
-    }
     // your right hand on the balloon's box while you have it
     if (out.boxHand) you.armTo(0, out.boxHand.p, { grip: 0.95, w: out.boxHand.w });
-    // ---- the Space Station whips past (you pass its height, ~420 km, slowed right down) ----
+    // ---- the Space Station: it comes at you (slow motion; really 16,000 mph), its astronaut catches your wrist, you
+    // stream out behind his hands in the thin air it flies through, he lets go and you fall behind ----
     {
-      const T0 = B.iss - 0.45, T1 = B.iss + 0.45;
-      const on = v > T0 - 0.2 && v < T1 + 0.2;
-      iss.g.visible = on;
-      const k = (v - T0) / (T1 - T0);
-      iss.g.position.set(lerp(-160, 160, k), -12, 70);
-      iss.g.rotation.set(-0.95, 0.35, 0.15);
-      iss.wingMat.uniforms.uSun.value.copy(S);
+      const on = v > B.issSeen - 0.3 && v < 40.0;
+      station.group.visible = on; astro.root.visible = on;
+      if (on) {
+        const pS = issYou(v);
+        // the station placed so that your hips (pS in its frame) are where you are in the world
+        const Ps = off.clone().sub(pS.clone().applyQuaternion(QS));
+        station.group.position.copy(Ps); station.group.quaternion.copy(QS);
+        station.group.updateMatrixWorld(true);
+        station.update(v, smooth(B.catch + 0.2, B.catch + 0.8, v) * (1 - smooth(B.release + 0.6, B.release + 1.2, v)));
+        const toW = (p) => p.clone().applyQuaternion(QS).add(Ps);
+        // the astronaut: feet in the foot plate, watching you come, leaning out to catch you
+        const lean = smooth(34.5, B.catch, v);
+        const AP = { ...POSE.stand, torso: [0.12 + 0.22 * lean, -0.25 * lean, 0], head: [-0.35 + 0.15 * lean, 0.25 - 0.2 * lean, 0], hipR: [-0.25, 0, -0.06], hipL: [-0.1, 0, 0.06], kneeR: 0.35, kneeL: 0.25, ankR: 0.1, ankL: 0.1 };
+        astro.setPose(alive(AP, v, 0.035, 0.8, 11));
+        astro.place(toW(AST), QS.clone().multiply(quatUF(V3(0, 1, 0), V3(-0.4, 0, -1))));
+        astro.groundFix(Ps.y - 0.6);
+        // his hands: reaching toward where your wrist will be, then holding it; after he lets go, open
+        const hw = toW(issHands(v));
+        const holdK = smooth(B.catch - 0.05, B.catch + 0.05, v) * (1 - smooth(B.release, B.release + 0.3, v));
+        const reachK = smooth(34.4, 35.0, v);
+        out.issHold = { p: hw, w: holdK, reach: reachK };
+        // the camera: in the station's frame round the catch
+        const wc = smooth(34.95, 35.7, v) * (1 - smooth(37.05, 37.85, v));
+        if (wc > 0) {
+          const [cx, cy, cz, lx, ly, lz, cf] = monoRows(CS, v);
+          camera.position.lerp(toW(V3(cx, cy, cz)), wc);
+          const lookNow = V3(off.x * 0.8, lookY + off.y * 0.8, off.z * 0.8);
+          camera.up.set(0, 1, 0);
+          camera.lookAt(lookNow.lerp(toW(V3(lx, ly, lz)), wc));
+          camera.fov = lerp(camera.fov, cf, wc);
+          camera.updateProjectionMatrix();
+          camera.updateMatrixWorld();
+          sky.position.copy(camera.position);
+        }
+        camL.position.copy(camera.position).normalize().multiplyScalar(20);
+        FILL.uFillDir.value.copy(camera.position).normalize();
+      } else out.issHold = null;
+    }
+    // your left hand reaches for his hands as you come, he holds your wrist in both of his, then lets go
+    if (out.issHold) {
+      const h = out.issHold;
+      const yk = smooth(34.85, B.catch - 0.02, v) * (1 - smooth(B.release, B.release + 0.4, v));
+      if (yk > 0.001) you.armTo(1, h.p, { grip: lerp(0.3, 0.95, h.w), w: yk });
+      you.root.updateMatrixWorld(true);
+      const wrist = V3(); you.arms[1].wr.getWorldPosition(wrist);
+      const c = h.p.clone().lerp(wrist, h.w);
+      const along = h.p.clone().sub(wrist); if (along.lengthSq() < 1e-6) along.set(0, 0, 1); along.normalize();
+      const aw = Math.max(h.w, h.reach * (1 - smooth(B.release + 0.2, B.release + 0.9, v)));
+      if (aw > 0.001) {
+        astro.armTo(1, c.clone().addScaledVector(along, 0.05).add(V3(0, 0.03, 0)), { grip: lerp(0.25, 0.95, h.w), w: aw });
+        astro.armTo(0, c.clone().addScaledVector(along, -0.06).add(V3(0, -0.03, 0)), { grip: lerp(0.25, 0.95, h.w), w: aw });
+      }
     }
     // the white at the end is the Sun's glare (overlay flash does the last of it)
     s.bloomBoost = glare;
     out.bloom = 0.28 + 0.9 * glare; out.bloomR = 0.35 + 0.3 * glare;
     out.exposure = 1.0;
   }
-  const out = { scene, camera, update, you, moon, jet, iss, earthCap, earthBall, deck, balloon, rocket, boxHand: null };
+  const out = { scene, camera, update, you, moon, jet, station, astro, earthCap, earthBall, deck, balloon, boxHand: null, issHold: null };
   return out;
 }

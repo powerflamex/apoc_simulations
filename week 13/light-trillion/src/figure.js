@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mono } from './util.js';
 
 const HIP_Y = 0.9, THIGH = 0.42, SHIN = 0.41, ANKLE_Y = 0.075;
 const UPPER = 0.28, FORE = 0.25;
@@ -406,17 +407,38 @@ export function makeFigure(scene, opts = {}) {
 }
 
 // ---- poses: plain objects of joint angles; blend(a, b, k) mixes two of them ----
+// what setPose uses for a joint a pose leaves out (so a blend never jumps when only one of two poses names a joint)
+export const POSE_DEF = {
+  hipY: HIP_Y, pelvis: [0, 0, 0], torso: [0, 0, 0], neck: [0, 0, 0], head: [0, 0, 0], shR: [0.05, 0, -0.12], shL: [0.05, 0, 0.12],
+  elR: -0.25, elL: -0.25, wrR: [0, 0, 0], wrL: [0, 0, 0], curlR: 0.35, curlL: 0.35, hipR: [0, 0, -0.03], hipL: [0, 0, 0.03],
+  kneeR: 0.05, kneeL: 0.05, ankR: 0, ankL: 0, mouth: 0, brow: 0, gaze: [0, 0],
+};
 export function blend(a, b, k) {
   if (k <= 0) return a; if (k >= 1) return b;
   const out = {};
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   for (const key of keys) {
-    const x = a[key], y = b[key];
+    let x = a[key], y = b[key];
+    if (x === undefined) x = POSE_DEF[key];
+    if (y === undefined) y = POSE_DEF[key];
     if (x === undefined) { out[key] = y; continue; }
     if (y === undefined) { out[key] = x; continue; }
     if (Array.isArray(x)) out[key] = x.map((xv, i) => xv + ((y[i] ?? 0) - xv) * k);
     else if (typeof x === 'number') out[key] = x + (y - x) * k;
     else out[key] = k < 0.5 ? x : y;
+  }
+  return out;
+}
+// a pose moving smoothly through keyed poses (ts ascending): every joint follows a monotone cubic, so the body never
+// stops dead at a key and never snaps between poses
+export function poseAt(ts, poses, t) {
+  const keys = new Set();
+  for (const P of poses) for (const k of Object.keys(P)) if (POSE_DEF[k] !== undefined) keys.add(k);
+  const out = {};
+  for (const key of keys) {
+    const vals = poses.map((P) => P[key] ?? POSE_DEF[key]);
+    if (Array.isArray(vals[0])) out[key] = vals[0].map((_, j) => mono(ts, vals.map((x) => x[j] ?? 0), t));
+    else out[key] = mono(ts, vals, t);
   }
   return out;
 }

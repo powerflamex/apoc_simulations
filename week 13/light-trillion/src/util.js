@@ -45,3 +45,32 @@ export function wobble(t, seed = 0) {
     Math.sin(t * 5.13 + seed * 7.1) * 0.2
   );
 }
+
+// Monotone cubic through keys (Fritsch-Butland tangents): ts ascending, ys the values. Unlike smoothstep per segment, the
+// speed carries on through each key (no stop-and-go at every key); it never overshoots between keys and holds still where
+// neighbouring keys are equal. The ends ease in and out.
+export function mono(ts, ys, t) {
+  const n = ts.length;
+  if (t <= ts[0]) return ys[0];
+  if (t >= ts[n - 1]) return ys[n - 1];
+  let i = 0;
+  while (i < n - 2 && t > ts[i + 1]) i++;
+  const d = (k) => (ys[k + 1] - ys[k]) / (ts[k + 1] - ts[k]);
+  const tan = (k) => {
+    if (k <= 0 || k >= n - 1) return 0;
+    const a = d(k - 1), b = d(k);
+    if (a * b <= 0) return 0;
+    const h0 = ts[k] - ts[k - 1], h1 = ts[k + 1] - ts[k];
+    const w1 = 2 * h1 + h0, w2 = h1 + 2 * h0;
+    return (w1 + w2) / (w1 / a + w2 / b);
+  };
+  const h = ts[i + 1] - ts[i];
+  const m0 = tan(i), m1 = tan(i + 1);
+  const s = (t - ts[i]) / h, s2 = s * s, s3 = s2 * s;
+  return (2 * s3 - 3 * s2 + 1) * ys[i] + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * ys[i + 1] + (s3 - s2) * h * m1;
+}
+// mono() over keys [[t, a, b, ...], ...]: returns [a, b, ...] at t
+export function monoRows(K, t) {
+  const ts = K.map((r) => r[0]);
+  return K[0].slice(1).map((_, j) => mono(ts, K.map((r) => r[j + 1]), t));
+}

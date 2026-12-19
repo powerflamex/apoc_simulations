@@ -1,12 +1,12 @@
-# What if you were 1 trillion times lighter? Beat list (Dec 17; fix pass Dec 18)
+# What if you were 1 trillion times lighter? Beat list (Dec 17; fix passes Dec 18 and Dec 19)
 
 You keep your size and shape; only your mass drops (weight AND inertia drop N times). Numbers: `node physics.mjs`.
 Counter: YOU ARE x10 LIGHTER, racing x10 -> x1,000 from frame 0 (lift-off for good at x824), then held at each step while
-the picture moves: x1,000 (0:06.5), x1,000,000 (0:19.9), x1,000,000,000 (0:30.9), x1,000,000,000,000 (0:35.7).
+the picture moves: x1,000 (0:06.5), x1,000,000 (0:19.9), x1,000,000,000 (0:30.9), x1,000,000,000,000 (0:33.3).
 One line under it: YOU WEIGH ... (live 15 LB -> 2.5 OZ, then A RAINDROP, A GRAIN OF SAND, A SPECK OF DUST), and in the
 last step SPEED: ... MPH. A small tag under it: TIME-LAPSE while time is sped up (the climbs, the 80 days in the thin air,
-the hours to light speed), SLOW MOTION for the 0.6 s round the airliner's pass, nothing while the jet and the rocket come
-at you at their real speed.
+the hours to light speed), SLOW MOTION for the 0.6 s round the airliner's pass and for the Space Station's pass (0:33.7-0:37),
+nothing while the jet comes at you at its real speed.
 
 THE RULE FOR EVERY BEAT (fix pass): something that could never move a normal person moves you, because you are light.
 Sightseeing (the shooting star) is cut.
@@ -43,13 +43,14 @@ is always beside you as the ruler. No cuts except one hidden inside a cloud (0:2
 | 0:27.55 | its box comes up to you and you grab it | |
 | **0:28.2** | the balloon bursts into shreds above you; the box drops away on its parachute; you keep rising | caption "You stop 30 miles up, higher than any jet can fly." (28.45) |
 | 0:29.7 | you slow and stop, 30 miles up (deep blue sky, not black) | |
-| **0:30** x1,000,000,000 | up again to 60 miles: black sky, the Earth's curve | popup EDGE OF SPACE (31.2) |
-| 0:31.55 | a rocket's flame rising toward you from far below (real speed, ~2 km/s) | its roar grows |
-| **0:32.9** | it passes 7 m away; its exhaust, spreading wide in the thin air, blows you tumbling away, lit orange | caption "60 miles up, a rocket's exhaust blows you away." (33.05) |
-| **0:34.8** x1,000,000,000,000 | you tumble to a stop over the Earth's edge | popup PUSHED BY SUNLIGHT (35.9) |
-| 0:36.0 | the Sun behind you starts to push: slowly | |
-| 0:36.8 | faster: the Space Station whips past | |
-| 0:37.1 | out of the air: the Earth falls away to a ball, the Sun on its edge | caption "Sunlight pushes you 5,000 times harder than gravity." (37.75) |
+| **0:30** x1,000,000,000 | up again to 60 miles: black sky, the Earth's curve | caption "You float up to 60 miles: the edge of space." (30.95) |
+| **0:32.4** x1,000,000,000,000 | sunlight starts to push: TIME-LAPSE up through the last thin air to the Space Station's height | popup PUSHED BY SUNLIGHT (33.4) |
+| 0:33.7 | SLOW MOTION: the Space Station, a speck with gold wings, comes straight at you from behind your back | its rush grows |
+| 0:34.5 | it fills the sky: modules and arrays pass over you; you turn and see it | |
+| **0:35.3** | an astronaut standing on the foot plate at the end of its robot arm takes your wrist in both hands; your momentum swings you round him | caption "An astronaut catches you at 16,000 mph. You feel nothing." (35.3); a thump |
+| 0:35.6-0:37 | you stream out beside him like a flag (the thin air the station flies through), the two crew at the Cupola window watching and banging on the glass, the Earth below | the callback to your friend at 0:03 |
+| 0:37.0 | he lets go: you fall behind the station; TIME-LAPSE again, it is gone in a moment | a whoosh |
+| 0:37.6 | out of the air: sunlight takes you, the Earth falls away; the camera swings round to face the Sun | caption "Sunlight pushes you 5,000 times harder than gravity." (37.75) |
 | 0:41.6 | the Moon sweeps past, half-lit, filling half the frame | caption "You pass the Moon in 2 minutes." (40.8) |
 | 0:42-0:46 | you tumble, a new shape every ~1.2 s; SPEED races to 205,000,000 MPH | caption "You leave the Solar System at 30% of light speed." (43.05) |
 | 0:45.0 | the Sun comes out from behind your head; its glare blooms to full white (0:46.0) | loop: the white clears onto frame 0 |
@@ -79,10 +80,21 @@ is always beside you as the ruler. No cuts except one hidden inside a cloud (0:2
   34 km, from a 1.8 m launch), so none can be at 30 miles beside you. They rise at ~5 m/s, faster than your 2.4: so it
   sweeps up past you at 21 miles, you grab its box, it bursts above you, and you go on up to 30 miles, where it couldn't.
   Its train is drawn leaning over (8.5 m out for 9 m up) by the wind up there; real trains hang 20-30 m.
-- Step 4: at x1,000,000,000 you top out at 96.8 km = 60 miles. **The rocket**: launches pass 60 miles 2.5-3 minutes after
-  lift-off at ~2 km/s (4,500 mph): from 2.4 km below it reaches you in 1.2 s, shown at real speed. Its exhaust spreads into
-  a huge cloud in air a millionth as thick as ours and hits you at km/s: thousands of times your weight.
-- **Satellite moved (first build)**: no satellite can fly at 60 miles; the Space Station pass is in the last step, at ~420 km.
+- Step 4: at x1,000,000,000 you top out at 96.8 km = 60 miles.
+- **The rocket is gone (owner, Dec 19)**: replaced by the Space Station and an astronaut who holds you. No satellite can fly
+  at 60 miles, so the station comes in the last step: at x1e12 sunlight pushes you up through the last thin air, past
+  the station's height (~415 km).
+- **The catch**: the station flies at 17,000 mph; you drift with the thin air, which turns with the Earth (~800 mph east at
+  44 N), so it comes at you at ~16,500 mph: "16,000 mph". Being stopped from 16,000 mph inside ~30 cm is ~9 million g, but
+  every force inside your body is a trillion times smaller than it would be: it feels like 1/100,000 of your normal weight,
+  "You feel nothing". The astronaut's hands feel even less. The pass is slowed (tagged SLOW MOTION): really he would have
+  about 40 millionths of a second; slowed without a tag would not be honest, so the tag is on from the moment the station
+  appears.
+- **Why you stream out from his hands**: the station flies through air about a trillionth as thick as ours at 7.4 km/s.
+  On you that thin air pulls ~0.1 mN, about 36 times sunlight's push and ~175,000 times your weight, so you stream straight
+  back along the station like a flag (it would hold you taut; the slow flapping is drawn for the slow motion).
+- He lets go (his choice; nothing in the captions claims why). You then drift in the thin air again for days (TIME-LAPSE)
+  before sunlight carries you out of it.
 - **Sunlight**: it pushes on you with 3.3 millionths of a newton whatever you weigh: equal to your weight at x204 million,
   4.9x at x1e9 (the thin air still holds you), 4,900x at x1e12 ("5,000 times harder than gravity") and 7.9 million times the
   Sun's own pull on you, so it blows you out of the Solar System.
@@ -95,6 +107,25 @@ is always beside you as the ruler. No cuts except one hidden inside a cloud (0:2
 
 - 0:00-0:19 is real time. The climbs are TIME-LAPSE (marked): step 3 about 7 hours, step 4 more than a week, step 5 about 80
   days in the thin air, then minutes to hours. The picture keeps the Sun low behind you; in truth days and nights would pass.
-- The jet and the rocket come at you at their real speed (no tag); the jet's pass itself is slowed (tagged SLOW MOTION).
-- Slowed without a tag: the Moon (really past in a few thousandths of a second) and the Space Station, both inside the
-  80-day/14-hour time-lapse.
+- The jet comes at you at its real speed (no tag); the jet's pass itself is slowed (tagged SLOW MOTION). The Space Station's
+  pass and the hold are slowed (tagged SLOW MOTION, 0:33.7-0:37).
+- Slowed without a tag: the Moon (really past in a few thousandths of a second), inside the 14-hour time-lapse.
+
+## Fix pass Dec 19 (owner: "not smooth, you teleport around, 0:03, 0:05, hands clip out of the window at 0:15, 0:26, zero
+## instant pose changes, remove the rocket, make an ISS and an astronaut holds onto you")
+
+- Why it felt bursty: every key was joined with a smoothstep, so you (and the camera, and the climb's height) stopped dead
+  at every key, every ~0.5 s, then sped up again. Now everything goes through its keys on monotone cubics (`mono` in
+  util.js; `poseAt` for joints): the speed carries through. Measured with a per-frame probe (pelvis speed, turn speed, joint
+  speed, camera, your spot on screen): no single-frame jumps left on the street.
+- Instant changes found and removed: 0:02.5 (lift-off: kneel to flag in one frame, 3,800 deg/s), 0:04.95 (standing to
+  flag), 0:05.1 and 0:05.65 (the tumble began and ended with a flip: 9,000 deg/s), 0:08.4, 0:18.3, your friend turning 75
+  degrees in one frame at 0:01.85 (a sign slip) and their pose jumps at 2.5, 4.2 and 5.1, the friend's hands letting go in
+  0.06 s, blends where one pose named a joint and the other didn't (it jumped to the named value), and the jet's spin that
+  ended on 3/4 of a turn and snapped upright at 0:26 (now two whole turns).
+- Each street part now hands over to the next with a cross-fade, plus a light +-0.08 s smoothing on top.
+- 0:03: you flapped at 1.25 and 2.7 times a second round a 1 m arm: now 0.6 and 1.35 (slow wide swings).
+- Gust 3 (0:05): one long arc from your feet, torn out of their hands, turning over, to the ankle catch.
+- The window people: their hands are kept inside their window's opening (and they no longer step sideways), so no arm
+  goes through the wall or a shutter; the hood grab happens right in front of the man's window.
+- The camera's moves between spots start earlier and take longer (no whip pans over ~130 deg/s).

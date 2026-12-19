@@ -5,9 +5,9 @@
 // lull. The scream on frame 0. Floating up: still air, the crowd below, a puff; the roof gust comes over the tiles (a tile
 // clatters, the weathervane squeaks), the aerial creaks and twangs. The climb: a rush up through the cloud. Up high: wind;
 // the airliner's roar growing as it comes at you, its blast as the engine passes (deep, slowed with the picture), the
-// swirl; a soft pop and flutter as the balloon bursts; the rocket's roar growing from below, its blast and rumble; a slow
-// music pad that swells from the edge of space (black-hole style); sunlight's push, the Station's whoosh, the Moon's sweep,
-// a rising tone to the white. The owner's clips (sfx/, one voice at a time): the scream, a gasp when your sneaker comes off,
+// swirl; a soft pop and flutter as the balloon bursts; a slow music pad that swells from the edge of space (black-hole
+// style); sunlight's push; the Space Station's deep, slowed rush as it comes at you, a soft thump as the astronaut catches
+// you, a whoosh as he lets go; the Moon's sweep, a rising tone to the white. The owner's clips (sfx/, one voice at a time): the scream, a gasp when your sneaker comes off,
 // "nooo" as the aerial slips, "oh my god" as the jet comes at you. The loop: the last 0.4 s fades into the lead-in of frame 0.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -179,14 +179,18 @@ export function makeSoundtrack(outFile) {
       const s2 = Math.sin(TAU * ph[7]) * a * 0.8 + f('pop').run(white(), 700, 0.8).bp * a * 0.6 + f('flut').run(white(), 2400 + 600 * Math.sin(bt * 30), 1.5).bp * 0.08 * Math.sin(Math.PI * clamp(bt / 1.8));
       l += s2; r += s2; wet += s2 * 0.4;
     }
-    // ---- the rocket: a roar growing from below, the blast as its flame passes, a long rumble ----
-    const rt = v - B.rocketBlast;
-    if (rt > -1.6 && rt < 2.6) {
-      const come = rt < 0 ? Math.pow(clamp((rt + 1.6) / 1.6), 2.5) : Math.exp(-rt / 0.9);
-      const s2 = (f('rr').run(nz, 140, 0.5).bp * 1.3 + p('rrl', 70).run(nz2) * 5 + f('rc').run(white(), 900, 0.4).bp * 0.4) * come;
-      l += s2; r += s2 * 0.9; wet += s2 * 0.15;
-      if (rt > -0.02) { const a = env(rt + 0.02, 0.01, 0.6); ph[8] += (36 + 25 * Math.exp(-rt * 2)) / SR; const b2 = Math.sin(TAU * ph[8]) * a * 0.8; l += b2; r += b2; }
+    // ---- the Space Station: a deep rush growing as it comes at you (slowed with the picture), a soft thump as the
+    // astronaut takes your wrist, a low hum while he holds you, a whoosh as he lets go ----
+    const st = v - B.catch;
+    if (st > -1.8 && st < 2.2) {
+      const come = st < 0 ? Math.pow(clamp((st + 1.8) / 1.8), 2.4) : Math.exp(-st / 0.7);
+      const s2 = (f('isr').run(nz, 160 + 120 * come, 0.5).bp * 1.1 + p('isl', 60).run(nz2) * 4.5) * come * 0.8;
+      const pan = clamp(-st * 0.6, -0.7, 0.7);
+      l += s2 * (1 - 0.5 * pan); r += s2 * (1 + 0.5 * pan); wet += s2 * 0.2;
+      if (st > -0.02) { const a = env(st + 0.02, 0.01, 0.35); ph[8] += (58 + 30 * Math.exp(-st * 6)) / SR; const b2 = Math.sin(TAU * ph[8]) * a * 0.9 + f('ith').run(white(), 380, 0.7).bp * a * 0.5; l += b2; r += b2; wet += b2 * 0.3; }
     }
+    const lt = v - B.release;
+    if (lt > -0.1 && lt < 1.4) { const a = Math.exp(-Math.pow((lt - 0.35) / 0.3, 2)); const s2 = f('rel').run(white(), 300 + 2400 * smooth(-0.1, 0.9, lt), 0.7).bp * a * 0.8; l += s2 * (1 + lt * 0.5); r += s2 * (1 - lt * 0.5); wet += s2 * 0.3; }
     // ---- the music: a slow pad from the time-lapse, swelling from the edge of space ----
     const mus = smooth(19.0, 22.0, v) * (0.35 + 0.65 * smooth(28.5, 31.5, v)) * (1 + 0.5 * smooth(35.5, 41.0, v)) * (1 - smooth(T_END + 0.1, T_END + 0.5, v));
     if (mus > 0) {
@@ -224,8 +228,6 @@ export function makeSoundtrack(outFile) {
       const s = Math.sin(TAU * ph[23]) * 0.22 * pushK + p('pr', 140).run(nz) * 1.0 * pushK * (0.5 + 0.5 * smooth(37.5, 45, v));
       l += s; r += s;
     }
-    const it = v - B.iss;
-    if (it > -0.6 && it < 0.9) { const a = Math.exp(-Math.pow(it / 0.3, 2)); const s = f('is').run(white(), 400 + 3000 * smooth(-0.6, 0.6, it), 0.7).bp * a * 0.9; l += s * (1 - it); r += s * (1 + it); }
     const mo = v - B.moon;
     if (mo > -0.9 && mo < 1.4) { const a = Math.exp(-Math.pow(mo / 0.45, 2)); ph[24] += (55 + 20 * Math.exp(-Math.max(mo, 0) * 2)) / SR; const s = (Math.sin(TAU * ph[24]) * 0.5 + f('mo').run(white(), 200 + 500 * smooth(-0.9, 0.9, mo), 0.5).bp * 1.0) * a * 0.8; l += s * (1 + mo * 0.5); r += s * (1 - mo * 0.5); wet += s * 0.3; }
     const rise = smooth(B.glare - 0.8, T_END - 0.05, v) * (1 - smooth(T_END + 0.05, T_END + 0.35, v));

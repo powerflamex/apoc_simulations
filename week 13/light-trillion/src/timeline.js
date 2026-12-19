@@ -1,6 +1,6 @@
 // "What if you were 1 trillion times lighter?" — the story as functions of VIDEO time v (seconds; STORY_START = 0).
 // Numbers: physics.mjs (node physics.mjs) and BEATS.md. You keep your size and shape; your mass drops N times.
-import { smooth, clamp, lerp } from './util.js';
+import { smooth, clamp, lerp, mono } from './util.js';
 
 export const STORY_START = 0;
 export const LOOP = 0.75;
@@ -10,7 +10,7 @@ export const V_LIFT = 6.23;          // x824: lighter than air, you float for go
 export const V_K3 = 6.5;             // x1,000 reached (held)
 export const V_R6 = [18.9, 19.9];    // race to x1,000,000
 export const V_R9 = [30.0, 30.9];    // race to x1,000,000,000
-export const V_R12 = [34.8, 35.7];   // race to x1,000,000,000,000
+export const V_R12 = [32.4, 33.3];   // race to x1,000,000,000,000
 const ease = (u) => { u = clamp(u); return u * u * (3 - 2 * u); };
 export function logN(v) {
   if (v < V_K3) return 1 + 2 * Math.max(v, -2) / V_K3;
@@ -56,11 +56,11 @@ export const B = {
   burst: 28.2,           // the balloon bursts (34 km)
   stop50: 29.7,          // you stop 50 km up
   space: 30.0,           // up again, to the edge of space
-  rocketSeen: 31.55,     // a rocket climbing toward you from below
-  rocketBlast: 32.9,     // its flame passes you: the exhaust blows you away
-  push: 36.0,            // sunlight starts to push you
-  iss: 36.8,             // the Space Station whips past
-  away: 37.1,            // out of the air: the Earth falls away
+  push: 32.5,            // sunlight starts to push you up through the last thin air (time-lapse)
+  issSeen: 33.7,         // the Space Station, far off, coming at you (slow motion from here)
+  catch: 35.3,           // an astronaut on its robot arm catches your wrist
+  release: 37.0,         // he lets go: you fall behind the station
+  away: 37.6,            // out of the air: sunlight takes you, the Earth falls away
   moon: 41.6,            // the Moon at its closest (half the frame)
   tumble: 42.0,          // you tumble from here to the end
   glare: 45.0,           // the Sun's glare comes round your head
@@ -72,33 +72,29 @@ export const SCENE_SWITCH = 21.75;   // street scene -> sky/space scene (inside 
 
 // ---- height above the ground (m) through the time-lapse, and the speed in the last step ----
 // (story numbers from physics.mjs: 50.1 km at x1e6, 96.8 km at x1e9)
+const ALT_A = [[17.8, 13.9], [18.95, 19.5], [19.6, 27], [20.1, 65], [20.6, 190], [21.1, 520], [21.55, 1100], [21.75, 1450]];
+const ALT_B = [[21.751, 2150], [22.05, 2700], [22.55, 10600], [22.65, 11000], [25.5, 11050], [26.2, 22000], [26.9, 32800], [28.2, 34200],
+  [28.9, 44000], [29.7, 49800], [30.0, 50100], [30.4, 62000], [30.9, 88000], [31.3, 96500], [32.5, 96800],
+  // (x1e12: sunlight pushes you up through the last thin air to the Space Station's height, ~80 days in time-lapse; held
+  // there while the station passes, then on up)
+  [33.1, 150000], [33.55, 398000], [34.0, 412000], [35.3, 415000], [37.0, 418000], [37.6, 425000]];
+const LA = [ALT_A.map((k) => k[0]), ALT_A.map((k) => Math.log(k[1]))], LB = [ALT_B.map((k) => k[0]), ALT_B.map((k) => Math.log(k[1]))];
 export function altAt(v) {
   // (street: carried off over the roofs, then the climb: slow for its first second so the street still reads, then fast;
   // sky: a quick climb to the airliner's height, held there for the jet (real time), up to the balloon, slowing to a stop
-  // at 50 km, then up to 96.8 km for the rocket)
-  const K = [[17.8, 13.9], [18.95, 19.5], [19.6, 27], [20.1, 65], [20.6, 190], [21.1, 520], [21.55, 1100], [21.75, 1450],
-    [21.751, 2150], [22.05, 2700], [22.55, 10600], [22.65, 11000], [25.5, 11050], [26.2, 22000], [26.9, 32800], [28.2, 34200],
-    [28.9, 44000], [29.7, 49800], [30.0, 50100], [30.4, 62000], [30.9, 88000], [31.3, 96500], [34.8, 96800]];
-  if (v <= K[0][0]) return K[0][1];
-  for (let i = 0; i < K.length - 1; i++) if (v <= K[i + 1][0]) {
-    const u = (v - K[i][0]) / (K[i + 1][0] - K[i][0]);
-    const s = u * u * (3 - 2 * u);
-    return Math.exp(lerp(Math.log(K[i][1]), Math.log(K[i + 1][1]), s));
-  }
-  return 96800;
+  // at 50 km, then up to 96.8 km, then (sunlight) to the station's height. The speed carries through the keys.)
+  if (v <= ALT_A[0][0]) return ALT_A[0][1];
+  return Math.exp(v < 21.7505 ? mono(LA[0], LA[1], v) : mono(LB[0], LB[1], v));
 }
 // distance travelled (m) since sunlight took over, and the speed (m/s), in the last step (from physics.mjs's free flight:
 // 1 s 22 km, 29 s the Earth 36 deg wide, 130 s the Moon's distance at 5,900 km/s, ~258 s a dot, hours to 30% of light)
-export const STORY5 = [[36.0, 0], [36.6, 5], [37.1, 1], [38.2, 10], [39.4, 30], [40.4, 75], [40.95, 129.75], [41.6, 130], [42.25, 130.25], [43.0, 300], [44.0, 1800], [45.1, 3 * 3600], [46.1, 14.6 * 3600]];
+export const STORY5 = [[36.0, 0], [36.6, 5], [37.6, 1], [38.4, 10], [39.4, 30], [40.4, 75], [40.95, 129.75], [41.6, 130], [42.25, 130.25], [42.62, 131.6], [43.0, 300], [44.0, 1800], [45.1, 3 * 3600], [46.1, 14.6 * 3600]];
+const S5 = STORY5.slice(2), S5T = S5.map((k) => k[0]), S5L = S5.map((k) => Math.log(Math.max(k[1], 1)));
 export function storyT5(v) {
-  // seconds since you left the air (before 36.3: the slow drift, counted as negative "lead-in")
+  // seconds since you left the air (a monotone cubic in log time: the clock speeds up and slows down smoothly, so the
+  // Moon leaves the frame over several frames instead of vanishing in one)
   if (v < B.away) return -1;
-  for (let i = 2; i < STORY5.length - 1; i++) if (v <= STORY5[i + 1][0]) {
-    const [a, ta] = STORY5[i], [b, tb] = STORY5[i + 1];
-    const u = (v - a) / (b - a);
-    return Math.exp(lerp(Math.log(Math.max(ta, 1)), Math.log(tb), u));
-  }
-  return 14.6 * 3600;
+  return Math.exp(mono(S5T, S5L, v));
 }
 const A12 = 46700, C = 2.998e8;
 export function speedOf(t) {
@@ -151,20 +147,20 @@ export function counterAt(v) {
 // off for the airliner and the rocket, which are shown at their real speed
 export const lapseAt = (v) => {
   const on = (a, b) => smooth(a - 0.1, a + 0.15, v) * (1 - smooth(b - 0.15, b + 0.1, v));
-  return Math.max(on(B.lapse, 22.6), on(25.5, 31.2), on(35.75, B.glare));
+  return Math.max(on(B.lapse, 22.6), on(25.5, 33.45), on(37.35, B.glare));
 };
-// the tag's words: TIME-LAPSE, or SLOW MOTION for the 0.6 s round the airliner's pass
+// the tag's words: TIME-LAPSE, or SLOW MOTION for the 0.6 s round the airliner's pass and while the Space Station comes
+// at you and its astronaut holds you
 export function tagAt(v) {
-  const slow = smooth(23.55, 23.75, v) * (1 - smooth(24.55, 24.75, v));
-  if (slow > 0.01) return { a: slow, text: 'SLOW MOTION' };
-  return { a: lapseAt(v), text: 'TIME-LAPSE' };
+  const slow = Math.max(smooth(23.55, 23.75, v) * (1 - smooth(24.55, 24.75, v)), smooth(33.6, 33.8, v) * (1 - smooth(37.0, 37.2, v)));
+  const lap = lapseAt(v);
+  return slow > lap ? { a: slow, text: 'SLOW MOTION' } : { a: lap, text: 'TIME-LAPSE' };
 }
 // ---- popups (a phrase, never a number); never with a caption ----
 export const BEATS = [
   { v: 6.6, say: 'LIGHTER THAN AIR' },
   { v: 19.1, say: 'LIGHT AS A RAINDROP' },
-  { v: 31.2, say: 'EDGE OF SPACE' },
-  { v: 35.9, say: 'PUSHED BY SUNLIGHT' },
+  { v: 33.4, say: 'PUSHED BY SUNLIGHT' },
 ];
 export const POP = 1.7;
 export function popupAt(v) {
@@ -179,7 +175,8 @@ export const CAPTIONS = [
   [12.9, 15.3, 'You weigh 2.5 oz. A puff of air throws you around.'],
   [24.05, 26.3, '7 miles up, a jet’s blast spins you like a leaf.'],
   [28.45, 30.6, 'You stop 30 miles up, higher than any jet can fly.'],
-  [33.05, 35.0, '60 miles up, a rocket’s exhaust blows you away.'],
+  [30.95, 32.35, 'You float up to 60 miles: the edge of space.'],
+  [35.3, 37.45, 'An astronaut catches you at 16,000 mph. You feel nothing.'],
   [37.75, 40.1, 'Sunlight pushes you 5,000 times harder than gravity.'],
   [40.8, 42.85, 'You pass the Moon in 2 minutes.'],
   [43.05, 45.1, 'You leave the Solar System at 30% of light speed.'],

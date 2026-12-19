@@ -4587,7 +4587,7 @@ airlock, its bent frame at the sides, two of the crew in front of it with their 
 
 ## Next Short. What if you were 1 trillion times lighter? — `week 13/light-trillion/out/light-trillion_v4_1080x1920_60fps_tiktok.mp4`
 
-Built Dec 17 from the owner's brief, reworked Dec 18 from his notes (numbers from `physics.mjs`, beat list and every change
+Built Dec 17 from the owner's brief, reworked Dec 18 and Dec 19 from his notes (numbers from `physics.mjs`, beat list and every change
 from the briefs in `week 13/light-trillion/BEATS.md`). Every beat is something that could never move a normal person moving
 you. One camera that never leaves you: three gusts down a packed market street, each seen coming (bunting, canopies, leaves,
 hats): knocked down and slid along the cobbles (x10); in the lull your friend takes your wrist in both hands; you stream out
@@ -4595,9 +4595,12 @@ from them like a flag and they are pulled stumbling down the street; gust 3 tear
 you float up over them (your sneaker comes off), bob up the house front (a woman catches your hand, a puff throws you
 against the wall, a man grabs your hood), hold a TV aerial until the roof gust takes you; TIME-LAPSE up through the cloud
 (x1 million); an airliner comes straight at you and its engine's blast spins you as it passes; a weather balloon sweeps up
-past you and bursts; you stop 30 miles up; x1 billion: 60 miles up, a rocket's exhaust blows you away; x1 trillion:
-sunlight pushes you out past the Space Station, the Earth and the Moon at 30% of light speed; the Sun's glare to white,
-the loop. ~46.9 s.
+past you and bursts; you stop 30 miles up; x1 billion: you float to the edge of space, 60 miles up; x1 trillion:
+sunlight pushes you up to the Space Station's height, the station comes at you (slow motion) and an astronaut on its robot
+arm catches your wrist at 16,000 mph and holds you streaming out like a flag (the crew watch from the Cupola); he lets go,
+and sunlight blows you past the Earth and the Moon at 30% of light speed; the Sun's glare to white, the loop. ~46.9 s.
+Dec 19 pass: every move glides through its keys (no stop-and-go), no instant pose changes, slower flag-flapping at 0:03,
+the window people's hands stay inside their windows, the rocket is gone.
 
 **YouTube title (53 chars)**
 What if you were 1 trillion times lighter? 🎈 #whatif
@@ -4607,9 +4610,9 @@ You keep your size and shape. Only your weight drops.
 10x lighter: a gust knocks you over. 100x: it blows you out of your friend's hands like a flag.
 824x: you weigh less than the air around you, so you float up like a balloon.
 1 million x (a raindrop): a jet's blast spins you like a leaf, and you rise 30 miles, higher than any jet can fly.
-1 billion x (a grain of sand): 60 miles up, at the edge of space, a rocket's exhaust blows you away.
-1 trillion x (a speck of dust): sunlight pushes you 5,000 times harder than gravity. It blows you past the Moon in 2 minutes and out of the Solar System at 30% of the speed of light.
-(The climbs are time-lapses: hours, then days.)
+1 billion x (a grain of sand): you float up to 60 miles, the edge of space.
+1 trillion x (a speck of dust): an astronaut on the Space Station catches you at 16,000 mph, and you feel nothing. Sunlight pushes you 5,000 times harder than gravity: it blows you past the Moon in 2 minutes and out of the Solar System at 30% of the speed of light.
+(The climbs are time-lapses: hours, then days. The station's pass is slowed down.)
 
 Would you let go of the aerial? 👇
 
@@ -4617,9 +4620,9 @@ Would you let go of the aerial? 👇
 
 Ad questionnaire: "None of the above" (nobody is hurt; no swearing). Altered or synthetic content: No (an obvious animation).
 
-Cover: `week 13/light-trillion/out/light-trillion_v4_cover.png` (`node render.mjs --cover 11.2`: you floating up the house front
-between two open windows, arms flung wide, a man leaning out above reaching down for you and a woman below reaching up, the
-title above).
+Cover: `week 13/light-trillion/out/light-trillion_v4_cover.png` (`node render.mjs --cover 36.3`, remade Dec 19: the astronaut
+on the Space Station's robot arm holding you by the wrist as you stream out beside him, the Earth's curve below, the Cupola
+with the crew above, the title on top).
 
 ## Long video 4. The Big Crunch — `longform/out/big-crunch_1920x1080.mp4`
 

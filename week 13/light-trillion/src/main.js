@@ -26,7 +26,7 @@ import { makePuffs } from './puffs.js';
 import { makeHigh } from './high.js';
 import { state, VIDEO_DURATION, LOOP, T_SWITCH, B, SCENE_SWITCH, altAt } from './timeline.js';
 import { smooth, clamp, lerp, wobble } from './util.js';
-import { W2, WINDOWS, SILL, AERIAL, SUN_EL, SUN_AZ, ROOF_Y } from './layout.js';
+import { W2, WINDOWS, SILL, AERIAL, SUN_EL, SUN_AZ, ROOF_Y, WIN_W } from './layout.js';
 
 const W = 1080, H_PX = 1920, DEG = Math.PI / 180;
 const params = new URLSearchParams(location.search);
@@ -163,15 +163,19 @@ function updateStreet(v, s) {
   const Y = youStreet(v);
   you.setPose(Y.P);
   you.place(Y.pos, Y.q);
-  if (Y.feet) you.groundFix(0.0);
+  if (Y.feet > 0.001) {
+    const d = you.groundFix(0.0);
+    you.root.position.y -= (1 - Y.feet) * d;
+    you.root.updateMatrixWorld(true);
+  }
   you.shoeOff(0, v >= B.shoeOff);
   you.root.visible = true;
   // ---- your friend ----
   const F = friendAt(v);
   placeStanding(friend, F.x, F.z, F.yaw, F.P);
   // both their hands round your left wrist (from the first lull until gust 3 tears you away)
-  if (v >= B.friendGrab - 0.3 && v < B.tearLoose + 0.06) {
-    const w = smooth(B.friendGrab - 0.3, B.friendGrab, v) * (1 - smooth(B.tearLoose, B.tearLoose + 0.06, v));
+  if (v >= B.friendGrab - 0.3 && v < B.tearLoose + 0.25) {
+    const w = smooth(B.friendGrab - 0.3, B.friendGrab, v) * (1 - smooth(B.tearLoose, B.tearLoose + 0.25, v));
     const H = gripAt(v);
     you.armTo(1, H, { grip: 0.95, w });
     you.root.updateMatrixWorld(true);
@@ -181,10 +185,10 @@ function updateStreet(v, s) {
     friend.armTo(1, wrist.clone().addScaledVector(along, -0.05).add(V3(0, -0.02, 0)), { grip: 0.95, w });
   }
   // then both their hands round your right ankle
-  if (v >= B.ankle - 0.12 && v < B.shoeOff + 0.05) {
+  if (v >= B.ankle - 0.3 && v < B.shoeOff + 0.05) {
     you.root.updateMatrixWorld(true);
     const a = you.footPoint(0, tmpV.set(0, 0, 0));
-    const w = smooth(B.ankle - 0.12, B.ankle, v);
+    const w = smooth(B.ankle - 0.3, B.ankle, v);
     friend.armTo(0, a.clone().add(V3(-0.04, -0.03, 0.03)), { grip: 0.95, w });
     friend.armTo(1, a.clone().add(V3(0.04, -0.1, -0.02)), { grip: 0.95, w });
   }
@@ -192,7 +196,7 @@ function updateStreet(v, s) {
   looseShoe.visible = v >= B.shoeOff;
   if (looseShoe.visible) {
     const up = smooth(B.shoeOff, B.shoeOff + 0.6, v);
-    const hp = V3(F.x + 0.12, 2.0 - 0.15 * up, F.z - 0.25);
+    const hp = ankleHoldAt(B.shoeOff).add(V3(-0.03, -0.1, 0.0)).lerp(V3(F.x + 0.12, 2.0 - 0.15 * up, F.z - 0.25), smooth(B.shoeOff, B.shoeOff + 0.5, v));
     friend.armTo(0, hp, { grip: 0.9 });
     friend.armTo(1, hp.clone().add(V3(0.15, -0.35 * up, 0.1)), { grip: 0.4, w: 1 - up * 0.7 });
     friend.root.updateMatrixWorld(true);
@@ -210,7 +214,7 @@ function updateStreet(v, s) {
     f.setPose(alive({ ...P, mouth: 0.5 + 0.4 * lean, brow: lean, t: v }, v, 0.05, 1.4, i * 3.3));
     const sc = WIN_LOOK[w.who].scale ?? 1;
     // (the woman and the man shift across their window toward you when they grab)
-    const toward = (w.who === 'man' ? 0.35 * smooth(B.win2 - 0.6, B.win2 - 0.1, v) : w.who === 'woman' ? 0.3 * smooth(B.win1 - 0.6, B.win1 - 0.1, v) : 0);
+    const toward = (w.who === 'man' ? 0.1 * smooth(B.win2 - 0.6, B.win2 - 0.1, v) : w.who === 'woman' ? 0.1 * smooth(B.win1 - 0.6, B.win1 - 0.1, v) : 0);
     f.place(V3(W2 + 0.55 - 0.38 * lean, SILL(w.f) - 0.12 + (1 - sc) * 0.55, w.z + toward), new THREE.Quaternion().setFromAxisAngle(YAXIS, yaw - 0.5 * toward));
     f.root.visible = v < 21.8;
     const target = myPel.clone().add(V3(0, 0.5, 0));
@@ -221,29 +225,33 @@ function updateStreet(v, s) {
       const sh = V3(); f.arms[0].sh.getWorldPosition(sh);
       const dir = target.clone().sub(sh); const L = Math.min(dir.length(), 0.58 * sc);
       const T = sh.clone().addScaledVector(dir.normalize(), L);
-      f.armTo(0, T, { grip: 0.3, w: reachK });
-      f.armTo(1, T.clone().add(V3(0, -0.12, 0.22)), { grip: 0.3, w: reachK * 0.85 });
+      // (hands kept inside the window opening, out past the sill: an arm reaching sideways went through the shutter)
+      const half = WIN_W / 2 - 0.13;
+      const inOpening = (P) => { P.z = clamp(P.z, w.z - half, w.z + half); P.y = Math.max(P.y, SILL(w.f) + 0.14); P.x = Math.min(P.x, W2 - 0.05); return P; };
+      const T2 = T.clone().add(V3(0.02, -0.12, T.z > w.z ? -0.24 : 0.24));
+      f.armTo(0, inOpening(T), { grip: 0.3, w: reachK, pole: V3(0.2, -1, 0) });
+      f.armTo(1, inOpening(T2), { grip: 0.3, w: reachK * 0.85, pole: V3(0.2, -1, 0) });
     }
   });
   // the woman catches your hand; the man grabs your hood
-  if (v > B.win1 - 0.2 && v < B.win1Slip + 0.1) {
-    const k = smooth(B.win1 - 0.2, B.win1, v) * (1 - smooth(B.win1Slip, B.win1Slip + 0.1, v));
+  if (v > B.win1 - 0.3 && v < B.win1Slip + 0.25) {
+    const k = smooth(B.win1 - 0.3, B.win1, v) * (1 - smooth(B.win1Slip, B.win1Slip + 0.25, v));
     const M1 = V3(4.02, 5.75 + 0.3 * smooth(B.win1, B.win1Slip, v), -6.05);
     you.armTo(0, M1, { grip: 0.9, w: k });
-    winFigs[0].armTo(0, M1.clone().add(V3(0.05, 0.02, 0.06)), { grip: 0.9, w: k });
+    winFigs[0].armTo(0, M1.clone().add(V3(0.05, 0.02, 0.06)), { grip: 0.9, w: k, pole: V3(0.2, -1, 0) });
   }
-  if (v > B.win2 - 0.2 && v < B.win2Slip + 0.1) {
-    const k = smooth(B.win2 - 0.2, B.win2, v) * (1 - smooth(B.win2Slip, B.win2Slip + 0.1, v));
+  if (v > B.win2 - 0.3 && v < B.win2Slip + 0.25) {
+    const k = smooth(B.win2 - 0.3, B.win2, v) * (1 - smooth(B.win2Slip, B.win2Slip + 0.25, v));
     you.root.updateMatrixWorld(true);
     const hood = V3(0, 0.56, -0.12).applyMatrix4(you.torso.matrixWorld);
-    winFigs[2].armTo(0, hood, { grip: 0.95, w: k });
+    winFigs[2].armTo(0, hood, { grip: 0.95, w: k, pole: V3(0.2, -1, 0) });
   }
   // the aerial: the roof gust (seen coming across the tiles: the loose tile flips, the weathervane whips round) bends it over
   const rg = roofGust(v, -7.05, B);
   const bendK = smooth(0, 1, rg) * (1 - smooth(B.aerialSlip + 0.2, B.aerialSlip + 1.4, v) * 0.35);
   market.aerial.bend.rotation.set(-1.05 * bendK + 0.06 * Math.sin(v * 13) * rg, 0, 0.1 * bendK);
-  if (v > B.aerial - 0.25 && v < B.aerialSlip + 0.08) {
-    const k = smooth(B.aerial - 0.25, B.aerial, v) * (1 - smooth(B.aerialSlip, B.aerialSlip + 0.08, v));
+  if (v > B.aerial - 0.3 && v < B.aerialSlip + 0.25) {
+    const k = smooth(B.aerial - 0.3, B.aerial, v) * (1 - smooth(B.aerialSlip, B.aerialSlip + 0.25, v));
     market.aerial.bend.updateMatrixWorld(true);
     const g1 = V3(0, 1.78, 0.05).applyMatrix4(market.aerial.bend.matrixWorld);
     const g2 = V3(0, 1.52, -0.05).applyMatrix4(market.aerial.bend.matrixWorld);
