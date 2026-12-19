@@ -60,12 +60,14 @@ export const B = {
   issSeen: 33.7,         // the Space Station, far off, coming at you (slow motion from here)
   catch: 35.3,           // an astronaut on its robot arm catches your wrist
   release: 37.0,         // he lets go: you fall behind the station
-  away: 37.6,            // out of the air: sunlight takes you, the Earth falls away
-  moon: 41.6,            // the Moon at its closest (half the frame)
-  tumble: 42.0,          // you tumble from here to the end
-  glare: 45.0,           // the Sun's glare comes round your head
+  sunset: 37.85,         // TIME-LAPSE: the Sun sets behind the Earth: night, nothing pushes you
+  sunrise: 39.0,         // the Sun comes up over the Earth's edge: its light hits you
+  away: 39.4,            // sunlight takes you out of the air: the Earth falls away
+  moon: 43.6,            // the Moon at its closest (half the frame)
+  tumble: 44.0,          // you tumble from here to the end
+  glare: 47.0,           // the Sun's glare comes round your head
 };
-export const T_END = 46.0;           // full white
+export const T_END = 48.0;           // full white
 export const T_SWITCH = Math.round((T_END + 0.1) * 60) / 60;
 export const VIDEO_DURATION = Math.round((T_SWITCH + LOOP) * 60) / 60;
 export const SCENE_SWITCH = 21.75;   // street scene -> sky/space scene (inside the cloud)
@@ -77,7 +79,7 @@ const ALT_B = [[21.751, 2150], [22.05, 2700], [22.55, 10600], [22.65, 11000], [2
   [28.9, 44000], [29.7, 49800], [30.0, 50100], [30.4, 62000], [30.9, 88000], [31.3, 96500], [32.5, 96800],
   // (x1e12: sunlight pushes you up through the last thin air to the Space Station's height, ~80 days in time-lapse; held
   // there while the station passes, then on up)
-  [33.1, 150000], [33.55, 398000], [34.0, 412000], [35.3, 415000], [37.0, 418000], [37.6, 425000]];
+  [33.1, 150000], [33.55, 398000], [34.0, 412000], [35.3, 415000], [37.0, 418000], [39.4, 428000]];
 const LA = [ALT_A.map((k) => k[0]), ALT_A.map((k) => Math.log(k[1]))], LB = [ALT_B.map((k) => k[0]), ALT_B.map((k) => Math.log(k[1]))];
 export function altAt(v) {
   // (street: carried off over the roofs, then the climb: slow for its first second so the street still reads, then fast;
@@ -88,7 +90,7 @@ export function altAt(v) {
 }
 // distance travelled (m) since sunlight took over, and the speed (m/s), in the last step (from physics.mjs's free flight:
 // 1 s 22 km, 29 s the Earth 36 deg wide, 130 s the Moon's distance at 5,900 km/s, ~258 s a dot, hours to 30% of light)
-export const STORY5 = [[36.0, 0], [36.6, 5], [37.6, 1], [38.4, 10], [39.4, 30], [40.4, 75], [40.95, 129.75], [41.6, 130], [42.25, 130.25], [42.62, 131.6], [43.0, 300], [44.0, 1800], [45.1, 3 * 3600], [46.1, 14.6 * 3600]];
+export const STORY5 = [[36.0, 0], [36.6, 5], [39.4, 1], [40.4, 10], [41.4, 30], [42.4, 75], [42.65, 121], [43.25, 129.6], [43.6, 130], [44.25, 130.25], [44.62, 131.6], [45.0, 300], [46.0, 1800], [47.1, 3 * 3600], [48.1, 14.6 * 3600]];
 const S5 = STORY5.slice(2), S5T = S5.map((k) => k[0]), S5L = S5.map((k) => Math.log(Math.max(k[1], 1)));
 export function storyT5(v) {
   // seconds since you left the air (a monotone cubic in log time: the clock speeds up and slows down smoothly, so the
@@ -128,7 +130,7 @@ export function weightText(N) {
   const d = Math.max(2, Math.ceil(-Math.log10(oz)) + 1);
   return `YOU WEIGH ${oz.toFixed(d)} OZ`;
 }
-export const V_SPEED = 37.8;          // the line switches to your speed
+export const V_SPEED = 39.8;          // the line switches to your speed
 export function lineAt(v) {
   if (v >= V_SPEED) {
     const t = storyT5(v), s = speedOf(t) * 2.23694;
@@ -160,7 +162,7 @@ export function tagAt(v) {
 export const BEATS = [
   { v: 6.6, say: 'LIGHTER THAN AIR' },
   { v: 19.1, say: 'LIGHT AS A RAINDROP' },
-  { v: 33.4, say: 'PUSHED BY SUNLIGHT' },
+  { v: 39.2, say: 'PUSHED BY SUNLIGHT' },
 ];
 export const POP = 1.7;
 export function popupAt(v) {
@@ -177,9 +179,10 @@ export const CAPTIONS = [
   [28.45, 30.6, 'You stop 30 miles up, higher than any jet can fly.'],
   [30.95, 32.35, 'You float up to 60 miles: the edge of space.'],
   [35.3, 37.45, 'An astronaut catches you at 16,000 mph. You feel nothing.'],
-  [37.75, 40.1, 'Sunlight pushes you 5,000 times harder than gravity.'],
-  [40.8, 42.85, 'You pass the Moon in 2 minutes.'],
-  [43.05, 45.1, 'You leave the Solar System at 30% of light speed.'],
+  [37.75, 38.95, 'In Earth’s shadow, sunlight can’t push you.'],
+  [40.95, 42.8, 'Sunlight pushes you 5,000 times harder than gravity.'],
+  [42.9, 44.85, 'You pass the Moon in 2 minutes.'],
+  [45.05, 47.1, 'You leave the Solar System at 30% of light speed.'],
 ];
 export function captionAt(v) {
   if (popupAt(v)) return null;

@@ -44,16 +44,18 @@ is always beside you as the ruler. No cuts except one hidden inside a cloud (0:2
 | **0:28.2** | the balloon bursts into shreds above you; the box drops away on its parachute; you keep rising | caption "You stop 30 miles up, higher than any jet can fly." (28.45) |
 | 0:29.7 | you slow and stop, 30 miles up (deep blue sky, not black) | |
 | **0:30** x1,000,000,000 | up again to 60 miles: black sky, the Earth's curve | caption "You float up to 60 miles: the edge of space." (30.95) |
-| **0:32.4** x1,000,000,000,000 | sunlight starts to push: TIME-LAPSE up through the last thin air to the Space Station's height | popup PUSHED BY SUNLIGHT (33.4) |
+| **0:32.4** x1,000,000,000,000 | TIME-LAPSE up through the last thin air to the Space Station's height | (no text: the station is the event) |
 | 0:33.7 | SLOW MOTION: the Space Station, a speck with gold wings, comes straight at you from behind your back | its rush grows |
 | 0:34.5 | it fills the sky: modules and arrays pass over you; you turn and see it | |
 | **0:35.3** | an astronaut standing on the foot plate at the end of its robot arm takes your wrist in both hands; your momentum swings you round him | caption "An astronaut catches you at 16,000 mph. You feel nothing." (35.3); a thump |
 | 0:35.6-0:37 | you stream out beside him like a flag (the thin air the station flies through), the two crew at the Cupola window watching and banging on the glass, the Earth below | the callback to your friend at 0:03 |
 | 0:37.0 | he lets go: you fall behind the station; TIME-LAPSE again, it is gone in a moment | a whoosh |
-| 0:37.6 | out of the air: sunlight takes you, the Earth falls away; the camera swings round to face the Sun | caption "Sunlight pushes you 5,000 times harder than gravity." (37.75) |
-| 0:41.6 | the Moon sweeps past, half-lit, filling half the frame | caption "You pass the Moon in 2 minutes." (40.8) |
-| 0:42-0:46 | you tumble, a new shape every ~1.2 s; SPEED races to 205,000,000 MPH | caption "You leave the Solar System at 30% of light speed." (43.05) |
-| 0:45.0 | the Sun comes out from behind your head; its glare blooms to full white (0:46.0) | loop: the white clears onto frame 0 |
+| 0:37.3 | TIME-LAPSE: the Earth turns, the Sun sets behind it: night, city lights below, the station drifts off into the dark | caption "In Earth's shadow, sunlight can't push you." (37.75) |
+| **0:39.0** | sunrise over the Earth's far edge, right behind you: its light hits you | a deep swell; popup PUSHED BY SUNLIGHT (39.2) |
+| 0:39.4 | sunlight blows you out of the air: the Earth falls away to a ball, the Sun on its edge | caption "Sunlight pushes you 5,000 times harder than gravity." (40.95) |
+| 0:43.6 | the Moon sweeps past, half-lit, filling half the frame | caption "You pass the Moon in 2 minutes." (42.9) |
+| 0:44-0:48 | you tumble, a new shape every ~1.2 s; SPEED races to 205,000,000 MPH | caption "You leave the Solar System at 30% of light speed." (45.05) |
+| 0:47.0 | the Sun comes out from behind your head; its glare blooms to full white (0:48.0) | loop: the white clears onto frame 0 |
 
 ## Numbers from physics.mjs, and where they differ from the briefs
 
@@ -93,8 +95,11 @@ is always beside you as the ruler. No cuts except one hidden inside a cloud (0:2
 - **Why you stream out from his hands**: the station flies through air about a trillionth as thick as ours at 7.4 km/s.
   On you that thin air pulls ~0.1 mN, about 36 times sunlight's push and ~175,000 times your weight, so you stream straight
   back along the station like a flag (it would hold you taut; the slow flapping is drawn for the slow motion).
-- He lets go (his choice; nothing in the captions claims why). You then drift in the thin air again for days (TIME-LAPSE)
-  before sunlight carries you out of it.
+- He lets go (his choice; nothing in the captions claims why). **Sunlight's push is its own beat after the catch (owner,
+  Dec 19)**: you drift with the thin air, which turns with the Earth, so in the time-lapse your spot turns into the
+  Earth's shadow (night; "In Earth's shadow, sunlight can't push you": true, no light, no push) and out again at sunrise
+  (~12 hours later), when the light hits you and carries you out of the last air. (Sunlight was already pushing you up
+  to the station's height before the catch; that part isn't named on screen.)
 - **Sunlight**: it pushes on you with 3.3 millionths of a newton whatever you weigh: equal to your weight at x204 million,
   4.9x at x1e9 (the thin air still holds you), 4,900x at x1e12 ("5,000 times harder than gravity") and 7.9 million times the
   Sun's own pull on you, so it blows you out of the Solar System.

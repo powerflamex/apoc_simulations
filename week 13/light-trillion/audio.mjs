@@ -6,8 +6,8 @@
 // clatters, the weathervane squeaks), the aerial creaks and twangs. The climb: a rush up through the cloud. Up high: wind;
 // the airliner's roar growing as it comes at you, its blast as the engine passes (deep, slowed with the picture), the
 // swirl; a soft pop and flutter as the balloon bursts; a slow music pad that swells from the edge of space (black-hole
-// style); sunlight's push; the Space Station's deep, slowed rush as it comes at you, a soft thump as the astronaut catches
-// you, a whoosh as he lets go; the Moon's sweep, a rising tone to the white. The owner's clips (sfx/, one voice at a time): the scream, a gasp when your sneaker comes off,
+// style); the Space Station's deep, slowed rush as it comes at you, a soft thump as the astronaut catches
+// you, a whoosh as he lets go; a deep swell as the Sun comes up and its light pushes you; the Moon's sweep, a rising tone to the white. The owner's clips (sfx/, one voice at a time): the scream, a gasp when your sneaker comes off,
 // "nooo" as the aerial slips, "oh my god" as the jet comes at you. The loop: the last 0.4 s fades into the lead-in of frame 0.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -222,10 +222,10 @@ export function makeSoundtrack(outFile) {
     const hum = smooth(27.5, 30, v) * (1 - smooth(T_END + 0.1, T_END + 0.4, v));
     if (hum > 0) { const s = p('hum', 90).run(nz) * 1.2 * hum + f('hum2').run(nz2, 1600, 0.3).bp * 0.03 * hum; l += s; r += s; }
     // ---- sunlight's push: a deep swell; the Space Station's whoosh; the Moon's sweep; the rise to the white ----
-    const pushK = smooth(B.push - 0.3, B.push + 1.5, v) * (1 - smooth(T_END + 0.1, T_END + 0.5, v));
+    const pushK = smooth(B.sunrise - 0.2, B.sunrise + 1.2, v) * (1 - smooth(T_END + 0.1, T_END + 0.5, v));
     if (pushK > 0) {
-      ph[23] += (36 + 10 * smooth(B.push, T_END, v)) / SR;
-      const s = Math.sin(TAU * ph[23]) * 0.22 * pushK + p('pr', 140).run(nz) * 1.0 * pushK * (0.5 + 0.5 * smooth(37.5, 45, v));
+      ph[23] += (36 + 10 * smooth(B.sunrise, T_END, v)) / SR;
+      const s = Math.sin(TAU * ph[23]) * 0.22 * pushK + p('pr', 140).run(nz) * 1.0 * pushK * (0.5 + 0.5 * smooth(39.5, 47, v));
       l += s; r += s;
     }
     const mo = v - B.moon;

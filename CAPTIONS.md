@@ -4597,8 +4597,9 @@ against the wall, a man grabs your hood), hold a TV aerial until the roof gust t
 (x1 million); an airliner comes straight at you and its engine's blast spins you as it passes; a weather balloon sweeps up
 past you and bursts; you stop 30 miles up; x1 billion: you float to the edge of space, 60 miles up; x1 trillion:
 sunlight pushes you up to the Space Station's height, the station comes at you (slow motion) and an astronaut on its robot
-arm catches your wrist at 16,000 mph and holds you streaming out like a flag (the crew watch from the Cupola); he lets go,
-and sunlight blows you past the Earth and the Moon at 30% of light speed; the Sun's glare to white, the loop. ~46.9 s.
+arm catches your wrist at 16,000 mph and holds you streaming out like a flag (the crew watch from the Cupola); he lets go;
+night falls (in Earth's shadow sunlight can't push you); at sunrise the light hits you and blows you past the Earth and the
+Moon at 30% of light speed; the Sun's glare to white, the loop. ~48.9 s (Dec 19: the sunlight push moved after the catch).
 Dec 19 pass: every move glides through its keys (no stop-and-go), no instant pose changes, slower flag-flapping at 0:03,
 the window people's hands stay inside their windows, the rocket is gone.
 
@@ -4611,7 +4612,8 @@ You keep your size and shape. Only your weight drops.
 824x: you weigh less than the air around you, so you float up like a balloon.
 1 million x (a raindrop): a jet's blast spins you like a leaf, and you rise 30 miles, higher than any jet can fly.
 1 billion x (a grain of sand): you float up to 60 miles, the edge of space.
-1 trillion x (a speck of dust): an astronaut on the Space Station catches you at 16,000 mph, and you feel nothing. Sunlight pushes you 5,000 times harder than gravity: it blows you past the Moon in 2 minutes and out of the Solar System at 30% of the speed of light.
+1 trillion x (a speck of dust): an astronaut on the Space Station catches you at 16,000 mph, and you feel nothing.
+Then the Sun comes up, and its light pushes you 5,000 times harder than gravity: it blows you past the Moon in 2 minutes and out of the Solar System at 30% of the speed of light.
 (The climbs are time-lapses: hours, then days. The station's pass is slowed down.)
 
 Would you let go of the aerial? 👇

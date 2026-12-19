@@ -29,7 +29,9 @@ float n3(vec3 p){ vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 const keyed = monoRows;
 
 // the Sun's height above your horizontal (deg) through the climb: it sinks to the Earth's edge
-const SUN_K = [[21.7, 24], [26, 16], [30, 9], [32.5, 14], [33.6, 22], [37.2, 22], [38.8, 2.0], [47, 2.0]];
+const SUN_K = [[21.7, 24], [26, 16], [30, 9], [32.5, 14], [33.6, 22], [37.2, 22], [37.7, -25], [38.5, -140], [39.0, -160], [39.6, -168], [50, -170]];
+// (from 37.2 the time-lapse turns the Earth: the Sun sets behind it (west, +z), night, and comes up over its east edge (-z)
+// at 39.0; past -90 the angle keeps going round under you)
 // where on Earth is under you (lat, lon deg): over Tuscany, drifting east with the winds (fast in the jet stream)
 const GEO_K = [[21.7, 43.8, 11.2], [25.5, 43.8, 11.6], [27, 43.9, 13.0], [30, 44.1, 14.5], [32.5, 44.3, 16.5], [33.6, 44.6, 19.0], [37.2, 44.62, 19.1], [38.5, 44.8, 21.0]];
 
@@ -402,13 +404,16 @@ export async function makeHigh(renderer) {
     { v: 34.75, up: [0.15, 1, 0.0], turn: -0.3, pose: 'shock' },
     { v: 35.2, up: [0.5, 0.85, -0.1], turn: 0.6, pose: 'reach' },
     { v: 37.6, up: [-0.6, 0.6, -0.3], turn: 0.3, pose: 'star' },
-    { v: 38.7, up: [0.2, 0.3, 0.95], turn: 0.4, pose: 'star' },
-    { v: 40.3, up: [0.25, 0.45, 0.85], turn: 0.3, pose: 'reach' },
-    { v: 41.6, up: [0.25, 0.45, 0.85], turn: 0.4, pose: 'wonder' },
-    { v: 42.8, up: [0.1, 0.6, 0.8], turn: 0.2, pose: 'tuck' },
-    { v: 43.9, up: [0.1, 0.6, 0.8], turn: -0.3, pose: 'star' },
-    { v: 45.0, up: [0.1, 0.6, 0.8], turn: 0.3, pose: 'spread' },
-    { v: 46.6, up: [0.1, 0.6, 0.8], turn: 0.3, pose: 'reach' },
+    // (night: you float still over the city lights; at sunrise the light hits you and you are blown away from it)
+    { v: 38.5, up: [0.0, 1, 0.1], turn: 0.2, pose: 'wonder' },
+    { v: 39.1, up: [0.0, 1, 0.0], turn: -0.2, pose: 'shock' },
+    { v: 40.7, up: [0.2, 0.3, -0.95], turn: 0.4, pose: 'star' },
+    { v: 42.3, up: [0.25, 0.45, -0.85], turn: 0.3, pose: 'reach' },
+    { v: 43.6, up: [0.25, 0.45, -0.85], turn: 0.4, pose: 'wonder' },
+    { v: 44.8, up: [0.1, 0.6, -0.8], turn: 0.2, pose: 'tuck' },
+    { v: 45.9, up: [0.1, 0.6, -0.8], turn: -0.3, pose: 'star' },
+    { v: 47.0, up: [0.1, 0.6, -0.8], turn: 0.3, pose: 'spread' },
+    { v: 48.6, up: [0.1, 0.6, -0.8], turn: 0.3, pose: 'reach' },
   ];
   // ---- the camera: round you at (az from +z toward +x, el, dist), looking at a point lookY above you ----
   const CK = [
@@ -432,14 +437,17 @@ export async function makeHigh(renderer) {
     [35.2, 280, 4, 3.6, 0.7, 64],
     // (from 35 the camera rides with the station; back with you from 37.9, then round to face the Sun)
     [37.7, 304, 15, 4.1, 0.3, 64],
-    [38.9, 460, 2, 3.4, 0.5, 64],
-    [40.0, 540, 5, 3.3, 0.5, 64],
-    [40.45, 546, 5, 3.4, 0.5, 64],
-    [41.05, 460, 3, 3.4, 0.45, 64],
-    [42.15, 454, 3, 3.4, 0.45, 64],
-    [42.85, 536, 3, 3.1, 0.5, 64],
-    [45.1, 548, 2, 2.9, 0.45, 62],
-    [46.3, 554, 1, 2.7, 0.4, 60],
+    // (night: looking east over you and the dark Earth to where the Sun will come up; then the Sun stays behind you)
+    [38.6, 345, 14, 3.8, -0.1, 64],
+    [39.4, 360, 8, 3.5, 0.2, 64],
+    [42.0, 360, 5, 3.3, 0.5, 64],
+    [42.45, 366, 5, 3.4, 0.5, 64],
+    // (round to see the Moon go by, and back)
+    [43.05, 460, 3, 3.4, 0.45, 64],
+    [44.15, 454, 3, 3.4, 0.45, 64],
+    [44.85, 366, 3, 3.1, 0.5, 64],
+    [47.1, 368, 2, 2.9, 0.45, 62],
+    [48.3, 374, 1, 2.7, 0.4, 60],
   ];
   // the airliner's own clock: real speed while it comes at you, slowed 5x for the 0.6 s round the pass, then real again
   const jetRate = (v) => 1 - 0.8 * smooth(23.55, 23.85, v) * (1 - smooth(24.45, 24.75, v));
@@ -482,7 +490,7 @@ export async function makeHigh(renderer) {
     const p = issHands(v).addScaledVector(dir, lerp(LEN0, 1.12, smooth(0, 0.5, t)));
     if (v > B.release) {
       const tr = v - B.release;
-      p.add(V3(0.12 * tr * tr, 0.08 * tr * tr, 0.3 * tr + 0.8 * tr * tr + 30 * (Math.exp(Math.max(0, v - 38.45) / 0.24) - 1)));
+      p.add(V3(0.12 * tr * tr, 0.08 * tr * tr, 0.3 * tr + 0.8 * tr * tr + 30 * (Math.exp(Math.max(0, v - 37.8) / 0.35) - 1)));
     }
     return p;
   }
@@ -527,7 +535,7 @@ export async function makeHigh(renderer) {
     const camH = C.length() - R_E;        // your height above the ground (the camera's, near enough)
     U.uH.value = Math.max(camH, 50);
     // ---- the Earth: the cap while you're close, the whole ball from far ----
-    const close = camH < 1.5e6;
+    const close = camH < 4.7e5;          // (the cap reaches the horizon up to ~500 km; past that the whole ball, which looks the same there)
     earthCap.visible = close; earthBall.visible = !close;
     earthCap.position.copy(C); earthCap.scale.setScalar(R_E);
     // the cap points at you
@@ -541,13 +549,13 @@ export async function makeHigh(renderer) {
     atmoMat.uniforms.uA.value = smooth(20000, 70000, camH);
     // the haze colour: the horizon sky's
     U.uHaze.value.setRGB(0.66, 0.77, 0.93).lerp(new THREE.Color(0.35, 0.55, 0.95), smooth(8000, 40000, camH));
-    U.uStars.value = smooth(60000, 90000, camH) * (1 - 0.6 * smooth(44.9, 46.0, v));
+    U.uStars.value = smooth(60000, 90000, camH) * (1 - 0.6 * smooth(B.glare - 0.1, T_END, v));
     // ---- the Moon (on your path: passed 6,500 km off at 0:40.8) ----
     const DM = distOf(storyT5(B.moon)) - distOf(1);
     const Mrel = push.clone().multiplyScalar(DM - D).add(V3(-6.5e6, 0.6e6, 0));
     moon.position.copy(Mrel);
     moon.rotation.set(0.2, -1.2, 0);
-    moon.visible = v > 38;
+    moon.visible = v > 40;
     // ---- the Sun ----
     const sunDist = 1.496e11;
     sun.position.copy(S).multiplyScalar(sunDist * 0.5);
@@ -585,7 +593,7 @@ export async function makeHigh(renderer) {
     const wq = smooth(B.catch - 0.12, B.catch + 0.28, v) * (1 - smooth(B.release + 0.3, B.away + 0.3, v));
     if (wq > 0) q.slerp(QS.clone().multiply(issYouQ(v)), wq);
     // from 0:42 you tumble (slowly, never still)
-    if (v > B.tumble) { const tt = v - B.tumble; q = new THREE.Quaternion().setFromAxisAngle(V3(0.6, 0.3, 0.75).normalize(), 0.9 * tt * smooth(0, 1.2, tt) + 0.25 * Math.sin(tt * 1.7)).multiply(q); }
+    if (v > B.tumble) { const tt = v - B.tumble; q = new THREE.Quaternion().setFromAxisAngle(V3(0.6, 0.3, -0.75).normalize(), 0.9 * tt * smooth(0, 1.2, tt) + 0.25 * Math.sin(tt * 1.7)).multiply(q); }
     let P = blend(poseAt(YK.ts, YK.ps, v), POSE.flag, wq);
     P = alive(P, v, 0.12, 1.2, 5.0);
     P.t = v;
@@ -607,12 +615,16 @@ export async function makeHigh(renderer) {
     sky.position.copy(camera.position);
     // ---- light on you ----
     sunL.position.copy(S).multiplyScalar(50); sunL.target.position.set(0, 0, 0); sunL.target.updateMatrixWorld();
-    sunL.intensity = 3.1;
-    sunL.color.setRGB(1, 0.93, 0.82).lerp(new THREE.Color(1.0, 0.7, 0.45), smooth(28, 33, v) * (v < B.push ? 1 : 1 - smooth(B.push, B.away + 0.4, v)));
+    // in the Earth's shadow (the Sun below the Earth's edge as seen from your height) no sunlight reaches you
+    const dipS = -Math.sin(Math.acos(R_E / (R_E + Math.max(camH, 1000))));
+    const lit = smooth(dipS - 0.025, dipS + 0.04, S.y);
+    out.lit = lit;
+    sunL.intensity = 3.1 * lit;
+    sunL.color.setRGB(1, 0.93, 0.82).lerp(new THREE.Color(1.0, 0.66, 0.4), Math.max(smooth(28, 33, v) * (1 - smooth(32.5, 33.6, v)), smooth(37.0, 37.5, v) * (1 - smooth(39.3, 40.6, v))));
     const low = 1 - smooth(9000, 40000, camH);
     hemi.color.setRGB(0.55, 0.7, 1.0).multiplyScalar(0.3 + 0.7 * low);
     hemi.groundColor.setRGB(0.95, 0.95, 0.98).multiplyScalar(0.25 + 0.9 * low).lerp(new THREE.Color(0.25, 0.32, 0.45), 1 - low);
-    hemi.intensity = v < 38 ? 1.1 : 1.1 - 0.5 * smooth(38, 41.5, v);
+    hemi.intensity = (1.1 - 0.5 * smooth(40, 43.5, v)) * (0.4 + 0.6 * Math.max(lit, smooth(40.5, 42, v)));
     camL.position.copy(camera.position).normalize().multiplyScalar(20); camL.target.position.set(0, 0, 0); camL.target.updateMatrixWorld();
     camL.intensity = 0.55 + 0.35 * smooth(35.5, 39.5, v);
     FILL.uFillCol.value.setRGB(0.04, 0.035, 0.03);
@@ -686,7 +698,7 @@ export async function makeHigh(renderer) {
     // ---- the Space Station: it comes at you (slow motion; really 16,000 mph), its astronaut catches your wrist, you
     // stream out behind his hands in the thin air it flies through, he lets go and you fall behind ----
     {
-      const on = v > B.issSeen - 0.3 && v < 40.0;
+      const on = v > B.issSeen - 0.3 && v < 39.3;
       station.group.visible = on; astro.root.visible = on;
       if (on) {
         const pS = issYou(v);
